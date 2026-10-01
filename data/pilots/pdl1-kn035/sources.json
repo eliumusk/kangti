@@ -1,0 +1,76 @@
+{
+  "sources": [
+    {
+      "path": "5JDS.original.pdb",
+      "url": "https://files.rcsb.org/download/5JDS.pdb",
+      "sha256": "38ce354690ea2b70d132a8059e8ab03d66f08e30ad483d24c30f4ccbbca4d271"
+    }
+  ],
+  "transformation": "Observed canonical protein residues only; chain A then B; local numbering from 1. Select highest occupancy per atom, tie by lexical alternate label; clear alternate labels. No missing coordinates invented.",
+  "derived_structure_sha256": "fd14d66ef1168cb571f4fdd8a239c565f27263a1a040c55112cdfaa6e2b1a6df",
+  "alternate_selections": [
+    {
+      "chain": "B",
+      "position": 17,
+      "atom": "CA",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 17,
+      "atom": "CB",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 17,
+      "atom": "OG",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 96,
+      "atom": "CA",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 96,
+      "atom": "CB",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 96,
+      "atom": "SG",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 111,
+      "atom": "CA",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 111,
+      "atom": "CB",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    },
+    {
+      "chain": "B",
+      "position": 111,
+      "atom": "OG",
+      "selected_altloc": "A",
+      "occupancy": 0.5
+    }
+  ]
+}

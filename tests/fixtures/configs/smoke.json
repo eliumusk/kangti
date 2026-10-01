@@ -1,0 +1,19 @@
+{
+  "name": "synthetic-two-round",
+  "kind": "synthetic",
+  "rounds": 2,
+  "max_parallel": 2,
+  "tasks_per_round": 2,
+  "candidate_count": 10,
+  "timeout_seconds": 240,
+  "budget_seconds": 900,
+  "reward_config": "tests/fixtures/configs/rewards/synthetic-v1.json",
+  "worker_prompt": "tests/fixtures/prompts/worker.md",
+  "includes": [
+    "research/configs/agents/codex-luna.json",
+    "tests/fixtures/configs/runtimes/smoke.json",
+    "tests/fixtures/configs/evaluators/smoke.json",
+    "tests/fixtures/configs/targets/smoke.json"
+  ],
+  "planner_prompt": "tests/fixtures/prompts/planner.md"
+}

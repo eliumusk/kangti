@@ -1,0 +1,23 @@
+{
+  "name": "il20-feedback-exploration-20261001",
+  "includes": [
+    "configs/campaigns/il20-overnight.json"
+  ],
+  "gpu_ids": [
+    4,
+    5
+  ],
+  "rounds": 2,
+  "tasks_per_round": 2,
+  "max_parallel": 2,
+  "minimum_tasks_per_target": 1,
+  "budget_seconds": 18000,
+  "timeout_seconds": 5400,
+  "exploration": {
+    "preferred_worker_seconds": 4500,
+    "submission_reserve_seconds": 600,
+    "max_gpu_calls_per_task": 6,
+    "memory_limit": 6,
+    "replay_timeout_seconds": 1800
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "url": "https://udtkdfu8mk.feishu.cn/wiki/XIN7wvFfViuYLdkJg2wcB2vjnOb",
+  "document_id": "Jm9Bd4cTJoSzoFxBCKKcgdWynUe",
+  "revision_id": 1,
+  "content_sha256": "2e0cb57b094782c8d8a09df818a0f958b0ffda3b0af25861b13b3ee0b958908c",
+  "section": "关键计算指标汇总：BoltzGen 与 Germinal",
+  "hard_gate_count": 15,
+  "hard_gates_implemented": [
+    "sc_rmsd",
+    "clashes",
+    "pdockq2",
+    "external_plddt",
+    "external_iptm",
+    "external_ptm",
+    "external_pae",
+    "ipsae",
+    "binder_near_hotspot",
+    "cdr3_hotspot_contacts",
+    "percent_interface_cdr",
+    "interface_shape_comp",
+    "interface_hbonds",
+    "surface_hydrophobicity",
+    "interface_hydrophobicity"
+  ],
+  "not_in_v1_hard_gates": [
+    "lm_ll (AbLang; optional post-ranking; not implemented)",
+    "binder_score (FastRelax REU; optional post-ranking; not in current reward report)"
+  ],
+  "scope": "Germinal AF3 hard gates; does not implement the alternative BoltzGen ranking stack or claim full-paper protocol reproduction.",
+  "excerpt": "关键计算指标汇总：BoltzGen 与 Germinal  按论文原意，把两条路线在 生成后筛序阶段实际考虑的计算指标（评分项） 并列。BoltzGen 以“置信度 + 相互作用 + 自洽 RMSD + 多样性”做过滤与排序；Germinal 以“AF3 置信度 + 界面几何 + 自洽 RMSD + 序列自然度”做通过/淘汰过滤，阈值按 AF3 标定。           指标类别    BoltzGen（过滤 / 排序）    Germinal（AF3 阈值过滤）        结构自洽一致性    复折叠 RMSD < 2.5 Å（设计结构 vs Boltz-2 重构）；球状蛋白另做“单体复折叠 RMSD”判断能否独立折叠/表达    sc_rmsd < 6.0；clashes < 1      结构预测置信度    Boltz-2 置信度：pTM、pAE    pdockq2 > 0.23；external_plddt ≥ 0.80；external_iptm ≥ 0.75；external_ptm ≥ 0.8；external_pae < 8；ipsae ≥ 0.6      表位 / 热点约束    设计规格语言指定 CDR/骨架与结合位点约束（生成阶段）      binder_near_hotspot == true；cdr3_hotspot_contacts ≥ 1（初筛 >0）；percent_interface_cdr ≥ 0.5      界面相互作用    氢键数、盐桥数、埋藏表面积（接触面积与形状互补）    interface_shape_comp ≥ 0.6；interface_hbonds ≥ 3      疏水 / 可表达    序列可溶性得分、最大疏水斑块面积    surface_hydrophobicity ≤ 0.4；interface_hydrophobicity ≥ 45      序列自然度 / 能量    （仅小分子靶点）额外亲和力估计；未把序列 LLM 分数列为主过滤    lm_ll（AbLang 伪似然，越高越自然，用于后排序）；binder_score（PyRosetta FastRelax REU，越负越好）      排序 / 多样性    综合质量分 q＝各指标 最差排名 聚合（权重按实测 binder 基准校准）；Vendi 多样性（TM-score＋序列相似度核）贪心选择    无显式多样性项；从 ≥1000 个通过设计中按 in silico 指标综合取 top 40–50 送实验       口径与出处： Germinal 的阈值取自其公开 filter 配置（AF3 结构模型，PD-L1/IL-3 案例一致）；BoltzGen 指标取自论文 Ranking/Filter 段的默认过滤与 Algorithm 2。两套指标体系统不同：不能把 Germinal 的 external_iptm/pdockq2 与 BoltzGen 的 Boltz-2 pTM/pAE 当作可互换的同一尺度。生成/送实验/命中的漏斗统计见主总表对应行。 \n"
+}

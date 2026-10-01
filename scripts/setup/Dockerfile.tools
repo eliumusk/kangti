@@ -1,0 +1,7 @@
+# Match the host ABI used to build AF3's C++ extension. Scientific environments
+# and model weights are mounted read-only; they are not downloaded into images.
+FROM ubuntu@sha256:be65a615e543f1fb4b3d0bac02c5c4c7a8da9c7f6675c409b6cf336a57619e5f
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    python3 ca-certificates libgomp1 libstdc++6 git curl \
+    && rm -rf /var/lib/apt/lists/*
+ENV PYTHONDONTWRITEBYTECODE=1

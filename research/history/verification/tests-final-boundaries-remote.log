@@ -1,0 +1,120 @@
+test_interrupted_worker_keeps_finished_reward_in_portable_mirror (test_autonomous_report.ReportAccountingTests.test_interrupted_worker_keeps_finished_reward_in_portable_mirror) ... ok
+test_reward_evidence_cannot_escape_mirror (test_autonomous_report.ReportAccountingTests.test_reward_evidence_cannot_escape_mirror) ... ok
+test_timeout_uses_last_cumulative_counter_and_marks_cost_partial (test_autonomous_report.ReportAccountingTests.test_timeout_uses_last_cumulative_counter_and_marks_cost_partial) ... ok
+test_unindexed_nested_rollout_prevents_complete_trace_and_cost_claims (test_autonomous_report.ReportAccountingTests.test_unindexed_nested_rollout_prevents_complete_trace_and_cost_claims) ... ok
+test_only_task_artifacts_mounted_and_parent_readonly (test_container.ContainerBoundaryTests.test_only_task_artifacts_mounted_and_parent_readonly) ... ok
+test_runtime_isolation_and_timeout_cleanup (test_container.ContainerBoundaryTests.test_runtime_isolation_and_timeout_cleanup) ... ok
+test_includes_and_cycles_and_conflicts (test_contracts.ConfigurationAndInputTests.test_includes_and_cycles_and_conflicts) ... ok
+test_input_snapshot_and_tampering (test_contracts.ConfigurationAndInputTests.test_input_snapshot_and_tampering) ... ok
+test_differential_boundaries_against_pinned_upstream_function (test_contracts.UpstreamRewardTests.test_differential_boundaries_against_pinned_upstream_function) ... ok
+test_invalid_rule_bounds (test_contracts.UpstreamRewardTests.test_invalid_rule_bounds) ... ok
+test_mismatched_metrics_cannot_be_replayed (test_contracts.UpstreamRewardTests.test_mismatched_metrics_cannot_be_replayed) ... ok
+test_negative_geometry_and_training_admission (test_contracts.UpstreamRewardTests.test_negative_geometry_and_training_admission) ... ok
+test_rosetta_rounds_before_final_aggregation (test_contracts.UpstreamRewardTests.test_rosetta_rounds_before_final_aggregation) ... ok
+test_source_hashes_and_exact_thresholds (test_contracts.UpstreamRewardTests.test_source_hashes_and_exact_thresholds) ... ok
+test_upstream_rounding_and_raw_value (test_contracts.UpstreamRewardTests.test_upstream_rounding_and_raw_value) ... ok
+test_cross_run_retrieval_and_independent_final_scoring (test_exploration.ExplorationTests.test_cross_run_retrieval_and_independent_final_scoring) ... RUN /tmp/tmp_0cab7yu/runs/synthetic-two-round-2026-09-29T171539.885414-0000
+ROUND 0: 1 tasks
+  branch: worker_blocked rate=None
+ROUND 1: 1 tasks
+  branch: evaluated rate=1.0
+RUN /tmp/tmp_0cab7yu/runs/synthetic-two-round-2026-09-29T171540.016577-0000
+ROUND 0: 1 tasks
+  branch: worker_blocked rate=None
+ROUND 1: 1 tasks
+  branch: evaluated rate=1.0
+ok
+test_main_can_stop_or_allocate_unequal_budgets_but_cannot_exceed_cap (test_exploration.ExplorationTests.test_main_can_stop_or_allocate_unequal_budgets_but_cannot_exceed_cap) ... ok
+test_memory_filters_reward_target_and_tampered_evidence (test_exploration.ExplorationTests.test_memory_filters_reward_target_and_tampered_evidence) ... ok
+test_new_direction_receives_readonly_previous_method_bundle (test_exploration.ExplorationTests.test_new_direction_receives_readonly_previous_method_bundle) ... ok
+test_numbering_uses_sequence_not_supplied_cdr_annotations (test_exploration.ExplorationTests.test_numbering_uses_sequence_not_supplied_cdr_annotations) ... ok
+test_open_task_accepts_known_control_but_rejects_mismatched_coordinates (test_exploration.ExplorationTests.test_open_task_accepts_known_control_but_rejects_mismatched_coordinates) ... ok
+test_research_explanation_retrieved_with_hash_and_tampering_rejected (test_exploration.ExplorationTests.test_research_explanation_retrieved_with_hash_and_tampering_rejected) ... ok
+test_submission_reserve_blocks_new_gpu_work_without_spending_call_budget (test_exploration.ExplorationTests.test_submission_reserve_blocks_new_gpu_work_without_spending_call_budget) ... ok
+test_timeout_keeps_measured_feedback_cost_and_unsubmitted_method_in_memory (test_exploration.ExplorationTests.test_timeout_keeps_measured_feedback_cost_and_unsubmitted_method_in_memory) ... ok
+test_ambiguous_chain_or_numbering_is_rejected (test_live.LiveSubmissionTests.test_ambiguous_chain_or_numbering_is_rejected) ... ok
+test_candidate_sequence_must_match_real_coordinates_and_frozen_constraints (test_live.LiveSubmissionTests.test_candidate_sequence_must_match_real_coordinates_and_frozen_constraints) ... ok
+test_full_precision_sample_selection_and_all_artifacts_remain_checked (test_live.LiveSubmissionTests.test_full_precision_sample_selection_and_all_artifacts_remain_checked) ... ok
+test_kimi_final_file_schema_rejects_incomplete_or_extra_fields (test_live.LiveSubmissionTests.test_kimi_final_file_schema_rejects_incomplete_or_extra_fields) ... ok
+test_selected_structure_ignores_only_af3_export_timestamp (test_live.LiveSubmissionTests.test_selected_structure_ignores_only_af3_export_timestamp) ... ok
+test_bad_dimensions_scales_and_types_rejected (test_metrics.NativeConfidenceTests.test_bad_dimensions_scales_and_types_rejected) ... ok
+test_explicit_pair_and_unique_summary_not_last_row (test_metrics.NativeConfidenceTests.test_explicit_pair_and_unique_summary_not_last_row) ... ok
+test_global_atom_and_full_matrix_means_and_native_summary (test_metrics.NativeConfidenceTests.test_global_atom_and_full_matrix_means_and_native_summary) ... ok
+test_missing_summary_never_becomes_zero_iptm (test_metrics.NativeConfidenceTests.test_missing_summary_never_becomes_zero_iptm) ... ok
+test_registered_hash_and_path_cannot_be_bypassed (test_metrics.NativeConfidenceTests.test_registered_hash_and_path_cannot_be_bypassed) ... ok
+test_public_reference_scores_and_incomplete_reward (test_metrics.PublicMetricReproductionTests.test_public_reference_scores_and_incomplete_reward) ... ok
+test_replay_cannot_claim_production_protocol_or_training (test_metrics.PublicMetricReproductionTests.test_replay_cannot_claim_production_protocol_or_training) ... ok
+test_target_sequence_candidate_and_modifications_bound_to_raw_files (test_metrics.PublicMetricReproductionTests.test_target_sequence_candidate_and_modifications_bound_to_raw_files) ... ok
+test_position_selection_is_explicit_and_cannot_escape_binder (test_mpnn.SequenceDesignTests.test_position_selection_is_explicit_and_cannot_escape_binder) ... ok
+test_actual_native_roles_and_tool_pairs_are_exported_without_fabricating_messages (test_pipelines.NativeTrajectoryTests.test_actual_native_roles_and_tool_pairs_are_exported_without_fabricating_messages) ... ok
+test_fork_with_embedded_ancestor_metadata_belongs_to_first_session (test_pipelines.NativeTrajectoryTests.test_fork_with_embedded_ancestor_metadata_belongs_to_first_session) ... ok
+test_partial_native_log_is_reported_not_silently_dropped (test_pipelines.NativeTrajectoryTests.test_partial_native_log_is_reported_not_silently_dropped) ... ok
+test_parent_link_requires_source_or_parameter_change_and_freezes_files (test_pipelines.PipelineArtifactTests.test_parent_link_requires_source_or_parameter_change_and_freezes_files) ... ok
+test_reward_lock_detects_protocol_and_implementation_drift (test_pipelines.PipelineArtifactTests.test_reward_lock_detects_protocol_and_implementation_drift) ... ok
+test_all_gates_and_full_denominator (test_reward.RewardTests.test_all_gates_and_full_denominator) ... ok
+test_duplicate_and_unknown_ids_are_rejected (test_reward.RewardTests.test_duplicate_and_unknown_ids_are_rejected) ... ok
+test_duplicate_sequences_are_rejected (test_reward.RewardTests.test_duplicate_sequences_are_rejected) ... ok
+test_fewer_submissions_do_not_inflate_success (test_reward.RewardTests.test_fewer_submissions_do_not_inflate_success) ... ok
+test_missing_metric_is_incomplete_not_pass (test_reward.RewardTests.test_missing_metric_is_incomplete_not_pass) ... ok
+test_nonfinite_and_boolean_numeric_are_unavailable (test_reward.RewardTests.test_nonfinite_and_boolean_numeric_are_unavailable) ... ok
+test_numeric_one_is_not_boolean_true (test_reward.RewardTests.test_numeric_one_is_not_boolean_true) ... ok
+test_other_structure_model_is_not_comparable (test_reward.RewardTests.test_other_structure_model_is_not_comparable) ... ok
+test_version_mismatch_is_rejected (test_reward.RewardTests.test_version_mismatch_is_rejected) ... ok
+test_wrong_numeric_scale_is_unavailable (test_reward.RewardTests.test_wrong_numeric_scale_is_unavailable) ... ok
+test_closed_progress_pipe_does_not_abort_work_or_python_shutdown (test_runner.BoundaryTests.test_closed_progress_pipe_does_not_abort_work_or_python_shutdown) ... ok
+test_one_gpu_is_never_leased_twice (test_runner.BoundaryTests.test_one_gpu_is_never_leased_twice) ... ok
+test_paths_cannot_escape_through_parent_or_symlink (test_runner.BoundaryTests.test_paths_cannot_escape_through_parent_or_symlink) ... ok
+test_plan_cannot_inherit_other_target (test_runner.BoundaryTests.test_plan_cannot_inherit_other_target) ... ok
+test_planner_and_worker_forward_configured_cli_feature_boundary (test_runner.BoundaryTests.test_planner_and_worker_forward_configured_cli_feature_boundary) ... ok
+test_timeout_and_nonzero_exit_recorded (test_runner.BoundaryTests.test_timeout_and_nonzero_exit_recorded) ... ok
+test_antibody_without_calculator_stops_before_agent_call (test_runner.RoundTripTests.test_antibody_without_calculator_stops_before_agent_call) ... {"tool": "reward", "started_at": "2026-09-29T17:15:40.268583+00:00", "output": "/tmp/tmp7ypnxdar/blocked", "reward_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a", "context_sha256": "4eec54be6fd62656d4ef9e3b016d1b76e2027f487de52ac06c9190ac3a4a2877", "status": "failed", "error": "Submission reserve reached; preserve the method and finish this task"}
+RUN /tmp/tmp5h3qxqof/runs/synthetic-two-round-2026-09-29T171542.099945-0000
+ok
+test_missing_calculator_keeps_status_pending (test_runner.RoundTripTests.test_missing_calculator_keeps_status_pending) ... RUN /tmp/tmpkzbi6xmg/runs/synthetic-two-round-2026-09-29T171542.134492-0000
+ROUND 0: 1 tasks
+  one: awaiting_evaluator rate=None
+ok
+test_pipeline_replay_outputs_are_scored_and_code_lineage_reaches_next_round (test_runner.RoundTripTests.test_pipeline_replay_outputs_are_scored_and_code_lineage_reaches_next_round) ... RUN /tmp/tmpvdoh0se5/runs/synthetic-two-round-2026-09-29T171542.191751-0000
+ROUND 0: 1 tasks
+  one: evaluated rate=1.0
+ROUND 1: 1 tasks
+  two: evaluated rate=1.0
+ok
+test_required_complete_batch_retries_incomplete_submission_before_next_round (test_runner.RoundTripTests.test_required_complete_batch_retries_incomplete_submission_before_next_round) ... RUN /tmp/tmpjvtv7k2i/runs/synthetic-two-round-2026-09-29T171542.473368-0000
+ROUND 0: 1 tasks
+  one: evaluated rate=None
+RUN /tmp/tmpjvtv7k2i/runs/synthetic-two-round-2026-09-29T171542.473368-0000
+ROUND 0: 1 tasks
+  one: evaluated rate=0.1
+ok
+test_runtime_failure_stops_and_resume_retries_only_failed_task (test_runner.RoundTripTests.test_runtime_failure_stops_and_resume_retries_only_failed_task) ... RUN /tmp/tmpr6urvnc2/runs/synthetic-two-round-2026-09-29T171542.741894-0000
+ROUND 0: 2 tasks
+  branch-0: runtime_failed rate=None
+  branch-1: evaluated rate=0.1
+RUN /tmp/tmpr6urvnc2/runs/synthetic-two-round-2026-09-29T171542.741894-0000
+ROUND 0: 2 tasks
+  branch-1: evaluated rate=0.1
+  branch-0: evaluated rate=0.1
+ok
+test_two_rounds_independent_evaluation_feedback_and_resume (test_runner.RoundTripTests.test_two_rounds_independent_evaluation_feedback_and_resume) ... RUN /tmp/tmpfdvq3wze/runs/synthetic-two-round-2026-09-29T171543.034373-0000
+ROUND 0: 2 tasks
+  branch-0: evaluated rate=0.1
+  branch-1: evaluated rate=0.1
+ROUND 1: 2 tasks
+  branch-1: evaluated rate=1.0
+  branch-0: evaluated rate=1.0
+ok
+test_changed_deployment_blocks_next_campaign (test_series.SeriesTests.test_changed_deployment_blocks_next_campaign) ... CAMPAIGN 1/3: /tmp/tmp5cwju_et/runs/campaign-0
+ok
+test_failure_or_planner_stop_prevents_more_model_calls (test_series.SeriesTests.test_failure_or_planner_stop_prevents_more_model_calls) ... CAMPAIGN 1/3: /tmp/tmpg0rxjxnk/runs/campaign-0
+CAMPAIGN 1/3: /tmp/tmpo0p99kzm/runs/campaign-0
+ok
+test_three_serial_campaigns_keep_snapshots_and_do_not_repeat_on_resume (test_series.SeriesTests.test_three_serial_campaigns_keep_snapshots_and_do_not_repeat_on_resume) ... CAMPAIGN 1/3: /tmp/tmplun82sk0/runs/campaign-0
+CAMPAIGN 2/3: /tmp/tmplun82sk0/runs/campaign-1
+CAMPAIGN 3/3: /tmp/tmplun82sk0/runs/campaign-2
+ok
+
+----------------------------------------------------------------------
+Ran 68 tests in 5.344s
+
+OK

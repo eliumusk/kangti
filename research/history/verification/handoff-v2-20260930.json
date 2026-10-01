@@ -1,0 +1,406 @@
+{
+  "as_of_utc": "2026-09-30T08:59:14.728805+00:00",
+  "scope": "interim handoff inspection, not final acceptance",
+  "run": "/data/fenyiliu/kangti/runs/pdl1-autonomous-tools-v2-target-msa-2026-09-30T074839.961631-0000",
+  "execution_commit": "2cf62953bfb40f3a0becc24c508d3948a966e5db",
+  "state": {
+    "created_at": "2026-09-30T07:48:41.659308+00:00",
+    "elapsed_seconds": 0,
+    "reward_sha256": "f97e6d2a250ef9f3e121b38d224c326d61741a5422927f3001a26e15d7cf6691",
+    "config_sha256": "238fe7b30ccc8d52a613f803c61a25d271119aeb199d566f2cb046249a13e4df",
+    "completed_rounds": 1,
+    "status": "running",
+    "last_started_at": "2026-09-30T07:48:41.659579+00:00"
+  },
+  "deployed_files_checked": 219,
+  "deployment_mismatches_before_docs_overlay": [],
+  "snapshot_mismatches": [],
+  "unexpected_standard_files_before_docs_overlay": [],
+  "root_entries": [
+    ".gitattributes",
+    ".gitignore",
+    "README.md",
+    "configs",
+    "data",
+    "docs",
+    "kangti",
+    "prompts",
+    "pyproject.toml",
+    "runs",
+    "scripts",
+    "shared",
+    "tests",
+    "toolchain",
+    "verification"
+  ],
+  "archived_manual_scripts": {
+    "direct_summary.py": "7c23033eaca44afbd3e58dce493c719c35bd3c73a8fee2eb976a7b768193a9b1",
+    "README.md": "fcbd88ec73766e563225257eceaeaee1e88dc62659dc7404e5218378f69627e9",
+    "kcompare_foo.py": "1932ad84edf73b35085cc0fb5cbbfb3c7f93740672ec10bd8b7fb26c0c090b8e"
+  },
+  "completed_session_exports": [
+    {
+      "path": "round-000/planner/attempt-01/control/trajectory-manifest.json",
+      "thread": "01a0f149-840a-7971-bdf4-8c5e0ad12186",
+      "hashes_match": true,
+      "roles": {
+        "developer": 3,
+        "user": 2,
+        "assistant": 1
+      }
+    },
+    {
+      "path": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/control/trajectory-manifest.json",
+      "thread": "01a0f14a-e7db-7f03-801d-29c6f5b6075d",
+      "hashes_match": true,
+      "roles": {
+        "developer": 3,
+        "user": 2,
+        "assistant": 135,
+        "tool": 106
+      }
+    },
+    {
+      "path": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/control/trajectory-manifest.json",
+      "thread": "01a0f14a-e7cf-7e70-8f2d-301a0f425d42",
+      "hashes_match": true,
+      "roles": {
+        "developer": 3,
+        "user": 2,
+        "assistant": 110,
+        "tool": 91
+      }
+    },
+    {
+      "path": "round-001/planner/attempt-01/control/trajectory-manifest.json",
+      "thread": "01a0f181-3e66-7c73-b288-0c1f54e06568",
+      "hashes_match": true,
+      "roles": {
+        "developer": 3,
+        "user": 2,
+        "assistant": 1
+      }
+    }
+  ],
+  "raw_session_files": 6,
+  "tasks": [
+    {
+      "id": "r0_pdl1_fold_compatibility",
+      "status": "evaluated",
+      "inner_rewards": [
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-control/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-cooperative-010/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-cooperative-031/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-framework-006/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-interface-graft-010/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-loop-graft-042/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-periphery-042/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-turn-p28-010/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        }
+      ],
+      "msa_inputs": [
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-control/candidates/kn035-control/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-cooperative-010/candidates/cooperative-010/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-cooperative-031/candidates/cooperative-031/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-framework-006/candidates/framework-006/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-interface-graft-010/candidates/interface-graft-010/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-loop-graft-042/candidates/loop-graft-042/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-periphery-042/candidates/periphery-042/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_fold_compatibility/attempt-01/work/tool-runs/reward-turn-p28-010/candidates/turn-p28-010/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        }
+      ],
+      "external_pass_rate": 0.0,
+      "external_complete": true,
+      "pipeline_unsubmitted": false
+    },
+    {
+      "id": "r0_pdl1_interface_sampling",
+      "status": "worker_blocked",
+      "inner_rewards": [
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-anchor-046/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-anchor-064/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-joint-007/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-joint-024/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-peripheral-016/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-peripheral-023/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-rescue2/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-rescue4/reward-report.json",
+          "passed": 0,
+          "evaluated": 1,
+          "metric_counts": [
+            15
+          ]
+        }
+      ],
+      "msa_inputs": [
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-anchor-046/candidates/anchor-t03-046/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-anchor-064/candidates/anchor-t03-064/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-joint-007/candidates/joint-t02-007/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-joint-024/candidates/joint-t02-024/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-peripheral-016/candidates/peripheral-t06-016/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-peripheral-023/candidates/peripheral-t06-023/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-rescue2/candidates/joint024-rescue2/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        },
+        {
+          "file": "round-000/tasks/r0_pdl1_interface_sampling/attempt-01/work/tool-runs/reward-rescue4/candidates/joint024-rescue4/af3/input.json",
+          "target_msa_sha256": "97de0054fa7ff7a9c0f80ae2fb2b20be0d0548a909ba20784a4c5b7addc25c9f",
+          "binder_msa_empty": true,
+          "no_templates": true,
+          "seeds": [
+            20260929
+          ]
+        }
+      ],
+      "external_pass_rate": null,
+      "external_complete": null,
+      "pipeline_unsubmitted": true
+    },
+    {
+      "id": "r1_pdl1_orthogonal_scaffold_exploration",
+      "status": "running",
+      "inner_rewards": [],
+      "msa_inputs": [],
+      "external_pass_rate": null,
+      "external_complete": null,
+      "pipeline_unsubmitted": false
+    },
+    {
+      "id": "r1_pdl1_rescue4_local_optimization",
+      "status": "running",
+      "inner_rewards": [],
+      "msa_inputs": [],
+      "external_pass_rate": null,
+      "external_complete": null,
+      "pipeline_unsubmitted": false
+    }
+  ],
+  "pending_fix": {
+    "commit": "9126788",
+    "deployed": false,
+    "server_validation": "runs/validation-handoff-status-v2-20260930",
+    "tests": "79 passed, 0 skipped (5.781 seconds)"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "evaluator": [
+    "{root}/shared/envs/biology/bin/python",
+    "-m",
+    "kangti.scoring.metrics.live",
+    "--root",
+    "{root}",
+    "--request",
+    "{request}",
+    "--output",
+    "{output}"
+  ],
+  "calculator_config": "configs/calculators/af3.json"
+}

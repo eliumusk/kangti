@@ -1,0 +1,365 @@
+{
+  "audited_at_utc": "2026-09-29T09:32:28.885293+00:00",
+  "run_name": "pdl1-real-two-round-2026-09-29T082342.688837-0000",
+  "server_root": "/data/fenyiliu/kangti",
+  "status": "required_observable_records_present",
+  "scope": "Audit of mirrored completed run, CLI-visible records and candidate/evaluation links; not a scientific validation or a claim to capture hidden reasoning or every intermediate filesystem state.",
+  "counts": {
+    "planner_calls": 2,
+    "worker_calls": 4,
+    "cli_events": 221,
+    "completed_command_executions": 78,
+    "design_records": 8,
+    "submitted_candidates": 4,
+    "metric_values": 60
+  },
+  "calls": [
+    {
+      "path": "round-000/planner/attempt-01/control",
+      "role": "planner",
+      "thread_id": "01a0ec43-3810-79a1-84a9-1000f8d14564",
+      "requested_model": "gpt-6-astra",
+      "process_status": "completed",
+      "elapsed_seconds": 83.135,
+      "event_count": 6,
+      "completed_item_types": {
+        "error": 2,
+        "agent_message": 1
+      },
+      "usage": {
+        "input_tokens": 18567,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2119,
+        "reasoning_output_tokens": 97
+      },
+      "files": {
+        "stdin.txt": {
+          "bytes": 14636,
+          "sha256": "7ba8a30e5bba439550d706303c2dea8bf55a0caebb5e74002f2c443eaa5a18d8"
+        },
+        "stdout.jsonl": {
+          "bytes": 7835,
+          "sha256": "53d0cba06c376a5702a6a399e6abe38307310e11fdb12f086e33d8700bc57dcf"
+        },
+        "stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "process.json": {
+          "bytes": 3473,
+          "sha256": "3c9dd8eca5ba193ee6a6a29701a61b0f0af2698f6f7f65be545740d3c886e804"
+        },
+        "final.json": {
+          "bytes": 6921,
+          "sha256": "4ee6b0bac4a569e1d255920c6538d9aa5747a1fa13372baa9212b9b8d040d659"
+        },
+        "output-schema.json": {
+          "bytes": 817,
+          "sha256": "627ccdadcffdc2a05df0bd0d92911af7520ec65f3e26aadcdb0ebee825d96f40"
+        }
+      }
+    },
+    {
+      "path": "round-000/tasks/r0-pdl1-cdr1-polar/attempt-01/control",
+      "role": "worker",
+      "thread_id": "01a0ec44-7dde-77d1-930b-3c0e047e7a7a",
+      "requested_model": "gpt-6-astra",
+      "process_status": "completed",
+      "elapsed_seconds": 800.598,
+      "event_count": 44,
+      "completed_item_types": {
+        "error": 2,
+        "agent_message": 5,
+        "command_execution": 17
+      },
+      "usage": {
+        "input_tokens": 578296,
+        "cached_input_tokens": 480768,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 12403,
+        "reasoning_output_tokens": 3685
+      },
+      "files": {
+        "stdin.txt": {
+          "bytes": 16728,
+          "sha256": "d21a788b6a83a27b98a0e65b86e2f11d4c2bc3ffb846d616cd50fab642e8b329"
+        },
+        "stdout.jsonl": {
+          "bytes": 89927,
+          "sha256": "57a047b0aef2423f28ffca2376bc3b769ff76173c26b8ebc061949b953e39d50"
+        },
+        "stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "process.json": {
+          "bytes": 4654,
+          "sha256": "a549288a3957148842fdafeccf3f88d9eb9112f22aa79b0ce175631cf62963f6"
+        },
+        "final.json": {
+          "bytes": 503,
+          "sha256": "3b05f15eee30976ffdb2678fe241f1ab62108c864330ed23a01199cc55c5888e"
+        },
+        "output-schema.json": {
+          "bytes": 540,
+          "sha256": "624906b892ee2c8ad429f8ed4f383bc3b6101cce0016100ba7605998d3ba35b5"
+        }
+      }
+    },
+    {
+      "path": "round-000/tasks/r0-pdl1-cdr3-packing/attempt-01/control",
+      "role": "worker",
+      "thread_id": "01a0ec44-7dd1-7aa0-9563-823475923166",
+      "requested_model": "gpt-6-astra",
+      "process_status": "completed",
+      "elapsed_seconds": 427.753,
+      "event_count": 34,
+      "completed_item_types": {
+        "error": 2,
+        "agent_message": 5,
+        "command_execution": 12
+      },
+      "usage": {
+        "input_tokens": 368558,
+        "cached_input_tokens": 320768,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10089,
+        "reasoning_output_tokens": 756
+      },
+      "files": {
+        "stdin.txt": {
+          "bytes": 16725,
+          "sha256": "3176b52aa4942f04e58159ce6f099a324621413b35347df1feae234deb4d9cdb"
+        },
+        "stdout.jsonl": {
+          "bytes": 97739,
+          "sha256": "02dd5b0f4e001c7b5a0b9cdd52d948d45f1db3985674a043ed4ec9271532ff62"
+        },
+        "stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "process.json": {
+          "bytes": 4667,
+          "sha256": "06d21c0022a0b3abf81427fbea5aa093c742140eb74da7b78bbd48673fe0710c"
+        },
+        "final.json": {
+          "bytes": 472,
+          "sha256": "bf9cd3c79f3c98e4fa61f8c59739e7271bccf12c552ac3e23f55bb219bec5371"
+        },
+        "output-schema.json": {
+          "bytes": 540,
+          "sha256": "624906b892ee2c8ad429f8ed4f383bc3b6101cce0016100ba7605998d3ba35b5"
+        }
+      }
+    },
+    {
+      "path": "round-001/planner/attempt-01/control",
+      "role": "planner",
+      "thread_id": "01a0ec52-f848-74c2-bbc2-3a4f3e21c237",
+      "requested_model": "gpt-6-astra",
+      "process_status": "completed",
+      "elapsed_seconds": 99.565,
+      "event_count": 6,
+      "completed_item_types": {
+        "error": 2,
+        "agent_message": 1
+      },
+      "usage": {
+        "input_tokens": 20120,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2628,
+        "reasoning_output_tokens": 145
+      },
+      "files": {
+        "stdin.txt": {
+          "bytes": 19794,
+          "sha256": "b01ddf30e2b1ceb4e79ee08625c1328acc67d2c2df25cdeb7f42a6f4ebb1f87f"
+        },
+        "stdout.jsonl": {
+          "bytes": 9121,
+          "sha256": "d83601d0f82205b8dba7ab8d840ad7201064203268ddd176533d68ef6042b61a"
+        },
+        "stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "process.json": {
+          "bytes": 3474,
+          "sha256": "526219e3d9daf0a228547ad02ee2c4b81f7dc7f83190497ef356de7886d8140e"
+        },
+        "final.json": {
+          "bytes": 8205,
+          "sha256": "1ae053ad15df80163192645cd3bd87c84a5025485596bad177cc1d6877dceada"
+        },
+        "output-schema.json": {
+          "bytes": 817,
+          "sha256": "627ccdadcffdc2a05df0bd0d92911af7520ec65f3e26aadcdb0ebee825d96f40"
+        }
+      }
+    },
+    {
+      "path": "round-001/tasks/r1-pdl1-cdr1-contact/attempt-01/control",
+      "role": "worker",
+      "thread_id": "01a0ec54-7e14-7501-8137-98470842dbf7",
+      "requested_model": "gpt-6-astra",
+      "process_status": "completed",
+      "elapsed_seconds": 963.156,
+      "event_count": 76,
+      "completed_item_types": {
+        "error": 2,
+        "agent_message": 5,
+        "command_execution": 31,
+        "file_change": 2
+      },
+      "usage": {
+        "input_tokens": 1414364,
+        "cached_input_tokens": 1304832,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 14546,
+        "reasoning_output_tokens": 3516
+      },
+      "files": {
+        "stdin.txt": {
+          "bytes": 19475,
+          "sha256": "a4d586eceebc17d624c1333c21f250536d1947158e14a7a62b84978c7341e8e0"
+        },
+        "stdout.jsonl": {
+          "bytes": 134475,
+          "sha256": "607014d4d172a34a98612f4733ebf5540530a676d206bbaeeb8b80a2b2675304"
+        },
+        "stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "process.json": {
+          "bytes": 4975,
+          "sha256": "c752c80e7834c1306e01f6489af1946da4b46ea9a0d762bd963f41a05b2ed556"
+        },
+        "final.json": {
+          "bytes": 450,
+          "sha256": "bd34facb1a77a2a60b32ee1abb298baa11e4602b7dc89d4b4f8f22cda76e5825"
+        },
+        "output-schema.json": {
+          "bytes": 540,
+          "sha256": "624906b892ee2c8ad429f8ed4f383bc3b6101cce0016100ba7605998d3ba35b5"
+        }
+      }
+    },
+    {
+      "path": "round-001/tasks/r1-pdl1-cdr3-volume/attempt-01/control",
+      "role": "worker",
+      "thread_id": "01a0ec54-7dea-7211-ae92-7340e5713a89",
+      "requested_model": "gpt-6-astra",
+      "process_status": "completed",
+      "elapsed_seconds": 1254.125,
+      "event_count": 55,
+      "completed_item_types": {
+        "error": 2,
+        "agent_message": 4,
+        "command_execution": 18,
+        "file_change": 5
+      },
+      "usage": {
+        "input_tokens": 974924,
+        "cached_input_tokens": 904960,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15678,
+        "reasoning_output_tokens": 3789
+      },
+      "files": {
+        "stdin.txt": {
+          "bytes": 19758,
+          "sha256": "f81a24f1e390a5a15374d443c3d72fe53c322c075f8aa30f9b81cd6a9ebf1e07"
+        },
+        "stdout.jsonl": {
+          "bytes": 97511,
+          "sha256": "97dae9417943d04354ebc07604810615f1f43f42d77d180d52ecff1380f93449"
+        },
+        "stderr.log": {
+          "bytes": 766,
+          "sha256": "febd7fef044973bb6e0aa77a14d8f789909373ef2241013c35842bfac04476b8"
+        },
+        "process.json": {
+          "bytes": 4971,
+          "sha256": "b0f17bd7c9d696af36d7dc293d1402dab2858e21b65cc36c5155978f48f04baa"
+        },
+        "final.json": {
+          "bytes": 311,
+          "sha256": "76592855357a064c0c2afed1c84e44271b5ce47023b2ee550a9690d6c512d8ca"
+        },
+        "output-schema.json": {
+          "bytes": 540,
+          "sha256": "624906b892ee2c8ad429f8ed4f383bc3b6101cce0016100ba7605998d3ba35b5"
+        }
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "r0-pdl1-cdr1-polar",
+      "path": "round-000/tasks/r0-pdl1-cdr1-polar/attempt-01",
+      "parent_task_id": "",
+      "design_record_count": 2,
+      "candidate_ids": [
+        "pdl1_cdr1_s29t"
+      ],
+      "metric_value_count": 15,
+      "complete_batch": true,
+      "pass_rate": 0.0,
+      "design_notes_sha256": "2ad34e9fabb7a8ad3d4d2740cea92a4c41c5260da4f285201cd7fa9cb5fc2724"
+    },
+    {
+      "task_id": "r0-pdl1-cdr3-packing",
+      "path": "round-000/tasks/r0-pdl1-cdr3-packing/attempt-01",
+      "parent_task_id": "",
+      "design_record_count": 2,
+      "candidate_ids": [
+        "cdr3_l108v"
+      ],
+      "metric_value_count": 15,
+      "complete_batch": true,
+      "pass_rate": 0.0,
+      "design_notes_sha256": "d356c45144d0ac4f4eddfec02dacb3047f1a8d632ccd13a296aef77cd77c9e95"
+    },
+    {
+      "task_id": "r1-pdl1-cdr1-contact",
+      "path": "round-001/tasks/r1-pdl1-cdr1-contact/attempt-01",
+      "parent_task_id": "r0-pdl1-cdr1-polar",
+      "design_record_count": 2,
+      "candidate_ids": [
+        "pdl1_cdr1_k27r_contact"
+      ],
+      "metric_value_count": 15,
+      "complete_batch": true,
+      "pass_rate": 0.0,
+      "design_notes_sha256": "22f5a5d838790baeea7d82af3c2c901aebb3d85db194861a37d6faac59ea843b"
+    },
+    {
+      "task_id": "r1-pdl1-cdr3-volume",
+      "path": "round-001/tasks/r1-pdl1-cdr3-volume/attempt-01",
+      "parent_task_id": "r0-pdl1-cdr3-packing",
+      "design_record_count": 2,
+      "candidate_ids": [
+        "cdr3_a114v"
+      ],
+      "metric_value_count": 15,
+      "complete_batch": true,
+      "pass_rate": 0.0,
+      "design_notes_sha256": "c2029885c7c26ba3416cdf096cb6ff6879d8d91b32eef3d0a3e89a12178e979f"
+    }
+  ],
+  "limitations": [
+    "CLI logs preserve the events the provider exposes, not private model reasoning.",
+    "Workspace artifacts are retained; no per-action full filesystem snapshot or promise of untruncated arbitrary CLI tool output.",
+    "A canonical training-data exporter and dataset split/deduplication policy have not been implemented.",
+    "Server and local copies exist; automatic off-host backups, retention policy and restore drills are not established."
+  ],
+  "notes": [
+    "All 12 CLI item.error records in these six calls describe the ignored preferred_auth_method setting; the calls completed.",
+    "The original campaign Broken pipe failure and subsequent resume are retained.",
+    "Reward experimental validation is pending; training_admission_allowed remains false."
+  ]
+}

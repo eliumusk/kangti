@@ -1,0 +1,356 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.tools
+#1 transferring dockerfile: 511B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu@sha256:be65a615e543f1fb4b3d0bac02c5c4c7a8da9c7f6675c409b6cf336a57619e5f
+#2 DONE 33.6s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/ubuntu@sha256:be65a615e543f1fb4b3d0bac02c5c4c7a8da9c7f6675c409b6cf336a57619e5f
+#4 resolve docker.io/library/ubuntu@sha256:be65a615e543f1fb4b3d0bac02c5c4c7a8da9c7f6675c409b6cf336a57619e5f
+#4 resolve docker.io/library/ubuntu@sha256:be65a615e543f1fb4b3d0bac02c5c4c7a8da9c7f6675c409b6cf336a57619e5f 60.0s done
+#4 DONE 60.0s
+
+#5 [2/2] RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends     python3 ca-certificates libgomp1 libstdc++6 git curl     && rm -rf /var/lib/apt/lists/*
+#5 0.881 Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+#5 3.906 Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+#5 6.231 Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+#5 7.223 Get:4 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+#5 7.398 Get:5 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1063 kB]
+#5 8.131 Get:6 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1401 kB]
+#5 10.06 Get:7 http://security.ubuntu.com/ubuntu noble-security/main Translation-en [220 kB]
+#5 10.58 Get:8 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1216 kB]
+#5 11.61 Get:9 http://security.ubuntu.com/ubuntu noble-security/universe Translation-en [244 kB]
+#5 11.86 Get:10 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1559 kB]
+#5 12.70 Get:11 http://security.ubuntu.com/ubuntu noble-security/restricted Translation-en [359 kB]
+#5 13.08 Get:12 http://archive.ubuntu.com/ubuntu noble/main Translation-en [513 kB]
+#5 13.64 Get:13 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [40.3 kB]
+#5 13.88 Get:14 http://security.ubuntu.com/ubuntu noble-security/multiverse Translation-en [11.3 kB]
+#5 14.47 Get:15 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [15.0 MB]
+#5 37.43 Get:16 http://archive.ubuntu.com/ubuntu noble/universe Translation-en [5982 kB]
+#5 42.36 Get:17 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [93.9 kB]
+#5 42.36 Get:18 http://archive.ubuntu.com/ubuntu noble/restricted Translation-en [18.7 kB]
+#5 42.36 Get:19 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [269 kB]
+#5 42.65 Get:20 http://archive.ubuntu.com/ubuntu noble/multiverse Translation-en [118 kB]
+#5 42.71 Get:21 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1319 kB]
+#5 43.44 Get:22 http://archive.ubuntu.com/ubuntu noble-updates/main Translation-en [299 kB]
+#5 43.70 Get:23 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1697 kB]
+#5 44.88 Get:24 http://archive.ubuntu.com/ubuntu noble-updates/universe Translation-en [340 kB]
+#5 44.94 Get:25 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [1654 kB]
+#5 46.06 Get:26 http://archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [377 kB]
+#5 46.06 Get:27 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [45.7 kB]
+#5 46.06 Get:28 http://archive.ubuntu.com/ubuntu noble-updates/multiverse Translation-en [13.1 kB]
+#5 46.06 Get:29 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [40.6 kB]
+#5 46.06 Get:30 http://archive.ubuntu.com/ubuntu noble-backports/main Translation-en [9172 B]
+#5 46.06 Get:31 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [31.0 kB]
+#5 46.09 Get:32 http://archive.ubuntu.com/ubuntu noble-backports/universe Translation-en [18.6 kB]
+#5 46.09 Get:33 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [748 B]
+#5 46.09 Get:34 http://archive.ubuntu.com/ubuntu noble-backports/multiverse Translation-en [340 B]
+#5 46.26 Fetched 34.6 MB in 46s (752 kB/s)
+#5 46.26 Reading package lists...
+#5 46.92 Reading package lists...
+#5 46.95 Building dependency tree...
+#5 47.07 Reading state information...
+#5 47.20 The following additional packages will be installed:
+#5 47.20   gcc-14-base git-man libbrotli1 libcurl3t64-gnutls libcurl4t64 liberror-perl
+#5 47.20   libexpat1 libgcc-s1 libgdbm-compat4t64 libgdbm6t64 libgssapi-krb5-2
+#5 47.20   libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 libldap2 libnghttp2-14
+#5 47.20   libperl5.38t64 libpsl5t64 libpython3-stdlib libpython3.12-minimal
+#5 47.20   libpython3.12-stdlib libreadline8t64 librtmp1 libsasl2-2 libsasl2-modules-db
+#5 47.20   libsqlite3-0 libssh-4 libssl3t64 media-types netbase openssl perl perl-base
+#5 47.20   perl-modules-5.38 python3-minimal python3.12 python3.12-minimal
+#5 47.20   readline-common tzdata
+#5 47.20 Suggested packages:
+#5 47.20   gettext-base git-daemon-run | git-daemon-sysvinit git-doc git-email git-gui
+#5 47.20   gitk gitweb git-cvs git-mediawiki git-svn gdbm-l10n krb5-doc krb5-user
+#5 47.20   perl-doc libterm-readline-gnu-perl | libterm-readline-perl-perl make
+#5 47.20   libtap-harness-archive-perl python3-doc python3-tk python3-venv
+#5 47.20   python3.12-venv python3.12-doc binutils binfmt-support readline-doc
+#5 47.20 Recommended packages:
+#5 47.20   patch less ssh-client krb5-locales libldap-common publicsuffix
+#5 47.20   libsasl2-modules
+#5 47.25 The following NEW packages will be installed:
+#5 47.25   ca-certificates curl git git-man libbrotli1 libcurl3t64-gnutls libcurl4t64
+#5 47.25   liberror-perl libexpat1 libgdbm-compat4t64 libgdbm6t64 libgomp1
+#5 47.25   libgssapi-krb5-2 libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0
+#5 47.25   libldap2 libnghttp2-14 libperl5.38t64 libpsl5t64 libpython3-stdlib
+#5 47.25   libpython3.12-minimal libpython3.12-stdlib libreadline8t64 librtmp1
+#5 47.25   libsasl2-2 libsasl2-modules-db libsqlite3-0 libssh-4 media-types netbase
+#5 47.25   openssl perl perl-modules-5.38 python3 python3-minimal python3.12
+#5 47.25   python3.12-minimal readline-common tzdata
+#5 47.25 The following packages will be upgraded:
+#5 47.25   gcc-14-base libgcc-s1 libssl3t64 libstdc++6 perl-base
+#5 50.82 5 upgraded, 41 newly installed, 0 to remove and 39 not upgraded.
+#5 50.82 Need to get 28.8 MB of archives.
+#5 50.82 After this operation, 113 MB of additional disk space will be used.
+#5 50.82 Get:1 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 perl-base amd64 5.38.2-3.2ubuntu0.6 [1826 kB]
+#5 54.17 Get:2 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libssl3t64 amd64 3.0.13-0ubuntu3.15 [1944 kB]
+#5 55.07 Get:3 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libpython3.12-minimal amd64 3.12.3-1ubuntu0.17 [839 kB]
+#5 55.24 Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libexpat1 amd64 2.6.1-2ubuntu0.6 [98.9 kB]
+#5 55.24 Get:5 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3.12-minimal amd64 3.12.3-1ubuntu0.17 [2335 kB]
+#5 56.01 Get:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3-minimal amd64 3.12.3-0ubuntu2.1 [27.4 kB]
+#5 56.01 Get:7 http://archive.ubuntu.com/ubuntu noble/main amd64 media-types all 10.1.0 [27.5 kB]
+#5 56.01 Get:8 http://archive.ubuntu.com/ubuntu noble/main amd64 netbase all 6.4 [13.1 kB]
+#5 56.01 Get:9 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 tzdata all 2026c-0ubuntu0.24.04.1 [280 kB]
+#5 56.02 Get:10 http://archive.ubuntu.com/ubuntu noble/main amd64 readline-common all 8.2-4build1 [56.5 kB]
+#5 56.02 Get:11 http://archive.ubuntu.com/ubuntu noble/main amd64 libreadline8t64 amd64 8.2-4build1 [153 kB]
+#5 56.16 Get:12 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libsqlite3-0 amd64 3.45.1-1ubuntu2.8 [702 kB]
+#5 56.28 Get:13 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libpython3.12-stdlib amd64 3.12.3-1ubuntu0.17 [2071 kB]
+#5 56.86 Get:14 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3.12 amd64 3.12.3-1ubuntu0.17 [651 kB]
+#5 56.95 Get:15 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libpython3-stdlib amd64 3.12.3-0ubuntu2.1 [10.1 kB]
+#5 56.95 Get:16 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3 amd64 3.12.3-0ubuntu2.1 [23.0 kB]
+#5 56.95 Get:17 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 perl-modules-5.38 all 5.38.2-3.2ubuntu0.6 [3110 kB]
+#5 58.01 Get:18 http://archive.ubuntu.com/ubuntu noble/main amd64 libgdbm6t64 amd64 1.23-5.1build1 [34.4 kB]
+#5 58.01 Get:19 http://archive.ubuntu.com/ubuntu noble/main amd64 libgdbm-compat4t64 amd64 1.23-5.1build1 [6710 B]
+#5 58.01 Get:20 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libperl5.38t64 amd64 5.38.2-3.2ubuntu0.6 [4864 kB]
+#5 59.17 Get:21 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 perl amd64 5.38.2-3.2ubuntu0.6 [231 kB]
+#5 59.24 Get:22 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 gcc-14-base amd64 14.2.0-4ubuntu2~24.04.1 [51.0 kB]
+#5 59.24 Get:23 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libstdc++6 amd64 14.2.0-4ubuntu2~24.04.1 [792 kB]
+#5 59.56 Get:24 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgcc-s1 amd64 14.2.0-4ubuntu2~24.04.1 [78.4 kB]
+#5 59.56 Get:25 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 openssl amd64 3.0.13-0ubuntu3.15 [1003 kB]
+#5 59.58 Get:26 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 ca-certificates all 20260601~24.04.1 [139 kB]
+#5 59.58 Get:27 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libkrb5support0 amd64 1.20.1-6ubuntu2.10 [34.9 kB]
+#5 59.58 Get:28 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libk5crypto3 amd64 1.20.1-6ubuntu2.10 [81.9 kB]
+#5 59.58 Get:29 http://archive.ubuntu.com/ubuntu noble/main amd64 libkeyutils1 amd64 1.6.3-3build1 [9490 B]
+#5 59.58 Get:30 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libkrb5-3 amd64 1.20.1-6ubuntu2.10 [348 kB]
+#5 59.85 Get:31 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgssapi-krb5-2 amd64 1.20.1-6ubuntu2.10 [143 kB]
+#5 60.07 Get:32 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libnghttp2-14 amd64 1.59.0-1ubuntu0.4 [74.6 kB]
+#5 60.07 Get:33 http://archive.ubuntu.com/ubuntu noble/main amd64 libpsl5t64 amd64 0.21.2-1.1build1 [57.1 kB]
+#5 60.07 Get:34 http://archive.ubuntu.com/ubuntu noble/main amd64 libbrotli1 amd64 1.1.0-2build2 [331 kB]
+#5 60.34 Get:35 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg1-5ubuntu3.1 [20.4 kB]
+#5 60.34 Get:36 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libsasl2-2 amd64 2.1.28+dfsg1-5ubuntu3.1 [53.2 kB]
+#5 60.34 Get:37 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libldap2 amd64 2.6.10+dfsg-0ubuntu0.24.04.1 [198 kB]
+#5 60.36 Get:38 http://archive.ubuntu.com/ubuntu noble/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2build7 [56.3 kB]
+#5 60.36 Get:39 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libssh-4 amd64 0.10.6-2ubuntu0.5 [191 kB]
+#5 60.39 Get:40 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libcurl4t64 amd64 8.5.0-2ubuntu10.15 [343 kB]
+#5 60.57 Get:41 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 curl amd64 8.5.0-2ubuntu10.15 [227 kB]
+#5 60.76 Get:42 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libcurl3t64-gnutls amd64 8.5.0-2ubuntu10.15 [336 kB]
+#5 60.77 Get:43 http://archive.ubuntu.com/ubuntu noble/main amd64 liberror-perl all 0.17029-2 [25.6 kB]
+#5 60.78 Get:44 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 git-man all 1:2.43.0-1ubuntu7.3 [1100 kB]
+#5 61.12 Get:45 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 git amd64 1:2.43.0-1ubuntu7.3 [3680 kB]
+#5 62.52 Get:46 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgomp1 amd64 14.2.0-4ubuntu2~24.04.1 [148 kB]
+#5 62.70 debconf: delaying package configuration, since apt-utils is not installed
+#5 62.73 Fetched 28.8 MB in 15s (1888 kB/s)
+#5 62.75 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4375 files and directories currently installed.)
+#5 62.77 Preparing to unpack .../perl-base_5.38.2-3.2ubuntu0.6_amd64.deb ...
+#5 62.79 Unpacking perl-base (5.38.2-3.2ubuntu0.6) over (5.38.2-3.2ubuntu0.2) ...
+#5 63.51 Setting up perl-base (5.38.2-3.2ubuntu0.6) ...
+#5 63.54 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4375 files and directories currently installed.)
+#5 63.54 Preparing to unpack .../libssl3t64_3.0.13-0ubuntu3.15_amd64.deb ...
+#5 63.55 Unpacking libssl3t64:amd64 (3.0.13-0ubuntu3.15) over (3.0.13-0ubuntu3.7) ...
+#5 63.66 Setting up libssl3t64:amd64 (3.0.13-0ubuntu3.15) ...
+#5 63.68 Selecting previously unselected package libpython3.12-minimal:amd64.
+#5 63.68 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4375 files and directories currently installed.)
+#5 63.68 Preparing to unpack .../libpython3.12-minimal_3.12.3-1ubuntu0.17_amd64.deb ...
+#5 63.69 Unpacking libpython3.12-minimal:amd64 (3.12.3-1ubuntu0.17) ...
+#5 63.84 Selecting previously unselected package libexpat1:amd64.
+#5 63.84 Preparing to unpack .../libexpat1_2.6.1-2ubuntu0.6_amd64.deb ...
+#5 63.84 Unpacking libexpat1:amd64 (2.6.1-2ubuntu0.6) ...
+#5 63.86 Selecting previously unselected package python3.12-minimal.
+#5 63.86 Preparing to unpack .../python3.12-minimal_3.12.3-1ubuntu0.17_amd64.deb ...
+#5 63.87 Unpacking python3.12-minimal (3.12.3-1ubuntu0.17) ...
+#5 63.97 Setting up libpython3.12-minimal:amd64 (3.12.3-1ubuntu0.17) ...
+#5 63.98 Setting up libexpat1:amd64 (2.6.1-2ubuntu0.6) ...
+#5 63.98 Setting up python3.12-minimal (3.12.3-1ubuntu0.17) ...
+#5 64.57 Selecting previously unselected package python3-minimal.
+#5 64.57 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4694 files and directories currently installed.)
+#5 64.57 Preparing to unpack .../0-python3-minimal_3.12.3-0ubuntu2.1_amd64.deb ...
+#5 64.57 Unpacking python3-minimal (3.12.3-0ubuntu2.1) ...
+#5 64.60 Selecting previously unselected package media-types.
+#5 64.60 Preparing to unpack .../1-media-types_10.1.0_all.deb ...
+#5 64.60 Unpacking media-types (10.1.0) ...
+#5 64.62 Selecting previously unselected package netbase.
+#5 64.63 Preparing to unpack .../2-netbase_6.4_all.deb ...
+#5 64.63 Unpacking netbase (6.4) ...
+#5 64.65 Selecting previously unselected package tzdata.
+#5 64.65 Preparing to unpack .../3-tzdata_2026c-0ubuntu0.24.04.1_all.deb ...
+#5 64.65 Unpacking tzdata (2026c-0ubuntu0.24.04.1) ...
+#5 64.84 Selecting previously unselected package readline-common.
+#5 64.84 Preparing to unpack .../4-readline-common_8.2-4build1_all.deb ...
+#5 64.84 Unpacking readline-common (8.2-4build1) ...
+#5 64.87 Selecting previously unselected package libreadline8t64:amd64.
+#5 64.87 Preparing to unpack .../5-libreadline8t64_8.2-4build1_amd64.deb ...
+#5 64.87 Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8 to /lib/x86_64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'
+#5 64.88 Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8.2 to /lib/x86_64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'
+#5 64.88 Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8 to /lib/x86_64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'
+#5 64.89 Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8.2 to /lib/x86_64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'
+#5 64.89 Unpacking libreadline8t64:amd64 (8.2-4build1) ...
+#5 64.92 Selecting previously unselected package libsqlite3-0:amd64.
+#5 64.92 Preparing to unpack .../6-libsqlite3-0_3.45.1-1ubuntu2.8_amd64.deb ...
+#5 64.92 Unpacking libsqlite3-0:amd64 (3.45.1-1ubuntu2.8) ...
+#5 64.96 Selecting previously unselected package libpython3.12-stdlib:amd64.
+#5 64.96 Preparing to unpack .../7-libpython3.12-stdlib_3.12.3-1ubuntu0.17_amd64.deb ...
+#5 64.96 Unpacking libpython3.12-stdlib:amd64 (3.12.3-1ubuntu0.17) ...
+#5 65.18 Selecting previously unselected package python3.12.
+#5 65.18 Preparing to unpack .../8-python3.12_3.12.3-1ubuntu0.17_amd64.deb ...
+#5 65.18 Unpacking python3.12 (3.12.3-1ubuntu0.17) ...
+#5 65.20 Selecting previously unselected package libpython3-stdlib:amd64.
+#5 65.20 Preparing to unpack .../9-libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb ...
+#5 65.21 Unpacking libpython3-stdlib:amd64 (3.12.3-0ubuntu2.1) ...
+#5 65.23 Setting up python3-minimal (3.12.3-0ubuntu2.1) ...
+#5 65.35 Selecting previously unselected package python3.
+#5 65.35 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5700 files and directories currently installed.)
+#5 65.36 Preparing to unpack .../0-python3_3.12.3-0ubuntu2.1_amd64.deb ...
+#5 65.36 Unpacking python3 (3.12.3-0ubuntu2.1) ...
+#5 65.38 Selecting previously unselected package perl-modules-5.38.
+#5 65.38 Preparing to unpack .../1-perl-modules-5.38_5.38.2-3.2ubuntu0.6_all.deb ...
+#5 65.39 Unpacking perl-modules-5.38 (5.38.2-3.2ubuntu0.6) ...
+#5 66.00 Selecting previously unselected package libgdbm6t64:amd64.
+#5 66.00 Preparing to unpack .../2-libgdbm6t64_1.23-5.1build1_amd64.deb ...
+#5 66.00 Unpacking libgdbm6t64:amd64 (1.23-5.1build1) ...
+#5 66.02 Selecting previously unselected package libgdbm-compat4t64:amd64.
+#5 66.03 Preparing to unpack .../3-libgdbm-compat4t64_1.23-5.1build1_amd64.deb ...
+#5 66.03 Unpacking libgdbm-compat4t64:amd64 (1.23-5.1build1) ...
+#5 66.05 Selecting previously unselected package libperl5.38t64:amd64.
+#5 66.05 Preparing to unpack .../4-libperl5.38t64_5.38.2-3.2ubuntu0.6_amd64.deb ...
+#5 66.05 Unpacking libperl5.38t64:amd64 (5.38.2-3.2ubuntu0.6) ...
+#5 66.43 Selecting previously unselected package perl.
+#5 66.43 Preparing to unpack .../5-perl_5.38.2-3.2ubuntu0.6_amd64.deb ...
+#5 66.44 Unpacking perl (5.38.2-3.2ubuntu0.6) ...
+#5 66.48 Preparing to unpack .../6-gcc-14-base_14.2.0-4ubuntu2~24.04.1_amd64.deb ...
+#5 66.48 Unpacking gcc-14-base:amd64 (14.2.0-4ubuntu2~24.04.1) over (14.2.0-4ubuntu2~24.04) ...
+#5 66.50 Setting up gcc-14-base:amd64 (14.2.0-4ubuntu2~24.04.1) ...
+#5 66.53 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7733 files and directories currently installed.)
+#5 66.54 Preparing to unpack .../libstdc++6_14.2.0-4ubuntu2~24.04.1_amd64.deb ...
+#5 66.56 Unpacking libstdc++6:amd64 (14.2.0-4ubuntu2~24.04.1) over (14.2.0-4ubuntu2~24.04) ...
+#5 66.62 Setting up libstdc++6:amd64 (14.2.0-4ubuntu2~24.04.1) ...
+#5 66.65 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7733 files and directories currently installed.)
+#5 66.66 Preparing to unpack .../libgcc-s1_14.2.0-4ubuntu2~24.04.1_amd64.deb ...
+#5 66.66 Unpacking libgcc-s1:amd64 (14.2.0-4ubuntu2~24.04.1) over (14.2.0-4ubuntu2~24.04) ...
+#5 66.68 Setting up libgcc-s1:amd64 (14.2.0-4ubuntu2~24.04.1) ...
+#5 66.71 Selecting previously unselected package openssl.
+#5 66.71 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7733 files and directories currently installed.)
+#5 66.71 Preparing to unpack .../00-openssl_3.0.13-0ubuntu3.15_amd64.deb ...
+#5 66.71 Unpacking openssl (3.0.13-0ubuntu3.15) ...
+#5 66.76 Selecting previously unselected package ca-certificates.
+#5 66.76 Preparing to unpack .../01-ca-certificates_20260601~24.04.1_all.deb ...
+#5 66.76 Unpacking ca-certificates (20260601~24.04.1) ...
+#5 66.85 Selecting previously unselected package libkrb5support0:amd64.
+#5 66.85 Preparing to unpack .../02-libkrb5support0_1.20.1-6ubuntu2.10_amd64.deb ...
+#5 66.85 Unpacking libkrb5support0:amd64 (1.20.1-6ubuntu2.10) ...
+#5 66.87 Selecting previously unselected package libk5crypto3:amd64.
+#5 66.87 Preparing to unpack .../03-libk5crypto3_1.20.1-6ubuntu2.10_amd64.deb ...
+#5 66.87 Unpacking libk5crypto3:amd64 (1.20.1-6ubuntu2.10) ...
+#5 66.90 Selecting previously unselected package libkeyutils1:amd64.
+#5 66.90 Preparing to unpack .../04-libkeyutils1_1.6.3-3build1_amd64.deb ...
+#5 66.90 Unpacking libkeyutils1:amd64 (1.6.3-3build1) ...
+#5 66.92 Selecting previously unselected package libkrb5-3:amd64.
+#5 66.92 Preparing to unpack .../05-libkrb5-3_1.20.1-6ubuntu2.10_amd64.deb ...
+#5 66.92 Unpacking libkrb5-3:amd64 (1.20.1-6ubuntu2.10) ...
+#5 66.96 Selecting previously unselected package libgssapi-krb5-2:amd64.
+#5 66.96 Preparing to unpack .../06-libgssapi-krb5-2_1.20.1-6ubuntu2.10_amd64.deb ...
+#5 66.96 Unpacking libgssapi-krb5-2:amd64 (1.20.1-6ubuntu2.10) ...
+#5 66.98 Selecting previously unselected package libnghttp2-14:amd64.
+#5 66.99 Preparing to unpack .../07-libnghttp2-14_1.59.0-1ubuntu0.4_amd64.deb ...
+#5 66.99 Unpacking libnghttp2-14:amd64 (1.59.0-1ubuntu0.4) ...
+#5 67.01 Selecting previously unselected package libpsl5t64:amd64.
+#5 67.01 Preparing to unpack .../08-libpsl5t64_0.21.2-1.1build1_amd64.deb ...
+#5 67.01 Unpacking libpsl5t64:amd64 (0.21.2-1.1build1) ...
+#5 67.03 Selecting previously unselected package libbrotli1:amd64.
+#5 67.03 Preparing to unpack .../09-libbrotli1_1.1.0-2build2_amd64.deb ...
+#5 67.03 Unpacking libbrotli1:amd64 (1.1.0-2build2) ...
+#5 67.06 Selecting previously unselected package libsasl2-modules-db:amd64.
+#5 67.06 Preparing to unpack .../10-libsasl2-modules-db_2.1.28+dfsg1-5ubuntu3.1_amd64.deb ...
+#5 67.06 Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg1-5ubuntu3.1) ...
+#5 67.09 Selecting previously unselected package libsasl2-2:amd64.
+#5 67.09 Preparing to unpack .../11-libsasl2-2_2.1.28+dfsg1-5ubuntu3.1_amd64.deb ...
+#5 67.09 Unpacking libsasl2-2:amd64 (2.1.28+dfsg1-5ubuntu3.1) ...
+#5 67.11 Selecting previously unselected package libldap2:amd64.
+#5 67.12 Preparing to unpack .../12-libldap2_2.6.10+dfsg-0ubuntu0.24.04.1_amd64.deb ...
+#5 67.12 Unpacking libldap2:amd64 (2.6.10+dfsg-0ubuntu0.24.04.1) ...
+#5 67.14 Selecting previously unselected package librtmp1:amd64.
+#5 67.14 Preparing to unpack .../13-librtmp1_2.4+20151223.gitfa8646d.1-2build7_amd64.deb ...
+#5 67.14 Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build7) ...
+#5 67.17 Selecting previously unselected package libssh-4:amd64.
+#5 67.17 Preparing to unpack .../14-libssh-4_0.10.6-2ubuntu0.5_amd64.deb ...
+#5 67.17 Unpacking libssh-4:amd64 (0.10.6-2ubuntu0.5) ...
+#5 67.19 Selecting previously unselected package libcurl4t64:amd64.
+#5 67.19 Preparing to unpack .../15-libcurl4t64_8.5.0-2ubuntu10.15_amd64.deb ...
+#5 67.19 Unpacking libcurl4t64:amd64 (8.5.0-2ubuntu10.15) ...
+#5 67.23 Selecting previously unselected package curl.
+#5 67.23 Preparing to unpack .../16-curl_8.5.0-2ubuntu10.15_amd64.deb ...
+#5 67.23 Unpacking curl (8.5.0-2ubuntu10.15) ...
+#5 67.25 Selecting previously unselected package libcurl3t64-gnutls:amd64.
+#5 67.25 Preparing to unpack .../17-libcurl3t64-gnutls_8.5.0-2ubuntu10.15_amd64.deb ...
+#5 67.25 Unpacking libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.15) ...
+#5 67.28 Selecting previously unselected package liberror-perl.
+#5 67.28 Preparing to unpack .../18-liberror-perl_0.17029-2_all.deb ...
+#5 67.29 Unpacking liberror-perl (0.17029-2) ...
+#5 67.30 Selecting previously unselected package git-man.
+#5 67.30 Preparing to unpack .../19-git-man_1%3a2.43.0-1ubuntu7.3_all.deb ...
+#5 67.30 Unpacking git-man (1:2.43.0-1ubuntu7.3) ...
+#5 67.33 Selecting previously unselected package git.
+#5 67.33 Preparing to unpack .../20-git_1%3a2.43.0-1ubuntu7.3_amd64.deb ...
+#5 67.34 Unpacking git (1:2.43.0-1ubuntu7.3) ...
+#5 67.60 Selecting previously unselected package libgomp1:amd64.
+#5 67.60 Preparing to unpack .../21-libgomp1_14.2.0-4ubuntu2~24.04.1_amd64.deb ...
+#5 67.60 Unpacking libgomp1:amd64 (14.2.0-4ubuntu2~24.04.1) ...
+#5 67.63 Setting up media-types (10.1.0) ...
+#5 67.63 Setting up libkeyutils1:amd64 (1.6.3-3build1) ...
+#5 67.64 Setting up libgdbm6t64:amd64 (1.23-5.1build1) ...
+#5 67.64 Setting up libgdbm-compat4t64:amd64 (1.23-5.1build1) ...
+#5 67.64 Setting up libbrotli1:amd64 (1.1.0-2build2) ...
+#5 67.64 Setting up libsqlite3-0:amd64 (3.45.1-1ubuntu2.8) ...
+#5 67.64 Setting up libpsl5t64:amd64 (0.21.2-1.1build1) ...
+#5 67.65 Setting up libnghttp2-14:amd64 (1.59.0-1ubuntu0.4) ...
+#5 67.65 Setting up libgomp1:amd64 (14.2.0-4ubuntu2~24.04.1) ...
+#5 67.65 Setting up libkrb5support0:amd64 (1.20.1-6ubuntu2.10) ...
+#5 67.65 Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg1-5ubuntu3.1) ...
+#5 67.65 Setting up tzdata (2026c-0ubuntu0.24.04.1) ...
+#5 67.73 
+#5 67.73 Current default time zone: 'Etc/UTC'
+#5 67.73 Local time is now:      Tue Sep 29 11:48:03 UTC 2026.
+#5 67.73 Universal Time is now:  Tue Sep 29 11:48:03 UTC 2026.
+#5 67.73 Run 'dpkg-reconfigure tzdata' if you wish to change it.
+#5 67.73 
+#5 67.75 Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build7) ...
+#5 67.75 Setting up perl-modules-5.38 (5.38.2-3.2ubuntu0.6) ...
+#5 67.76 Setting up libk5crypto3:amd64 (1.20.1-6ubuntu2.10) ...
+#5 67.76 Setting up libsasl2-2:amd64 (2.1.28+dfsg1-5ubuntu3.1) ...
+#5 67.76 Setting up git-man (1:2.43.0-1ubuntu7.3) ...
+#5 67.76 Setting up netbase (6.4) ...
+#5 67.77 Setting up libkrb5-3:amd64 (1.20.1-6ubuntu2.10) ...
+#5 67.77 Setting up libperl5.38t64:amd64 (5.38.2-3.2ubuntu0.6) ...
+#5 67.78 Setting up openssl (3.0.13-0ubuntu3.15) ...
+#5 67.78 Setting up readline-common (8.2-4build1) ...
+#5 67.79 Setting up libldap2:amd64 (2.6.10+dfsg-0ubuntu0.24.04.1) ...
+#5 67.79 Setting up ca-certificates (20260601~24.04.1) ...
+#5 68.32 Updating certificates in /etc/ssl/certs...
+#5 69.11 121 added, 0 removed; done.
+#5 69.14 Setting up perl (5.38.2-3.2ubuntu0.6) ...
+#5 69.15 Setting up libgssapi-krb5-2:amd64 (1.20.1-6ubuntu2.10) ...
+#5 69.16 Setting up libssh-4:amd64 (0.10.6-2ubuntu0.5) ...
+#5 69.16 Setting up libreadline8t64:amd64 (8.2-4build1) ...
+#5 69.16 Setting up libpython3.12-stdlib:amd64 (3.12.3-1ubuntu0.17) ...
+#5 69.16 Setting up libcurl4t64:amd64 (8.5.0-2ubuntu10.15) ...
+#5 69.16 Setting up python3.12 (3.12.3-1ubuntu0.17) ...
+#5 69.80 Setting up libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.15) ...
+#5 69.80 Setting up liberror-perl (0.17029-2) ...
+#5 69.80 Setting up git (1:2.43.0-1ubuntu7.3) ...
+#5 69.82 Setting up curl (8.5.0-2ubuntu10.15) ...
+#5 69.82 Setting up libpython3-stdlib:amd64 (3.12.3-0ubuntu2.1) ...
+#5 69.82 Setting up python3 (3.12.3-0ubuntu2.1) ...
+#5 69.93 Processing triggers for libc-bin (2.39-0ubuntu8.7) ...
+#5 69.99 Processing triggers for ca-certificates (20260601~24.04.1) ...
+#5 69.99 Updating certificates in /etc/ssl/certs...
+#5 70.66 0 added, 0 removed; done.
+#5 70.66 Running hooks in /etc/ca-certificates/update.d...
+#5 70.66 done.
+#5 DONE 71.2s
+
+#6 exporting to image
+#6 exporting layers
+#6 exporting layers 21.6s done
+#6 exporting manifest sha256:66981001cd495ac5ef5be60de74ebf7a43f7447458c8b568fc5105c6237602ff done
+#6 exporting config sha256:b35783d2645ea07bce1d17cec6b377960e73104964409b50135299d3f2b6b1f6 done
+#6 exporting attestation manifest sha256:39d3de5840e82b5cf7897c91c7447f779fa0bc8627a689ec0257e522c0de6592 done
+#6 exporting manifest list sha256:44cbbee6f3037c22f04f81f2724e6f21b6cf99c5943748a766e0c35f445efc48 done
+#6 naming to docker.io/library/kangti-tools:ubuntu24-v1 done
+#6 unpacking to docker.io/library/kangti-tools:ubuntu24-v1
+#6 unpacking to docker.io/library/kangti-tools:ubuntu24-v1 2.3s done
+#6 DONE 24.0s

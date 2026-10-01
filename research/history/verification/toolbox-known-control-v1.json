@@ -1,0 +1,36 @@
+{
+  "run": "runs/toolbox-known-control-ubuntu24-v1-20260929",
+  "engineering_status": "passed",
+  "fresh_af3_executed": true,
+  "complete_batch": true,
+  "pass_rate": 0.0,
+  "metrics": {
+    "external_plddt": 0.4325911749069643,
+    "external_pae": 20.609796120483576,
+    "external_iptm": 0.1,
+    "external_ptm": 0.36,
+    "ipsae": 0.0,
+    "pdockq2": 0.0088,
+    "interface_shape_comp": 0.63,
+    "interface_hbonds": 7.0,
+    "surface_hydrophobicity": 0.35,
+    "interface_hydrophobicity": 45.0,
+    "clashes": 0,
+    "percent_interface_cdr": 0.35,
+    "binder_near_hotspot": true,
+    "cdr3_hotspot_contacts": 4,
+    "sc_rmsd": 16.85
+  },
+  "differences_from_previous_control": {},
+  "failed_rules": [
+    "sc_rmsd",
+    "pdockq2",
+    "external_plddt",
+    "external_iptm",
+    "external_ptm",
+    "external_pae",
+    "ipsae",
+    "percent_interface_cdr"
+  ],
+  "reward_sha256": "e61ab55a154f3ac78ddaf3e9111ce9c38d11807bec402d7346eb0b6e6a372edd"
+}

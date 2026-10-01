@@ -1,0 +1,112 @@
+{
+  "version": "r0-germinal-af3-draft-20260929",
+  "status": "provisional_thresholds_metric_calculator_not_connected",
+  "description": "Transcribed from the supplied Feishu comparison table. AF3-calibrated rules are not valid for direct substitution of Boltz-2 scores. This is a gate configuration, not a working structure predictor.",
+  "source": "https://udtkdfu8mk.feishu.cn/wiki/XIN7wvFfViuYLdkJg2wcB2vjnOb",
+  "rules": [
+    {
+      "name": "sc_rmsd",
+      "op": "lt",
+      "threshold": 6.0
+    },
+    {
+      "name": "clashes",
+      "op": "lt",
+      "threshold": 1
+    },
+    {
+      "name": "pdockq2",
+      "op": "gt",
+      "threshold": 0.23,
+      "model": "AF3"
+    },
+    {
+      "name": "external_plddt",
+      "op": "ge",
+      "threshold": 0.8,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "name": "external_iptm",
+      "op": "ge",
+      "threshold": 0.75,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "name": "external_ptm",
+      "op": "ge",
+      "threshold": 0.8,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "name": "external_pae",
+      "op": "lt",
+      "threshold": 8,
+      "model": "AF3"
+    },
+    {
+      "name": "ipsae",
+      "op": "ge",
+      "threshold": 0.6,
+      "model": "AF3"
+    },
+    {
+      "name": "binder_near_hotspot",
+      "op": "eq",
+      "threshold": true
+    },
+    {
+      "name": "cdr3_hotspot_contacts",
+      "op": "ge",
+      "threshold": 1
+    },
+    {
+      "name": "percent_interface_cdr",
+      "op": "ge",
+      "threshold": 0.5,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "name": "interface_shape_comp",
+      "op": "ge",
+      "threshold": 0.6,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "name": "interface_hbonds",
+      "op": "ge",
+      "threshold": 3
+    },
+    {
+      "name": "surface_hydrophobicity",
+      "op": "le",
+      "threshold": 0.4,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "name": "interface_hydrophobicity",
+      "op": "ge",
+      "threshold": 45,
+      "minimum": 0,
+      "maximum": 100
+    }
+  ],
+  "not_hard_gates": [
+    "lm_ll",
+    "binder_score"
+  ],
+  "pending": [
+    "Verify upstream metric definitions and normalization",
+    "Connect independently executed metric calculator",
+    "Choose target structure, chains, hotspots and controls"
+  ]
+}

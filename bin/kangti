@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+KANGTI_ROOT="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().parents[1])' "${BASH_SOURCE[0]}")"
+export PYTHONPATH="$KANGTI_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+export PATH="$KANGTI_ROOT/toolchain/bin:$PATH"
+exec python3 -m kangti --root "$KANGTI_ROOT" "$@"

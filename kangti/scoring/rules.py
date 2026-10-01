@@ -1,0 +1,128 @@
+"""Judge externally measured metrics. Missing data never counts as passing."""
+import math
+import operator
+
+from kangti.io import digest
+
+OPS = {"gt": operator.gt, "ge": operator.ge, "lt": operator.lt,
+       "le": operator.le, "eq": operator.eq}
+
+
+def validate_reward(config):
+    if not config.get("version") or not config.get("rules"):
+        raise ValueError("Reward requires a version and at least one rule")
+    names = set()
+    for rule in config["rules"]:
+        if rule["name"] in names or rule["op"] not in OPS:
+            raise ValueError("Duplicate rule or unsupported operator")
+        names.add(rule["name"])
+        threshold = rule["threshold"]
+        if type(threshold) not in (int, float, bool) or (type(threshold) is not bool and not math.isfinite(threshold)):
+            raise ValueError("Threshold must be finite numeric or boolean")
+        if type(threshold) is bool and rule["op"] != "eq":
+            raise ValueError("Boolean thresholds require eq")
+        for bound in ("minimum", "maximum"):
+            if bound in rule and (type(rule[bound]) not in (int, float) or not math.isfinite(rule[bound])):
+                raise ValueError("Metric bounds must be finite numbers")
+        if rule.get("minimum", -math.inf) > rule.get("maximum", math.inf):
+            raise ValueError("Metric minimum exceeds maximum")
+        if type(threshold) is not bool and not rule.get("minimum", -math.inf) <= threshold <= rule.get("maximum", math.inf):
+            raise ValueError("Threshold outside metric scale")
+        precision = rule.get("rounding_decimals")
+        if precision is not None and (type(precision) is not int or not 0 <= precision <= 10):
+            raise ValueError("Invalid metric-specific precision")
+    if config.get("contract_version", 1) not in (1, 2):
+        raise ValueError("Unsupported Reward contract version")
+    precision = config.get("measurement_protocol", {}).get("metric_rounding_decimals")
+    if precision is not None and (type(precision) is not int or not 0 <= precision <= 10):
+        raise ValueError("Invalid metric rounding precision")
+
+
+def evaluate(candidates, measured, config, expected_count, target=None):
+    validate_reward(config)
+    if type(expected_count) is not int or expected_count < 1:
+        raise ValueError("expected_count must be positive")
+    if not isinstance(candidates, list) or any(not isinstance(c, dict) or "id" not in c for c in candidates):
+        raise ValueError("Candidates must be an array of objects with IDs")
+    if len(candidates) > expected_count:
+        raise ValueError("More candidates than the precommitted evaluation count")
+    ids = [c["id"] for c in candidates]
+    if any(not isinstance(i, str) or not i for i in ids) or len(ids) != len(set(ids)):
+        raise ValueError("Candidate IDs must be nonempty and unique")
+    # Repeated sequences would inflate the apparent rate.
+    sequences = [c["sequence"] for c in candidates if c.get("sequence")]
+    if len(sequences) != len(set(sequences)):
+        raise ValueError("Duplicate candidate sequences")
+    if config.get("candidate_kind") == "antibody":
+        if len(sequences) != len(candidates) or any(not isinstance(s, str) or
+                not s or set(s) - set("ACDEFGHIKLMNPQRSTVWY") for s in sequences):
+            raise ValueError("Antibody candidates need canonical uppercase amino-acid sequences")
+    if measured.get("reward_version") != config["version"]:
+        raise ValueError("Evaluator output used a different Reward version")
+    provenance = measured.get("provenance", {})
+    if not provenance.get("evaluator") or not provenance.get("version"):
+        raise ValueError("Evaluator provenance is required")
+    if config.get("contract_version", 1) == 2:
+        if target is None:
+            raise ValueError("Contract v2 requires the evaluated target specification")
+        expected_hashes = {"candidate_sha256": digest(candidates), "reward_sha256": digest(config),
+                           "target_sha256": digest(target)}
+        if any(provenance.get(k) != v for k, v in expected_hashes.items()):
+            raise ValueError("Evaluator output does not match candidates, target or Reward snapshot")
+        if config.get("measurement_protocol") and provenance.get("protocol_sha256") != digest(config["measurement_protocol"]):
+            raise ValueError("Evaluator measurement protocol does not match Reward")
+    for key, value in config.get("required_provenance", {}).items():
+        if provenance.get(key) != value:
+            raise ValueError(f"Evaluator provenance mismatch: {key}")
+    observations = measured.get("candidates", [])
+    observed_ids = [c["id"] for c in observations]
+    if len(observed_ids) != len(set(observed_ids)) or set(observed_ids) - set(ids):
+        raise ValueError("Evaluator returned duplicate or unknown candidate IDs")
+    by_id = {c["id"]: c for c in observations}
+    rows = []
+    for c in candidates:
+        obs = by_id.get(c["id"], {})
+        failures, missing, checks = [], [], {}
+        for rule in config["rules"]:
+            name, threshold = rule["name"], rule["threshold"]
+            value = obs.get("metrics", {}).get(name)
+            expected_model = rule.get("model")
+            actual_model = obs.get("metric_models", {}).get(name)
+            valid = (type(value) is bool if type(threshold) is bool else
+                     type(value) in (int, float) and math.isfinite(value))
+            if not valid or (expected_model and actual_model != expected_model):
+                missing.append(name)
+                checks[name] = {"value": value if valid else None, "status": "unavailable",
+                                "reason": "missing_or_invalid_value" if not valid else "model_mismatch"}
+                detail = obs.get("unavailable_reasons", {}).get(name)
+                if isinstance(detail, str) and detail:
+                    checks[name]["detail"] = detail
+                continue
+            if type(value) is not bool and (("minimum" in rule and value < rule["minimum"]) or
+                                          ("maximum" in rule and value > rule["maximum"])):
+                missing.append(name)
+                checks[name] = {"value": value, "status": "unavailable", "reason": "outside_metric_scale"}
+                continue
+            raw_value = value
+            precision = rule.get("rounding_decimals", config.get("measurement_protocol", {}).get("metric_rounding_decimals"))
+            if precision is not None and type(value) is float:
+                value = round(value, precision)
+            passed = OPS[rule["op"]](value, threshold)
+            checks[name] = {"value": value, "raw_value": raw_value, "status": "pass" if passed else "fail"}
+            if not passed:
+                failures.append(name)
+        status = "incomplete" if missing else ("fail" if failures else "pass")
+        rows.append({"id": c["id"], "status": status, "failed_rules": failures,
+                     "unavailable_rules": missing, "checks": checks})
+    passed = sum(c["status"] == "pass" for c in rows)
+    completed = sum(c["status"] != "incomplete" for c in rows)
+    complete_batch = len(rows) == expected_count and completed == expected_count
+    failed_counts = {r["name"]: sum(r["name"] in c["failed_rules"] for c in rows) for r in config["rules"]}
+    return {"reward_version": config["version"], "reward_sha256": digest(config),
+            "validation": config.get("validation", {}),
+            "training_admission_allowed": config.get("training_admission_allowed", False) is True,
+            "provenance": provenance, "expected_count": expected_count,
+            "submitted_count": len(rows), "evaluated_count": completed,
+            "passed_count": passed, "pass_rate": passed / expected_count if complete_batch else None,
+            "complete_batch": complete_batch, "failed_rule_counts": failed_counts,
+            "candidates": rows}

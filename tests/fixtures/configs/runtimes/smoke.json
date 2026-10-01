@@ -1,0 +1,12 @@
+{
+  "execution_backend": "docker",
+  "docker": {
+    "image": "python:3.12-slim",
+    "network": "bridge",
+    "cpus": 2,
+    "memory": "2g"
+  },
+  "network_access": false,
+  "allow_cache_writes": false,
+  "gpu_ids": []
+}

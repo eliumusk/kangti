@@ -1,0 +1,43 @@
+{
+  "codex_executable": "toolchain/bin/codex",
+  "planner_backend": "codex",
+  "planner_model": "gpt-6-astra",
+  "worker_backend": "codex",
+  "worker_model": "gpt-6-astra",
+  "agent_uses_gpu": true,
+  "timeout_seconds": 10800,
+  "planner_timeout_seconds": 900,
+  "evaluation_timeout_seconds": 1800,
+  "budget_seconds": 28800,
+  "exploration": {
+    "preferred_worker_seconds": 7200,
+    "submission_reserve_seconds": 600,
+    "max_gpu_calls_per_task": 8,
+    "memory_limit": 6,
+    "replay_timeout_seconds": 1800
+  },
+  "kind": "antibody",
+  "rounds": 2,
+  "max_parallel": 2,
+  "tasks_per_round": 2,
+  "candidate_count": 1,
+  "require_complete_evaluation": true,
+  "worker_prompt": "prompts/exploration-worker.md",
+  "planner_prompt": "prompts/exploration-planner.md",
+  "retention_min_pass_rate": null,
+  "evaluator": [
+    "{root}/shared/envs/biology/bin/python",
+    "-m",
+    "kangti.scoring.measure",
+    "--root",
+    "{root}",
+    "--request",
+    "{request}",
+    "--output",
+    "{output}"
+  ],
+  "capture_native_sessions": true,
+  "codex_disabled_features": [
+    "multi_agent"
+  ]
+}

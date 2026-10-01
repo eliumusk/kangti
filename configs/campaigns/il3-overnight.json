@@ -1,0 +1,17 @@
+{
+  "name": "il3-overnight-vhh-20260930",
+  "includes": [
+    "configs/campaigns/exploration-base.json",
+    "configs/environments/biology.json",
+    "configs/targets/il3.json"
+  ],
+  "reward_config": "configs/rewards/il3-v1.json",
+  "reward_lock_file": "configs/releases/il3-v1.lock.json",
+  "gpu_ids": [
+    2,
+    3
+  ],
+  "tasks_per_round": 2,
+  "max_parallel": 2,
+  "minimum_tasks_per_target": 2
+}

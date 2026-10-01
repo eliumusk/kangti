@@ -1,0 +1,21 @@
+{
+  "name": "pdl1-real-two-round",
+  "kind": "antibody",
+  "rounds": 2,
+  "max_parallel": 2,
+  "tasks_per_round": 2,
+  "candidate_count": 1,
+  "timeout_seconds": 5400,
+  "budget_seconds": 21600,
+  "require_complete_evaluation": true,
+  "reward_config": "research/configs/rewards/pdl1-live-v1.json",
+  "worker_prompt": "research/prompts/pdl1-worker.md",
+  "planner_prompt": "research/prompts/pdl1-planner.md",
+  "retention_min_pass_rate": null,
+  "includes": [
+    "configs/agents/codex.json",
+    "research/configs/runtimes/pdl1-live.json",
+    "research/configs/evaluators/pdl1-live.json",
+    "research/configs/targets/pdl1-kn035.json"
+  ]
+}

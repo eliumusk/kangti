@@ -1,0 +1,13 @@
+{
+  "version": "synthetic-quadratic-v1",
+  "description": "Infrastructure-only objective: squared distance to x=3. Not biological evidence.",
+  "rules": [
+    {
+      "name": "squared_error",
+      "op": "le",
+      "threshold": 0.01
+    }
+  ],
+  "contract_version": 2,
+  "training_admission_allowed": false
+}

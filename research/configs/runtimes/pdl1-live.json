@@ -1,0 +1,21 @@
+{
+  "execution_backend": "docker",
+  "docker": {
+    "image": "sha256:76622c3a075ed4ff0fe7751d80366e2462428539688ae767798f84bcff1a1111",
+    "network": "bridge",
+    "cpus": 4,
+    "memory": "12g",
+    "worker_python_site_packages": "shared/envs/biology/lib/python3.12/site-packages"
+  },
+  "network_access": true,
+  "allow_cache_writes": false,
+  "gpu_ids": [
+    0,
+    1
+  ],
+  "minimum_free_gpu_mb": 20000,
+  "environment": {
+    "OMP_NUM_THREADS": "4",
+    "OPENBLAS_NUM_THREADS": "4"
+  }
+}

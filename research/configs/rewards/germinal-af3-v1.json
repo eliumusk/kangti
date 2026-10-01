@@ -1,0 +1,196 @@
+{
+  "version": "germinal-af3-pdl1-v1-20260929",
+  "contract_version": 2,
+  "candidate_kind": "antibody",
+  "status": "thresholds_source_verified_calculator_pending",
+  "source": {
+    "repository": "https://github.com/SantiagoMille/germinal",
+    "commit": "1e1c1a5b79884ae45abae030c9df90d9423a990a",
+    "filter_file": "configs/filter/final/vhh_pdl1.yaml",
+    "paper": "https://www.nature.com/articles/s41587-026-03187-0"
+  },
+  "validation": {
+    "thresholds": "verified_against_pinned_upstream",
+    "calculator": "not_connected",
+    "experimental": "not_validated_on_our_targets"
+  },
+  "training_admission_allowed": false,
+  "required_provenance": {
+    "evaluator": "germinal-af3-adapter",
+    "definition_revision": "1e1c1a5b79884ae45abae030c9df90d9423a990a"
+  },
+  "rules": [
+    {
+      "name": "sc_rmsd",
+      "op": "lt",
+      "threshold": 6.0,
+      "unit": "angstrom",
+      "definition": "Align target chains, then compare extracted binder poses with PyRosetta RMSDMetric defaults; do not independently realign binder. RMSD is rounded to 2 decimals. Exact atom selection requires pinning/verifying the PyRosetta version.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "rounding_decimals": 2
+    },
+    {
+      "name": "clashes",
+      "op": "lt",
+      "threshold": 1,
+      "unit": "count",
+      "definition": "CA-only relaxed-complex clashes with configured distance threshold, excluding adjacent residues.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0
+    },
+    {
+      "name": "pdockq2",
+      "op": "gt",
+      "threshold": 0.23,
+      "model": "AF3",
+      "unit": "dimensionless",
+      "definition": "pDockQ2 scalar from ipsae 10 10 output, last summary row, as wired by pinned Germinal; not legacy local chain_specific_pdockq2.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+    },
+    {
+      "name": "external_plddt",
+      "op": "ge",
+      "threshold": 0.8,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Mean AF3 atom_plddts across complete complex divided by 100; not binder-only confidence.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+    },
+    {
+      "name": "external_iptm",
+      "op": "ge",
+      "threshold": 0.75,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Selected AF3 sample summary_confidences.iptm.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+    },
+    {
+      "name": "external_ptm",
+      "op": "ge",
+      "threshold": 0.8,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Selected AF3 sample summary_confidences.ptm.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+    },
+    {
+      "name": "external_pae",
+      "op": "lt",
+      "threshold": 8,
+      "model": "AF3",
+      "unit": "angstrom",
+      "definition": "Mean of the complete AF3 PAE matrix in angstrom, not interface PAE.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0
+    },
+    {
+      "name": "ipsae",
+      "op": "ge",
+      "threshold": 0.6,
+      "model": "AF3",
+      "unit": "dimensionless",
+      "definition": "ipSAE scalar from ipsae 10 10 output, last summary row.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "name": "binder_near_hotspot",
+      "op": "eq",
+      "threshold": true,
+      "unit": "boolean",
+      "definition": "All specified hotspot-bearing target chains satisfy minimum unique contacting CDR residue requirement using run configuration.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+    },
+    {
+      "name": "cdr3_hotspot_contacts",
+      "op": "ge",
+      "threshold": 1,
+      "unit": "count",
+      "definition": "Number of unique binder CDR3 contacting residues, summed across target chains; not atom-pair count.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0
+    },
+    {
+      "name": "percent_interface_cdr",
+      "op": "ge",
+      "threshold": 0.5,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Fraction of binder interface residues in configured CDR positions, 0..1.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+    },
+    {
+      "name": "interface_shape_comp",
+      "op": "ge",
+      "threshold": 0.6,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "PyRosetta InterfaceAnalyzer sc_value after relaxation.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "rounding_decimals": 2
+    },
+    {
+      "name": "interface_hbonds",
+      "op": "ge",
+      "threshold": 3,
+      "unit": "count",
+      "definition": "PyRosetta InterfaceAnalyzer interface hydrogen-bond count after relaxation.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "rounding_decimals": 2
+    },
+    {
+      "name": "surface_hydrophobicity",
+      "op": "le",
+      "threshold": 0.4,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Fraction of binder surface residues classified apolar/aromatic by PyRosetta LayerSelector, 0..1.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "rounding_decimals": 2
+    },
+    {
+      "name": "interface_hydrophobicity",
+      "op": "ge",
+      "threshold": 45,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "percent_0_100",
+      "definition": "100 * hydrophobic binder-interface residue count / interface residue count.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "rounding_decimals": 2
+    }
+  ],
+  "not_hard_gates": [
+    "lm_ll",
+    "binder_score"
+  ],
+  "measurement_protocol": {
+    "predictor": "AF3",
+    "scope": "PD-L1 VHH final filtering",
+    "metric_rounding_decimals": 4,
+    "upstream_config": "configs/run/vhh_pdl1.yaml",
+    "note": "Metric calculators must reproduce the pinned workflow (sample selection, relax mode, thresholds and chain/CDR mapping). This configuration is not a calculator.",
+    "sample_selection": "best",
+    "relax_mode": "single",
+    "clash_ca_distance_angstrom": 2.4,
+    "hotspot_distance_angstrom": 5.3,
+    "residue_contact_distance_angstrom": 6.0,
+    "min_cdr_hotspot_contacts": 3,
+    "protocol_status": "project_baseline_not_full_paper_reproduction",
+    "upstream_default_warning": "Pinned example currently selects protenix/worst; this project explicitly selects AF3/best. Published thresholds are AF3-calibrated.",
+    "rmsd_atom_selection_status": "PyRosetta RMSDMetric default; must pin/verify before connecting calculator"
+  }
+}

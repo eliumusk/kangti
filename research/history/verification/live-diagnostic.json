@@ -1,0 +1,38 @@
+{
+  "task": "PD-L1 / KN035 S29T diagnostic, no agent",
+  "reward_version": "germinal-af3-live-pdl1-v1-20260929",
+  "metrics": {
+    "external_plddt": 0.45659256110520724,
+    "external_pae": 19.33471415886893,
+    "external_iptm": 0.11,
+    "external_ptm": 0.42,
+    "ipsae": 0.0,
+    "pdockq2": 0.0095,
+    "interface_shape_comp": 0.68,
+    "interface_hbonds": 7.0,
+    "surface_hydrophobicity": 0.3,
+    "interface_hydrophobicity": 30.0,
+    "clashes": 0,
+    "percent_interface_cdr": 0.6,
+    "binder_near_hotspot": false,
+    "cdr3_hotspot_contacts": 2,
+    "sc_rmsd": 24.35
+  },
+  "provenance": {
+    "evaluator": "germinal-af3-live",
+    "version": "1.0.0",
+    "definition_revision": "germinal-af3-live-pdl1-v1",
+    "candidate_sha256": "6190b712f80173dd4de104d33becaff6d19279a25ca551bdc04be20dbd2277aa",
+    "target_sha256": "2b500f3819f21eefa98c95ab5c26c55a169446a7b0b040393230add0a1be1894",
+    "reward_sha256": "b73c21a833724d60cd07aa04ff0a1281c82c0e5fd3ccc554ecbe6a999ef54660",
+    "protocol_sha256": "b27cffda7f83a186613fecbc7c75be050cc39c94c8915d45d8168244261aecb7",
+    "calculator_sha256": "b5dc1b85fee5f0648e242ae2bf29a77c5267348dc90930ad74e9059a9f41f0e6",
+    "prediction_executed": true,
+    "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+    "af3_weights_sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff",
+    "pyrosetta_version": "2026.29+releasequarterly.80a0635615"
+  },
+  "prediction_elapsed_seconds": 35.061,
+  "source_directory": "/data/fenyiliu/kangti/runs/live-evaluator-diagnostic-20260929/attempt-04",
+  "purpose": "all 15 metrics execute on fresh AF3 output; independent of agent campaign"
+}

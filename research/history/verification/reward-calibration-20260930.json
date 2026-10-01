@@ -1,0 +1,113 @@
+{
+  "scope": "Retrospective data curation and bounded positive diagnostic; calibration incomplete",
+  "article": "https://claude.dev/blog/automating-eval-design-and-hillclimbing/",
+  "config": "configs/verification/reward-calibration-v1.json",
+  "config_sha256": "a90f8bb23c8a0f4abf3bbe7ecbd39cc30951c39198b69c43097fc04e22cebe65",
+  "data_preparation_script": "scripts/prepare_reward_calibration.py",
+  "research_directory": "runs/reward-calibration-research-20260930",
+  "panel": {
+    "schema_version": 1,
+    "cases": 183,
+    "panel_sha256": "926839dc40b755cb4c19ad17579a32d00848b6fd417b9cecbd2ed418d0aff164",
+    "sources": [
+      {
+        "id": "germinal-tested-designs",
+        "local_path": "41587_2026_3187_MOESM5_ESM.xlsx",
+        "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-026-03187-0/MediaObjects/41587_2026_3187_MOESM5_ESM.xlsx",
+        "sha256": "e4d8df6800da78ffe1daa739b9a5dad5f7a28a4817bb7cfc3bea1d2c2d070081",
+        "license_note": "Publisher supplementary data; retain source attribution"
+      },
+      {
+        "id": "flab-pdl1-spr",
+        "local_path": "flab/data/binding/kothiwal2025htp_PDL1_spr.csv",
+        "url": "https://raw.githubusercontent.com/Graylab/FLAb/e05e3f0135783ffb7de412df6a1467e7a0031911/data/binding/kothiwal2025htp_PDL1_spr.csv",
+        "sha256": "1930eb65908ab8e873bedadc52d13345f2cac624692c073a746ab4936997a23f",
+        "license_note": "CC BY-NC 4.0 per pinned FLAb metadata"
+      },
+      {
+        "id": "flab-pdl1-ec50",
+        "local_path": "flab/data/binding/kothiwal2025htp_PDL1_ec50.csv",
+        "url": "https://raw.githubusercontent.com/Graylab/FLAb/e05e3f0135783ffb7de412df6a1467e7a0031911/data/binding/kothiwal2025htp_PDL1_ec50.csv",
+        "sha256": "210bb2f211a1f23f44b10462b5489ecaa015ee25e538d8ef1b3397e8ab6d6e3d",
+        "license_note": "CC BY-NC 4.0 per pinned FLAb metadata"
+      }
+    ],
+    "scientifically_calibrated": false,
+    "all_cases_development_only": true,
+    "final_holdout_created": false,
+    "label_counts": {
+      "germinal-tested-designs:BLI:unreported_not_negative": 94,
+      "germinal-tested-designs:BLI:reported_numeric": 10,
+      "germinal-tested-designs:unspecified:unreported_not_negative": 44,
+      "germinal-tested-designs:SPR:reported_numeric": 4,
+      "germinal-tested-designs:BLI:reported_nonbinder": 1,
+      "flab-pdl1-ec50:SPR:reported_numeric": 29,
+      "flab-pdl1-ec50:cell_display_EC50:reported_numeric": 34,
+      "flab-pdl1-ec50:SPR:assay_failure_meaning_unresolved": 5
+    },
+    "formats": {
+      "VHH": 101,
+      "scFv (source sheet; colon-separated chains include constants)": 48,
+      "paired VH/VL": 34
+    }
+  },
+  "diagnostic": {
+    "status": "completed",
+    "experiment_scope": "fixed-input positive diagnostic, no negative discrimination or complete Reward evaluation",
+    "cases": 8,
+    "published_positive_sequences": 7,
+    "published_positive_parent_groups": 4,
+    "af3_samples": 48,
+    "selected_seed_results": 24,
+    "elapsed_seconds": 222.6532367169857,
+    "published_positives_six_gate_pass_by_seed": {
+      "20260929": 0,
+      "20260930": 0,
+      "20261001": 1
+    },
+    "denominator_per_seed_published_positives": 7,
+    "full_reward_evaluated": false,
+    "scientifically_calibrated": false,
+    "native_confidence_and_selection_independently_checked": false,
+    "all_output_sequences_checked_by_prediction_script": true,
+    "no_formula_threshold_or_historical_input_changed": true,
+    "selection_audit_erratum": "Original audit used rounded summary ranking; four selections corrected in later selection-audit. Confidence pass counts unchanged; raw baseline preserved."
+  },
+  "evidence": {
+    "runs/reward-calibration-research-20260930/diagnostic-config.json": "18b8e9681677e4e2d7c9ab10ec783e2a09b8724c544518b76ee24b4bf6d72c36",
+    "runs/reward-calibration-research-20260930/diagnose_panel.py": "e5aa98fdc9c87972f5e48a5c297d7c964102d932f97ff34ba407d4354f955776",
+    "runs/reward-calibration-research-20260930/audit_diagnostic.py": "79200125c098d6e09f66193c1b120452a687820a17d5049ff3fc1e1e3e65d41a",
+    "runs/reward-calibration-research-20260930/diagnostic-audit.json": "27e3bcc29eabf1012bd18a4e17b34dd92a04e9f44cb4a8e82ecdad04408fe735",
+    "runs/reward-calibration-research-20260930/research-sources.json": "6a242bf9a71a9c3bc97538dae71239fd8a4364da1dd091282ed204b3a69d35dd",
+    "runs/reward-calibration-research-20260930/panel/cases.jsonl": "926839dc40b755cb4c19ad17579a32d00848b6fd417b9cecbd2ed418d0aff164",
+    "runs/reward-calibration-research-20260930/tests-data.log": "97c40c4e071affba15f85217a0a4a557aed6bd9888465fb0cb6e8867abf1d33c"
+  },
+  "limits": [
+    "no matched VHH negative cohort",
+    "published antigen construct and original AF-M design structures not yet reconstructed",
+    "all inspected data development only; no sealed final holdout",
+    "six confidence metrics only, not all fifteen Reward metrics",
+    "prediction seed variability observed; no causal conclusion about MSA",
+    "Zenodo original curves unavailable via tested public endpoints (403)"
+  ],
+  "validation": {
+    "parser_unit_tests_passed": 6,
+    "native_predictions_completed": 48,
+    "reward_v1_sha256_unchanged": "9a7fdc601f4445f695c8747be16e950e2c0a267c4e6c006cd1f43502a6b5b617"
+  },
+  "prior_claim_corrections": [
+    "Known positive failure does not prove entire Reward invalid or no-MSA causal",
+    "d9987db suite ran 68: 67 passed, 1 skipped; earlier 20b2db0 full 68 pass remains distinct"
+  ],
+  "archive_verification": {
+    "files_matched": 520,
+    "mismatches": 0,
+    "extra_files": 0,
+    "manifest": "runs/reward-calibration-research-20260930/files-sha256.json",
+    "manifest_sha256": "d92816ebc4f64a8b79b8ef6b8634d9e854992df2f0dfa67c0836e834675be111",
+    "server_directory": "/data/fenyiliu/kangti/runs/reward-calibration-research-20260930",
+    "support_snapshot_note": "Snapshot taken before this final archive-verification field was appended; historical predictions and deployed production code unchanged"
+  },
+  "superseding_selection_audit": "runs/reward-calibration-protocol-20260930/selection-audit/reward-calibration-research-20260930/audit.json",
+  "followup_calibration": "verification/reward-protocol-calibration-20260930.json"
+}

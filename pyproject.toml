@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kangti-harness"
+version = "0.2.0"
+description = "Versioned reward and parallel Codex workflow exploration"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+metrics = ["numpy==2.2.6", "biopython==1.85"]
+
+[project.scripts]
+kangti = "kangti.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["kangti*"]

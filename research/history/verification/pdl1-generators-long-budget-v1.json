@@ -1,0 +1,141 @@
+{
+  "status": "failed",
+  "scope": "Final audit: original failed campaign plus one separately versioned evaluator repair validation",
+  "run": "runs/pdl1-autonomous-tools-v1-2026-09-29T154526.087417-0000",
+  "server_root": "/data/fenyiliu/kangti",
+  "source_commit": "603c1d94f7e0a880e7bc09aa87fb653325f4e457",
+  "source_files": 201,
+  "started_at": "2026-09-29T15:45:27.589612+00:00",
+  "reward_sha256": "e61ab55a154f3ac78ddaf3e9111ce9c38d11807bec402d7346eb0b6e6a372edd",
+  "budget": {
+    "rounds": 2,
+    "max_parallel": 2,
+    "tasks_per_round": 2,
+    "timeout_seconds": 10800,
+    "planner_timeout_seconds": 900,
+    "evaluation_timeout_seconds": 1800,
+    "budget_seconds": 28800,
+    "exploration": {
+      "preferred_worker_seconds": 7200,
+      "submission_reserve_seconds": 600,
+      "max_gpu_calls_per_task": 8,
+      "memory_limit": 6,
+      "replay_timeout_seconds": 1800
+    }
+  },
+  "generation_tool_verification": "verification/toolbox-generators-v1.json",
+  "model": "gpt-6-astra",
+  "first_round_plan": {
+    "tasks": 2,
+    "worker_seconds_each": 7200,
+    "gpu_call_budgets": [
+      8,
+      6
+    ],
+    "directions": [
+      "ProteinMPNN joint sequence compatibility on experimental backbone",
+      "Alternative VHH scaffold/loop architecture"
+    ]
+  },
+  "monitor": "Acceptance complete; no additional agent runs authorized. Automation paused at closeout.",
+  "notes": [
+    "Original campaign remains failed; reports and original state preserved.",
+    "Four declared methods independently replayed with no network or credentials; three complete external scores agree with selected internal measurements.",
+    "One external AF3 output failed a byte-hash comparison because only its model-group timestamp differed; structure and JSON data matched.",
+    "Raw fork logs were originally grouped under the parent, not lost. Separate session views and missing child costs are supplemental evidence.",
+    "Two rounds used shared historical experience; these are not independent statistical repeats.",
+    "All complete scores failed fixed Reward v1; confidence changes and different source hashes do not establish binding improvement.",
+    "Workers stopped after 16.8–36.6 minutes with their research reasons, below the 2-hour allocations; no forced budget consumption.",
+    "One unchanged candidate received a fresh independent evaluator repair validation: complete 15 metrics, 0/1 passed, exact agreement with its internal score. Original campaign remains failed with 0/3 complete external evaluations."
+  ],
+  "finished_at": "2026-09-29T17:00:29.156645+00:00",
+  "elapsed_seconds": 4501.567,
+  "completed_rounds": 1,
+  "attempted_rounds": 2,
+  "completed_workers": 4,
+  "independent_replays": 4,
+  "complete_internal_rewards": 10,
+  "complete_external_evaluations": 3,
+  "passed_external_candidates": 0,
+  "external_runtime_failures": 1,
+  "native_sessions": 8,
+  "formal_sessions": 6,
+  "additional_nested_sessions": 2,
+  "agent_token_usage_lower_bound": {
+    "input_tokens": 28763273,
+    "cached_input_tokens": 27831552,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 118813,
+    "reasoning_output_tokens": 32589
+  },
+  "agent_token_usage_complete": false,
+  "archive_files_verified": 3486,
+  "unique_internal_sequences": 10,
+  "new_internal_sequences_vs_previous_runs": 9,
+  "published_reference_sequences": 3,
+  "engineered_sequences": 7,
+  "evidence": {
+    "runs/pdl1-autonomous-tools-v1-2026-09-29T154526.087417-0000/archive-manifest.json": "03b358205763fbe406ed3659d5cb72d0afe0dabfbd385bbe0474de7e2119b774",
+    "runs/pdl1-autonomous-tools-v1-2026-09-29T154526.087417-0000/acceptance.json": "f7201964963562864a0eb3567d0f1cbb2c9b1bcc338e4a86ec5e0c71c06261ac",
+    "runs/pdl1-autonomous-tools-v1-2026-09-29T154526.087417-0000/supplemental-audit/corrected-acceptance/acceptance.json": "67086a4bc144d0f175fe17f546413b74dedb2aba6f34a5a67297d82551ee9374",
+    "runs/pdl1-autonomous-tools-v1-2026-09-29T154526.087417-0000/supplemental-audit/final-audit.json": "4a6462c70fd792c186cebd1f434664cce903d0942033bf5160287b66da6d262b",
+    "verification/planner-boundary-20260930.json": "e5a0022e8ad663f3e709363739a6e5850b978bb9b6c69241b2e3eff8b85e1d31",
+    "runs/pdl1-autonomous-tools-v1-2026-09-29T154526.087417-0000/supplemental-audit/manifest.json": "e67557d960370290c8ee357106dd2dc947b9a7f893f5af2edc18356791685059"
+  },
+  "supplemental_evaluator_recheck": {
+    "run": "runs/validation-af3-export-recheck-20260930",
+    "execution_commit": "20b2db048acb6254eb525a9d67ae5bac9b492cf6",
+    "status": "evaluated",
+    "elapsed_seconds": 158.606,
+    "complete_metric_count": 15,
+    "passed": 0,
+    "evaluated": 1,
+    "candidate_sha256": "bb5efdc698228547d7fa6e4f77f740a1c298e1e6dcbdbaddf15725f97c026754",
+    "original_design_hash_identical": true,
+    "matches_selected_internal_metrics": true,
+    "failed_rules": [
+      "sc_rmsd",
+      "pdockq2",
+      "external_plddt",
+      "external_iptm",
+      "external_ptm",
+      "external_pae",
+      "ipsae",
+      "percent_interface_cdr"
+    ],
+    "metrics": {
+      "sc_rmsd": 20.53,
+      "clashes": 0,
+      "pdockq2": 0.0094,
+      "external_plddt": 0.5862,
+      "external_iptm": 0.09,
+      "external_ptm": 0.47,
+      "external_pae": 18.0521,
+      "ipsae": 0.0,
+      "binder_near_hotspot": true,
+      "cdr3_hotspot_contacts": 6,
+      "percent_interface_cdr": 0.4783,
+      "interface_shape_comp": 0.67,
+      "interface_hbonds": 9.0,
+      "surface_hydrophobicity": 0.4,
+      "interface_hydrophobicity": 52.17
+    },
+    "archive_files_verified": 52,
+    "evidence_sha256": {
+      "runs/validation-af3-export-recheck-20260930/archive-manifest.json": "920ecb5f1c0aa8d8e94e64184aa3bcd5fcc34a8a0b395b5f3e7a967592add589",
+      "runs/validation-af3-export-recheck-20260930/provenance.json": "948f7b809d0ecd24a34d0f1b733b183a47f8d7262f3ad427d4ff9cd76efed7eb",
+      "runs/validation-af3-export-recheck-20260930/result.json": "a0cd600a690016ad5edf99b99cecf6d949871927379909a848a41806d449131e",
+      "runs/validation-af3-export-recheck-20260930/code-manifest.json": "6826f65ac27ee9a0d73d21e53c1650140491473372dc206c087bc677149e6553",
+      "runs/validation-af3-export-20260930/real-artifact-check.json": "099fbf1b22405146db292aba86aeff63731b1cbcf4e1463f88a09d61dbd6006d"
+    }
+  },
+  "validated_source": {
+    "commit": "20b2db048acb6254eb525a9d67ae5bac9b492cf6",
+    "tests": 68,
+    "elapsed_seconds": 5.344,
+    "log": "verification/tests-final-boundaries-remote.log",
+    "test_snapshot": "runs/validation-final-boundaries-20260930/source-manifest.json",
+    "tested_executable_and_configuration_bytes_match_commit": true,
+    "deployment_files_verified": 206
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "scope": "All 15 archived-artifact calculations; not experimental calibration",
+  "expected_known_binder_passes": false,
+  "metrics": {
+    "external_plddt": 0.4325911749069643,
+    "external_pae": 20.609796120483576,
+    "external_iptm": 0.1,
+    "external_ptm": 0.36,
+    "ipsae": 0.0,
+    "pdockq2": 0.0088,
+    "interface_shape_comp": 0.63,
+    "interface_hbonds": 7.0,
+    "surface_hydrophobicity": 0.35,
+    "interface_hydrophobicity": 45.0,
+    "clashes": 0,
+    "percent_interface_cdr": 0.35,
+    "binder_near_hotspot": true,
+    "cdr3_hotspot_contacts": 4,
+    "sc_rmsd": 16.85
+  },
+  "differences": {},
+  "chain_mean_plddt_0_100": {
+    "A": 56.04401301518438,
+    "B": 30.967486965589156
+  },
+  "source_sha256": {
+    "runs/known-binder-control-20260929/af3/output/candidate/candidate_model.cif": "d4f912b11ba2c4747173a28876a35aff99249047687ea753f0295334e998a429",
+    "runs/known-binder-control-20260929/af3/output/candidate/candidate_confidences.json": "a1d896d634b289c621522d9638b5c969f99b2ad3be0f015c66ebb71625c1abc5",
+    "runs/known-binder-control-20260929/af3/output/candidate/candidate_summary_confidences.json": "de8b70c1f270ef5ebaf24b76b04ec08170a99ce4c36fd18cc3408bbeb4d927e8",
+    "runs/known-binder-control-20260929/prediction.pdb": "53f0eec09995261a555e5ddc91f0564dbb9dc807a4808c7a7e528e578ba9b414",
+    "runs/known-binder-control-20260929/request.json": "0e1fd63536c5013549867f4fa124ae43c804bbaa524a180054f18a8fc5609f3b",
+    "runs/known-binder-control-20260929/metrics.json": "2e0b8e4ab1c6e695076606ae2f397992c7cd596a196317c0522e978b9d11cbeb"
+  }
+}

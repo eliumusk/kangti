@@ -1,0 +1,10 @@
+{
+  "evaluator": [
+    "python3",
+    "{root}/tests/fixtures/evaluate.py",
+    "--request",
+    "{request}",
+    "--output",
+    "{output}"
+  ]
+}
