@@ -52,8 +52,6 @@ def validate_reward_inputs(context, args):
     candidates = read_json(inside(workspace, args["candidates"]))
     if not isinstance(candidates, list) or not candidates:
         raise ValueError("Candidates must be a nonempty JSON array")
-    if len(candidates) > context["toolbox"]["max_candidates_per_call"]:
-        raise ValueError("Candidate batch exceeds the configured per-call budget")
     ids, sequences = set(), set()
     for candidate in candidates:
         if not isinstance(candidate, dict):

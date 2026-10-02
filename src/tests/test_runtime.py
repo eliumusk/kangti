@@ -1,4 +1,5 @@
 import os
+import fcntl
 from pathlib import Path
 import signal
 import sys
@@ -6,11 +7,53 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
-from runtime import run_process
+from runtime import gpu_lease, run_process
 
 
 class StopTests(unittest.TestCase):
+    def test_unlimited_process_completes_and_remains_cancellable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_process([sys.executable, "-c", "print('finished')"],
+                                 tmp, Path(tmp) / "complete", None)
+            self.assertEqual(result["status"], "completed")
+            cancel = threading.Event()
+            timer = threading.Timer(.2, cancel.set)
+            timer.start()
+            try:
+                result = run_process([sys.executable, "-c", "import time; time.sleep(60)"],
+                                     tmp, Path(tmp) / "cancel", None, cancel=cancel)
+            finally:
+                timer.join()
+            self.assertEqual(result["status"], "cancelled")
+
+    def test_unlimited_gpu_wait_acquires_released_lock_and_can_cancel(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("runtime.gpu_free_memory", return_value=24000):
+            path = Path(tmp) / "assets/locks/gpu-0.lock"
+            path.parent.mkdir(parents=True)
+            with path.open("a+") as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                timer = threading.Timer(.15, lambda: fcntl.flock(held, fcntl.LOCK_UN))
+                timer.start()
+                try:
+                    with gpu_lease(tmp, [0], None) as gpu:
+                        self.assertEqual(gpu, 0)
+                        with self.assertRaises(BlockingIOError):
+                            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                finally:
+                    timer.join()
+                fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                cancel = threading.Event()
+                timer = threading.Timer(.15, cancel.set)
+                timer.start()
+                try:
+                    with self.assertRaisesRegex(RuntimeError, "cancelled"):
+                        with gpu_lease(tmp, [0], None, cancel=cancel):
+                            self.fail("Must not acquire an already held GPU")
+                finally:
+                    timer.join()
+
     def test_timeout_stops_descendant_even_after_leader_exits(self):
         with tempfile.TemporaryDirectory() as tmp:
             code = ('import subprocess,sys,time; '

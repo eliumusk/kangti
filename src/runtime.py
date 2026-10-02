@@ -1,4 +1,4 @@
-"""Bounded subprocesses and cooperative GPU leases; no shell interpolation."""
+"""Cancellable subprocesses, optional timeouts and cooperative GPU leases."""
 import contextlib
 import fcntl
 import os
@@ -35,10 +35,10 @@ def run_process(argv, cwd, log_dir, timeout, stdin=None, env=None, cancel=None, 
                 inp.seek(0)
                 proc = subprocess.Popen(argv, cwd=cwd, env=child_env, stdin=inp, stdout=out,
                                         stderr=err, start_new_session=True)
-                deadline = started + timeout
+                deadline = started + timeout if timeout is not None else None
                 status = "completed"
                 while proc.poll() is None:
-                    if interrupted.is_set() or (cancel and cancel.is_set()) or time.monotonic() >= deadline:
+                    if interrupted.is_set() or (cancel and cancel.is_set()) or (deadline is not None and time.monotonic() >= deadline):
                         status = "cancelled" if interrupted.is_set() or (cancel and cancel.is_set()) else "timeout"
                         try:
                             os.killpg(proc.pid, signal.SIGTERM)
@@ -81,10 +81,10 @@ def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None):
     if not ids:
         yield None
         return
-    deadline = time.monotonic() + timeout
+    deadline = time.monotonic() + timeout if timeout is not None else None
     locks = Path(root) / "assets" / "locks"
     locks.mkdir(parents=True, exist_ok=True)
-    while time.monotonic() < deadline:
+    while deadline is None or time.monotonic() < deadline:
         if cancel and cancel.is_set():
             raise RuntimeError("GPU wait cancelled")
         for index in ids:

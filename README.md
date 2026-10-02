@@ -5,7 +5,7 @@
 ```text
 src/       启动器、工具、科学计算和必要测试
 prompts/   main.md 和 worker.md
-targets/   PD-L1、IL-3、IL-4、IL-20 的输入、热点和评分协议
+targets/   抗原输入、结构来源、热点和评分协议
 assets/    已安装环境、模型、第三方源码、Codex 和缓存
 runs/      全部探索数据
 ```
@@ -15,13 +15,15 @@ runs/      全部探索数据
 本机的 `assets/` 已配置好。需要 Python 3.12、Docker、NVIDIA Container Toolkit、可用 GPU，以及宿主机 Codex 的登录状态。依赖环境和模型不提交到 Git；新机器需要按 `config.toml` 和 `assets/manifests/` 安装这些依赖。本项目不再维护部署和发布系统。
 
 ```bash
-python src/run.py --target pdl1 --workers 2 --hours 4 --gpus 0,1
-python src/run.py --target il20 --site il20-il20rb-site --workers 2 --hours 4 --gpus 2,3
+python src/run.py --target pdl1 --workers 4 --gpus 0,1
+python src/run.py --target il20 --site il20-il20rb-site --workers 4 --gpus 2,3
 ```
 
 用 `--task path/to/task.md` 提供额外任务，`--label explore` 设置目录名中的用途（默认 `explore`），`--name my-run` 覆盖整个新运行名。IL20 默认选 IL20RA 位点；两个位点的输入都保留。`--gpus ''` 可运行纯 CPU 的任务。模型和默认资源在 `config.toml`，探索行为在两份提示词里修改。
 
-每次运行只有一个容器，主/子智能体共享本次工作目录。源码、输入、模型和历史 run 只读；本次 run、缓存和 GPU 锁可写。原生运行时限制同时打开的子智能体数；不继续分派孙智能体是提示词约定。GPU 工具按调用获取共享锁，墙钟时间到或收到 Ctrl-C/SIGTERM 后清理整个容器。
+默认没有 run 总时长、候选总数或评分次数上限，每个 run 默认可同时打开 4 个原生子智能体。agent 根据真实反馈持续探索并决定何时完成。只有显式传入 `--hours N` 才设置总时长；Ctrl-C/SIGTERM 可随时停止并保留已有轨迹。单次工具进程仍有故障超时，GPU 排队不占用工具执行时间。
+
+每次运行只有一个容器，主/子智能体共享本次工作目录。源码、输入、模型和历史 run 只读；本次 run、缓存和 GPU 锁可写。不继续分派孙智能体是提示词约定。GPU 工具按调用获取共享锁，可以在不同终端并发启动多个抗原 run，共用 GPU 时自动排队。停止运行时清理整个容器。
 
 ## 工具
 

@@ -1,6 +1,7 @@
 """One native Codex parent, one container, all native sessions persisted."""
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 import signal
@@ -68,7 +69,7 @@ def main():
     parser.add_argument("--target", default="pdl1", choices=sorted(p.name for p in (ROOT / "targets").iterdir() if p.is_dir()))
     parser.add_argument("--site", help="Optional target site ID (IL20 has two)")
     parser.add_argument("--workers", type=int)
-    parser.add_argument("--hours", type=float)
+    parser.add_argument("--hours", type=float, help="Optional run time limit; omitted means no limit")
     parser.add_argument("--gpus", help="Comma-separated physical GPU IDs; empty disables GPUs")
     parser.add_argument("--name", help="New run directory name; never overwrites a run")
     parser.add_argument("--label", default="explore", help="Purpose label used in the generated run name")
@@ -95,27 +96,40 @@ def main():
     work = ROOT / "runs" / name
     context = load_context(args.target, work, args.site)
     workers = args.workers if args.workers is not None else context["runtime"]["workers"]
-    hours = args.hours if args.hours is not None else context["runtime"]["hours"]
-    if not 1 <= workers <= 16 or not 0 < hours <= 168:
-        parser.error("Use 1..16 workers and a positive duration up to 168 hours")
+    hours = args.hours
+    if not 1 <= workers <= 16:
+        parser.error("Use 1..16 concurrent workers")
+    if hours is not None and (not math.isfinite(hours * 3600) or hours <= 0):
+        parser.error("--hours must be finite and positive; omit it for no time limit")
+    context["runtime"]["workers"] = workers
     if args.gpus is not None:
         context["gpu_ids"] = list(dict.fromkeys(int(x) for x in args.gpus.split(",") if x.strip()))
     if any(x < 0 for x in context["gpu_ids"]):
         parser.error("GPU IDs must be nonnegative")
     task = args.task.read_text() if args.task else "探索该抗原的抗体设计，依据实际评分反馈改进后续任务提示词。"
-    work.mkdir(parents=True, exist_ok=False)
+    while True:
+        try:
+            work.mkdir(parents=True, exist_ok=False)
+            break
+        except FileExistsError:
+            if args.name:
+                raise
+            name = safe_id(next_name(args.target, selected, args.label))
+            work = ROOT / "runs" / name
+            context["workspace"] = str(work)
     (work / "sessions").mkdir()
     (work / "workers").mkdir()
     (work / "prompts").mkdir()
     (work / "logs").mkdir()
-    deadline = time.time() + hours * 3600
-    context.update(deadline_unix=deadline)
+    deadline = time.time() + hours * 3600 if hours is not None else None
+    if deadline is not None:
+        context.update(deadline_unix=deadline)
     write_json(work / "context.json", context)
     (work / "input.md").write_text(task)
     (work / "prompts/worker.md").write_text((ROOT / "prompts/worker.md").read_text())
     history = sorted(str(p) for p in run_directories() if p != work and (p / "run.json").is_file())
     prompt = (ROOT / "prompts/main.md").read_text() + "\n\n" + json.dumps({
-        "target": context["target"], "workers": workers, "deadline_unix": deadline,
+        "target": context["target"], "workers": workers,
         "workspace": str(work), "tool_command": f"python3 {ROOT}/src/tools.py",
         "context_file": str(work / "context.json"), "history_directories": history}, ensure_ascii=False, indent=2)
     prompt += "\n\n本次用户任务：\n" + task + "\n"
@@ -143,7 +157,8 @@ def main():
     handlers = {s: signal.signal(s, lambda *_: cancel.set()) for s in (signal.SIGINT, signal.SIGTERM)}
     print(work, flush=True)
     try:
-        process = run_process(command, work, work / "logs", max(0, deadline - time.time()), stdin=prompt,
+        timeout = max(0, deadline - time.time()) if deadline is not None else None
+        process = run_process(command, work, work / "logs", timeout, stdin=prompt,
                               cancel=cancel, stdout_name="console.jsonl")
         record.update(status=process["status"], process=process)
     except BaseException as exc:

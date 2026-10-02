@@ -54,13 +54,14 @@ def dispatch(args):
     cancel = threading.Event()
     handlers = {s: signal.signal(s, lambda *_: cancel.set()) for s in (signal.SIGINT, signal.SIGTERM)}
     try:
-        deadline = min(time.time() + context["toolbox"]["timeout_seconds"], context.get("deadline_unix", float("inf")))
+        run_deadline = context.get("deadline_unix")
         invocation = directory / "invocation.json"
         arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
         write_json(invocation, {"context": context, "arguments": arguments})
         if args.tool in GPU_TOOLS and not context["gpu_ids"]:
             raise ValueError("This run has no GPUs; use --gpus when starting it")
-        lease = (gpu_lease(ROOT, context["gpu_ids"], max(0, deadline-time.time()),
+        wait_timeout = max(0, run_deadline-time.time()) if run_deadline is not None else None
+        lease = (gpu_lease(ROOT, context["gpu_ids"], wait_timeout,
                            context["minimum_free_gpu_mb"], cancel) if args.tool in GPU_TOOLS else nullcontext(None))
         with lease as gpu:
             env = os.environ.copy()
@@ -73,7 +74,9 @@ def dispatch(args):
                 env["CUDA_VISIBLE_DEVICES"] = subprocess.check_output(["nvidia-smi", f"--id={gpu}",
                     "--query-gpu=uuid", "--format=csv,noheader"], text=True, timeout=10).strip()
                 record["gpu"] = gpu
-            timeout = deadline - time.time()
+            timeout = context["toolbox"]["timeout_seconds"]
+            if run_deadline is not None:
+                timeout = min(timeout, run_deadline-time.time())
             if timeout <= 0 or cancel.is_set():
                 raise TimeoutError("Tool deadline reached or cancelled")
             process = run_process([str(ROOT / context["toolbox"]["biology_python"]), str(ROOT / "src/tools.py"),
