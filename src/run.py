@@ -1,17 +1,66 @@
 """One native Codex parent, one container, all native sessions persisted."""
 import argparse
 import json
+import re
 from pathlib import Path
 import signal
 import subprocess
 import threading
 import time
-import uuid
 
 from recording import index_sessions
 from runtime import docker_command, remove_container, run_process
 from settings import ROOT, load_context
 from utils import file_hash, now, read_json, safe_id, write_json
+
+
+def run_slug(target, selected):
+    """Short, stable label used in a human-facing run directory name."""
+    value = selected["id"] if selected else target
+    value = re.sub(r"-(?:exploration|site)$", "", value)
+    value = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").lower()
+    return value or target
+
+
+def run_directories():
+    """Enumerate runs and archive batches without walking scientific outputs."""
+    runs = ROOT / "runs"
+    if not runs.exists():
+        return []
+    directories = [p for p in runs.iterdir() if p.is_dir() and p.name != "archive"]
+    archive = runs / "archive"
+    if archive.is_dir():
+        for batch in archive.iterdir():
+            if batch.is_dir():
+                directories.extend(p for p in batch.iterdir() if p.is_dir())
+    return directories
+
+
+def next_name(target, selected, label):
+    day = time.strftime("%Y%m%d", time.gmtime())
+    prefix = f"{day}-{run_slug(target, selected)}-{safe_id(label)}"
+    used = {p.name for p in run_directories()}
+    number = 1
+    while f"{prefix}-{number:03d}" in used:
+        number += 1
+    return f"{prefix}-{number:03d}"
+
+
+def run_readme(name, target, site):
+    return f"""# {name}
+
+- Target: `{target}`
+- Site: `{site}`
+- Start with [`summary.md`](summary.md) after completion.
+- Read [`run.json`](run.json) for status and the native session index.
+- Read [`prompts/`](prompts/) for the exact parent/worker prompts.
+- Read [`workers/`](workers/) for task files, results and tool artifacts.
+- Read [`sessions/`](sessions/) for the complete native Codex records.
+- Read [`logs/`](logs/) for the launcher event stream and process cleanup logs.
+
+The raw session files are retained even when a run is incomplete. `run.json`
+marks unfinished turns and whether the capture is complete.
+"""
 
 
 def main():
@@ -22,6 +71,7 @@ def main():
     parser.add_argument("--hours", type=float)
     parser.add_argument("--gpus", help="Comma-separated physical GPU IDs; empty disables GPUs")
     parser.add_argument("--name", help="New run directory name; never overwrites a run")
+    parser.add_argument("--label", default="explore", help="Purpose label used in the generated run name")
     parser.add_argument("--task", type=Path, help="Additional task Markdown, copied into this run")
     parser.add_argument("--index", type=Path, help="Rebuild an index after a host crash; never changes raw sessions")
     args = parser.parse_args()
@@ -40,7 +90,8 @@ def main():
             record["status"] = "incomplete"
         write_json(folder / "run.json", record)
         return 0
-    name = safe_id(args.name or f"{args.target}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}")
+    selected = load_context(args.target, ROOT / "runs" / "_name_probe", args.site)["target"]
+    name = safe_id(args.name or next_name(args.target, selected, args.label))
     work = ROOT / "runs" / name
     context = load_context(args.target, work, args.site)
     workers = args.workers if args.workers is not None else context["runtime"]["workers"]
@@ -55,18 +106,21 @@ def main():
     work.mkdir(parents=True, exist_ok=False)
     (work / "sessions").mkdir()
     (work / "workers").mkdir()
+    (work / "prompts").mkdir()
+    (work / "logs").mkdir()
     deadline = time.time() + hours * 3600
     context.update(deadline_unix=deadline)
     write_json(work / "context.json", context)
-    (work / "task.md").write_text(task)
-    (work / "worker.md").write_text((ROOT / "prompts/worker.md").read_text())
-    history = [str(p) for p in sorted((ROOT / "runs").iterdir()) if p.is_dir() and p != work]
+    (work / "input.md").write_text(task)
+    (work / "prompts/worker.md").write_text((ROOT / "prompts/worker.md").read_text())
+    history = sorted(str(p) for p in run_directories() if p != work and (p / "run.json").is_file())
     prompt = (ROOT / "prompts/main.md").read_text() + "\n\n" + json.dumps({
         "target": context["target"], "workers": workers, "deadline_unix": deadline,
         "workspace": str(work), "tool_command": f"python3 {ROOT}/src/tools.py",
         "context_file": str(work / "context.json"), "history_directories": history}, ensure_ascii=False, indent=2)
     prompt += "\n\n本次用户任务：\n" + task + "\n"
-    (work / "main.md").write_text(prompt)
+    (work / "prompts/main.md").write_text(prompt)
+    (work / "README.md").write_text(run_readme(name, args.target, context["target"]["id"]))
     codex = ROOT / context["runtime"]["codex"]
     argv = [str(codex), "-a", "never", "-c", f"agents.max_concurrent_threads_per_session={workers}",
             "exec", "--sandbox", "danger-full-access",
@@ -89,7 +143,7 @@ def main():
     handlers = {s: signal.signal(s, lambda *_: cancel.set()) for s in (signal.SIGINT, signal.SIGTERM)}
     print(work, flush=True)
     try:
-        process = run_process(command, work, work, max(0, deadline - time.time()), stdin=prompt,
+        process = run_process(command, work, work / "logs", max(0, deadline - time.time()), stdin=prompt,
                               cancel=cancel, stdout_name="console.jsonl")
         record.update(status=process["status"], process=process)
     except BaseException as exc:

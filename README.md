@@ -19,7 +19,7 @@ python src/run.py --target pdl1 --workers 2 --hours 4 --gpus 0,1
 python src/run.py --target il20 --site il20-il20rb-site --workers 2 --hours 4 --gpus 2,3
 ```
 
-用 `--task path/to/task.md` 提供额外任务，`--name my-run` 指定新运行名。IL20 默认选 IL20RA 位点；两个位点的输入都保留。`--gpus ''` 可运行纯 CPU 的任务。模型和默认资源在 `config.toml`，探索行为在两份提示词里修改。
+用 `--task path/to/task.md` 提供额外任务，`--label explore` 设置目录名中的用途（默认 `explore`），`--name my-run` 覆盖整个新运行名。IL20 默认选 IL20RA 位点；两个位点的输入都保留。`--gpus ''` 可运行纯 CPU 的任务。模型和默认资源在 `config.toml`，探索行为在两份提示词里修改。
 
 每次运行只有一个容器，主/子智能体共享本次工作目录。源码、输入、模型和历史 run 只读；本次 run、缓存和 GPU 锁可写。原生运行时限制同时打开的子智能体数；不继续分派孙智能体是提示词约定。GPU 工具按调用获取共享锁，墙钟时间到或收到 Ctrl-C/SIGTERM 后清理整个容器。
 
@@ -52,24 +52,29 @@ python src/tools.py --workspace runs/check sample --positions 28-30 --count 2 --
 ## 记录和后续分析
 
 ```text
-runs/<name>/
-  run.json             参数、源码版本、状态、所有原生线程的索引
-  context.json         本次输入、评分规则和工具配置快照
-  main.md / worker.md  本次提示词快照
-  task.md              用户任务
-  console.jsonl        CLI 事件流
-  sessions/            原生主/子会话的完整文件
-  summary.md           主智能体总结
-  workers/<task>/      task-01.md、task-02.md、result.md、代码和工具产物
+runs/
+  20261002-pdl1-vhh-explore-001/       当前可直接查看的 run
+    README.md                          本次 run 的阅读入口
+    summary.md                         主智能体完成时的总结
+    run.json                           参数、源码版本、状态、线程索引
+    context.json                       输入、评分规则和工具配置快照
+    input.md                            用户任务
+    prompts/main.md, worker.md         本次提示词快照
+    logs/console.jsonl, process.json   启动器日志和收尾状态
+    sessions/                           原生主/子会话完整文件
+    workers/<task>/                     task-01.md、result.md、工具产物
+  archive/20261002-pre-cleanup/         旧探索、验收和诊断 run
 ```
+
+新目录名格式是 `YYYYMMDD-目标或位点-用途-序号`，例如 `20261002-pdl1-vhh-explore-001`、`20261002-il20-il20rb-explore-001`。序号只在同一天、同一目标和用途下递增，目录名不再包含随机 UUID；完整时间、Git commit 和运行参数仍在 `run.json`。
 
 `console.jsonl` 不能替代子会话记录。启动器保留整个原生 sessions 目录，以 `session_meta.id` 区分线程，按 `parent_thread_id` 关联；父子共享的 `session_id` 不用于去重。部分智能体通信和推理内容是加密的，因此每次分派都先写不可变任务文件，子智能体通过工具读取。保存的是运行时实际提供的可观察记录，不保证获得隐藏推理正文。
 
-工具每次保存 invocation、stdout/stderr、返回结果和失败原因。完整评分还保存原始指标、候选结构、预测结构，以及每条规则的值、阈值和通过状态。这些数据足够支持以后研究“被哪个指标卡住”；当前不提炼可复用 workflow、不做 SFT 导出，也不要求方法包或强制重放。
+工具每次保存 invocation、stdout/stderr、返回结果和失败原因。完整评分还保存原始指标、候选结构、预测结构，以及每条规则的值、阈值和通过状态。这些数据用于研究“被哪个指标卡住”；管线不自动提炼 workflow 或导出 SFT，也不要求方法包或强制重放。需要时在 run 结束后另写手工复盘，保留原始产物。
 
 超时记录保留，索引中的 `incomplete` 表示未完成的轮次、未配对调用或损坏尾行。若主会话正常退出时子会话仍未完成，整次 run 也标为 `incomplete`。主机崩溃后先确认 run.json 中的容器已经停止，再运行 `python src/run.py --index runs/<name>` 重建索引。它不会修补或丢弃原始日志。
 
-`runs/` 不进入 Git，需要单独备份。旧数据原地保留，旧路径迁移见 `runs/path-map.json`。旧源码保存在 Git 基线提交 `315084a`，旧 campaign 的 resume 不再支持。
+`runs/` 不进入 Git，需要单独备份。旧数据已移入 `runs/archive/20261002-pre-cleanup/`，文件内容保留；其中 `path-map.json` 记录重构时环境与输入的前缀迁移。历史文件中的旧 `runs/<name>/` 路径现在对应 `runs/archive/20261002-pre-cleanup/<name>/`。旧源码保存在 Git 基线提交 `315084a`，旧 campaign 的 resume 不再支持。
 
 ## 验证
 
@@ -77,4 +82,4 @@ runs/<name>/
 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests -v
 ```
 
-测试覆盖数值回归、输入校验、原生线程关联和进程收尾。实际原生多智能体验收、完整科学评分及超时证据见 `runs/mvp-validation-20261002/`。长会话真实压缩和主机断电尚未验收；索引测试确认压缩记录和不完整尾行原样保留。
+测试覆盖数值回归、输入校验、原生线程关联和进程收尾。实际原生多智能体验收、完整科学评分及超时证据见 `runs/archive/20261002-pre-cleanup/mvp-validation-20261002/`。新布局的真实探索见 `runs/20261002-pdl1-vhh-explore-001/`，手工复盘入口为其中 `review.md`。长会话真实压缩和主机断电尚未验收；索引测试确认压缩记录和不完整尾行原样保留。
