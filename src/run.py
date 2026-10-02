@@ -1,0 +1,115 @@
+"""One native Codex parent, one container, all native sessions persisted."""
+import argparse
+import json
+from pathlib import Path
+import signal
+import subprocess
+import threading
+import time
+import uuid
+
+from recording import index_sessions
+from runtime import docker_command, remove_container, run_process
+from settings import ROOT, load_context
+from utils import file_hash, now, read_json, safe_id, write_json
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", default="pdl1", choices=sorted(p.name for p in (ROOT / "targets").iterdir() if p.is_dir()))
+    parser.add_argument("--site", help="Optional target site ID (IL20 has two)")
+    parser.add_argument("--workers", type=int)
+    parser.add_argument("--hours", type=float)
+    parser.add_argument("--gpus", help="Comma-separated physical GPU IDs; empty disables GPUs")
+    parser.add_argument("--name", help="New run directory name; never overwrites a run")
+    parser.add_argument("--task", type=Path, help="Additional task Markdown, copied into this run")
+    parser.add_argument("--index", type=Path, help="Rebuild an index after a host crash; never changes raw sessions")
+    args = parser.parse_args()
+    if args.index:
+        folder = args.index.resolve()
+        record = read_json(folder / "run.json")
+        if record["status"] == "running":
+            active = subprocess.run(["docker", "ps", "-q", "--filter", f"name=^{record['container']}$"],
+                                    capture_output=True, text=True, check=True)
+            if active.stdout.strip():
+                raise RuntimeError("Run container is still active; stop it before rebuilding its final index")
+            record.update(status="interrupted", finished_at=now())
+        record["sessions"] = index_sessions(folder / "sessions")
+        record["capture_complete"] = bool(record["sessions"]) and not any(s["incomplete"] for s in record["sessions"])
+        if record["status"] == "completed" and not record["capture_complete"]:
+            record["status"] = "incomplete"
+        write_json(folder / "run.json", record)
+        return 0
+    name = safe_id(args.name or f"{args.target}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}")
+    work = ROOT / "runs" / name
+    context = load_context(args.target, work, args.site)
+    workers = args.workers if args.workers is not None else context["runtime"]["workers"]
+    hours = args.hours if args.hours is not None else context["runtime"]["hours"]
+    if not 1 <= workers <= 16 or not 0 < hours <= 168:
+        parser.error("Use 1..16 workers and a positive duration up to 168 hours")
+    if args.gpus is not None:
+        context["gpu_ids"] = list(dict.fromkeys(int(x) for x in args.gpus.split(",") if x.strip()))
+    if any(x < 0 for x in context["gpu_ids"]):
+        parser.error("GPU IDs must be nonnegative")
+    task = args.task.read_text() if args.task else "探索该抗原的抗体设计，依据实际评分反馈改进后续任务提示词。"
+    work.mkdir(parents=True, exist_ok=False)
+    (work / "sessions").mkdir()
+    (work / "workers").mkdir()
+    deadline = time.time() + hours * 3600
+    context.update(deadline_unix=deadline)
+    write_json(work / "context.json", context)
+    (work / "task.md").write_text(task)
+    (work / "worker.md").write_text((ROOT / "prompts/worker.md").read_text())
+    history = [str(p) for p in sorted((ROOT / "runs").iterdir()) if p.is_dir() and p != work]
+    prompt = (ROOT / "prompts/main.md").read_text() + "\n\n" + json.dumps({
+        "target": context["target"], "workers": workers, "deadline_unix": deadline,
+        "workspace": str(work), "tool_command": f"python3 {ROOT}/src/tools.py",
+        "context_file": str(work / "context.json"), "history_directories": history}, ensure_ascii=False, indent=2)
+    prompt += "\n\n本次用户任务：\n" + task + "\n"
+    (work / "main.md").write_text(prompt)
+    codex = ROOT / context["runtime"]["codex"]
+    argv = [str(codex), "-a", "never", "-c", f"agents.max_concurrent_threads_per_session={workers}",
+            "exec", "--sandbox", "danger-full-access",
+            "--json", "--skip-git-repo-check", "--color", "never", "--cd", str(work),
+            "--enable", "multi_agent", "--model", context["runtime"]["model"],
+            "--output-last-message", str(work / "summary.md"), "-"]
+    command, container = docker_command(ROOT, context, work, argv)
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    diff = subprocess.check_output(["git", "diff", "HEAD", "--", "src", "prompts", "targets", "config.toml"], cwd=ROOT)
+    if diff:
+        (work / "source.diff").write_bytes(diff)
+    record = {"status": "running", "started_at": now(), "target": args.target,
+              "site": context["target"]["id"], "workers": workers, "hours": hours,
+              "gpus": context["gpu_ids"], "commit": commit, "container": container,
+              "model": context["runtime"]["model"], "codex_version": context["runtime"]["codex_version"],
+              "source_sha256": {str(p.relative_to(ROOT)): file_hash(p) for base in ("src", "prompts", "targets")
+                                for p in (ROOT / base).rglob("*") if p.is_file() and "__pycache__" not in p.parts}}
+    write_json(work / "run.json", record)
+    cancel = threading.Event()
+    handlers = {s: signal.signal(s, lambda *_: cancel.set()) for s in (signal.SIGINT, signal.SIGTERM)}
+    print(work, flush=True)
+    try:
+        process = run_process(command, work, work, max(0, deadline - time.time()), stdin=prompt,
+                              cancel=cancel, stdout_name="console.jsonl")
+        record.update(status=process["status"], process=process)
+    except BaseException as exc:
+        record.update(status="failed", error=str(exc))
+        raise
+    finally:
+        record["container_cleanup_ok"] = remove_container(container)
+        record["sessions"] = index_sessions(work / "sessions")
+        record["capture_complete"] = bool(record["sessions"]) and not any(s["incomplete"] for s in record["sessions"])
+        if record["status"] == "completed" and not record["capture_complete"]:
+            record["status"] = "incomplete"
+        record["task_files"] = {str(p.relative_to(work)): file_hash(p) for p in (work / "workers").rglob("task*.md")}
+        record["finished_at"] = now()
+        write_json(work / "run.json", record)
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
+    print(json.dumps({"run": str(work), "status": record["status"], "sessions": len(record["sessions"]),
+                      "container_cleanup_ok": record["container_cleanup_ok"]}))
+    return 0 if record["status"] == "completed" and record["container_cleanup_ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,21 @@
+"""Load the one configuration and the selected antigen/site."""
+from pathlib import Path
+import tomllib
+
+from utils import inside, read_json
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_context(target, workspace, site=None):
+    config = tomllib.loads((ROOT / "config.toml").read_text())
+    spec = read_json(inside(ROOT / "targets", f"{target}/target.json"))
+    choices = spec["targets"]
+    selected = next((t for t in choices if t["id"] == site), None) if site else choices[0]
+    if selected is None:
+        raise ValueError(f"Unknown site; choose from {[t['id'] for t in choices]}")
+    selected = selected | {"structure_path": str(inside(ROOT, selected["structure_file"]))}
+    reward = read_json(ROOT / "src/biology/reward.json")
+    reward.update(version=spec["reward_version"], measurement_protocol=spec["measurement_protocol"])
+    return config | {"root": str(ROOT), "workspace": str(Path(workspace).resolve()),
+                     "target": selected, "reward": reward}

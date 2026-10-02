@@ -1,3 +1,4 @@
-# Preserve audited upstream evidence byte-for-byte, including original whitespace.
-verification/sources/** -text -whitespace
-data/references/** -text -whitespace
+# Preserve fixed-width scientific inputs and checksum-verified upstream sources.
+*.pdb -whitespace
+*.cif -whitespace
+assets/sources/** -whitespace

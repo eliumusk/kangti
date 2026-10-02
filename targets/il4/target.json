@@ -1,0 +1,187 @@
+{
+  "targets": [
+    {
+      "id": "il4-il4ra-site",
+      "antigen_id": "il4",
+      "name": "il4-il4ra-site",
+      "sequence_file": "targets/il4/antigen.fasta",
+      "structure_file": "targets/il4/il4-il4ra-site-initial.pdb",
+      "chain_sequences": {
+        "A": "HKCDITLQEIIKTLNSLTEQKTLCTELTVTDIFAASKNTTEKETFCRAATVLRQFYSHHEKDTRCLGATAQQFHRHKQLIRFLKRLDRNLWGLAGLNSCPVKEANQSTLENFLERLKTIMREKYSKCSS"
+      },
+      "binder_chain": "B",
+      "seed_binder_sequence": "QVQLQESGGGLVQPGGSLRLSCAASGKMSSRRCMAWFRQAPGKERERVAKLLTTSGSTYLADSVKGRFTISQNNAKSTVYLQMNSLKPEDTAMYYCAADSFEDPTCTLVTSSGAFQYWGQGTQVTVS",
+      "cdr_positions": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117
+      ],
+      "cdr3_positions": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117
+      ],
+      "hotspot_chain": "A",
+      "hotspots": [
+        9,
+        81,
+        85,
+        88
+      ],
+      "input_provenance": {
+        "antigen": "il4",
+        "uniprot": "P05112",
+        "construct_uniprot_start": 25,
+        "construct_uniprot_end": 153,
+        "source_sha256": "f11b8f200ecf9f825e880e3548626cf2db13b989eccfb76bd4ca225645991014",
+        "target_sha256": "fee61f47e286f3fb3ad47df830bdb5681eaddd8d0ad32dfb1b414f35014aa98e",
+        "hotspots": [
+          9,
+          81,
+          85,
+          88
+        ],
+        "receptor_contacts": [
+          {
+            "position": 9,
+            "source_chain": "A",
+            "source_residue": 9,
+            "amino_acid": "E",
+            "uniprot_position": 33,
+            "receptor_chain": "B",
+            "minimum_heavy_atom_distance": 2.682159662246704
+          },
+          {
+            "position": 81,
+            "source_chain": "A",
+            "source_residue": 81,
+            "amino_acid": "R",
+            "uniprot_position": 105,
+            "receptor_chain": "B",
+            "minimum_heavy_atom_distance": 2.5336241722106934
+          },
+          {
+            "position": 85,
+            "source_chain": "A",
+            "source_residue": 85,
+            "amino_acid": "R",
+            "uniprot_position": 109,
+            "receptor_chain": "B",
+            "minimum_heavy_atom_distance": 2.864227771759033
+          },
+          {
+            "position": 88,
+            "source_chain": "A",
+            "source_residue": 88,
+            "amino_acid": "R",
+            "uniprot_position": 112,
+            "receptor_chain": "B",
+            "minimum_heavy_atom_distance": 2.8700649738311768
+          }
+        ],
+        "hotspot_source": "1IAR experimental receptor contact",
+        "structure_origin": "experimental 1IAR chain A",
+        "seed_scaffold_source": "targets/pdl1/seed-complex.pdb",
+        "seed_pose": {
+          "method": "rigid scaffold placement on fixed hotspot surface; coarse rotation/offset grid",
+          "rotation_degrees": 270,
+          "radial_offset_angstrom": 10.0,
+          "cdr3_atoms_within_5_3A": 60,
+          "atom_clashes_under_2_3A": 0,
+          "binding_evidence": false,
+          "reward_used": false
+        },
+        "seed_sha256": "5fccfd16ca294e5dcdcdfcf8ece1dda3aab61e55ecfc4a4042af8289c9500b3c",
+        "prepared_seed_is_known_binder": false
+      },
+      "constraints": "Fixed antigen A sequence and hotspot patch. Submit a canonical single IMGT-numberable VHH B in a complete A/B design. Initial B is only a rigidly placed KN035 scaffold, NOT a known binder to this antigen. Independently explore sequence, backbone and pose; optional starting scaffold; no fixed mutation count or CDR-only restriction. Do not claim positive-control status or optimize coordinates against an AF3 answer to game sc_rmsd."
+    }
+  ],
+  "reward_version": "germinal-af3-il4-target-msa-screening-20261001",
+  "measurement_protocol": {
+    "predictor": "AF3",
+    "scope": "IL4 VHH exploration; fixed mature 129-aa construct and target-specific UniRef MSA",
+    "metric_rounding_decimals": 4,
+    "upstream_config": "configs/run/vhh_pdl1.yaml",
+    "note": "Same 15 rules, formulas and thresholds as pdl1-v2. Target-specific construct/MSA and sequence-length bucket; no binder MSA, pairing or templates. Exploratory cross-target use, not experimentally calibrated.",
+    "sample_selection": "best",
+    "relax_mode": "single",
+    "clash_ca_distance_angstrom": 2.4,
+    "hotspot_distance_angstrom": 5.3,
+    "residue_contact_distance_angstrom": 6.0,
+    "min_cdr_hotspot_contacts": 3,
+    "protocol_status": "research_candidate_target_msa",
+    "upstream_default_warning": "Pinned upstream examples use other predictor/selection defaults; only target-MSA versus no-MSA has been isolated here.",
+    "rmsd_atom_selection_status": "Pinned PyRosetta RMSDMetric default all-heavy; align target only; 2-decimal metric",
+    "msa_mode": "target",
+    "templates": "none",
+    "af3_seeds": [
+      20260929
+    ],
+    "num_recycles": 10,
+    "num_diffusion_samples": 2,
+    "buckets": [
+      384
+    ],
+    "flash_attention_implementation": "triton",
+    "rosetta_seed": 20260929,
+    "ipsae_pae_cutoff": 10,
+    "ipsae_distance_cutoff": 10,
+    "target_msa": {
+      "path": "targets/il4/target.a3m",
+      "sha256": "57c743eb146370d159a22b5138ea9167bfed2aeca8d8590101eca2d1b0fd35d2"
+    }
+  }
+}

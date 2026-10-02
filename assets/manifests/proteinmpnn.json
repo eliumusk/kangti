@@ -1,0 +1,55 @@
+{
+  "tool": "ProteinMPNN",
+  "upstream": "https://github.com/dauparas/ProteinMPNN",
+  "commit": "8907e6671bfbfc92303b5f79c4b5e6ce47cdef57",
+  "license": "MIT",
+  "model": "v_48_020",
+  "python": "assets/envs/numbering/bin/python",
+  "device": "cpu",
+  "files": [
+    {
+      "path": "assets/tools/proteinmpnn/protein_mpnn_run.py",
+      "source": "https://raw.githubusercontent.com/dauparas/ProteinMPNN/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57/protein_mpnn_run.py",
+      "sha256": "61f2c519a7f73fa12da9eb90da97b97ec2f8d5f31d42605639c7600cbd321cbe",
+      "bytes": 29312
+    },
+    {
+      "path": "assets/tools/proteinmpnn/protein_mpnn_utils.py",
+      "source": "https://raw.githubusercontent.com/dauparas/ProteinMPNN/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57/protein_mpnn_utils.py",
+      "sha256": "74c8f9b7553422a7a0bbd705874844ee103c8926c2c96f154a87e0b824071e1b",
+      "bytes": 63491
+    },
+    {
+      "path": "assets/tools/proteinmpnn/README.md",
+      "source": "https://raw.githubusercontent.com/dauparas/ProteinMPNN/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57/README.md",
+      "sha256": "772ebe52d2ba5100a28a888910c6f0c9fd4ded1d1372e3d89f6f1c48707e0365",
+      "bytes": 10277
+    },
+    {
+      "path": "assets/tools/proteinmpnn/LICENSE",
+      "source": "https://raw.githubusercontent.com/dauparas/ProteinMPNN/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57/LICENSE",
+      "sha256": "82009d25ce585631f452b2b24589bdb29c559ccfefa2f200ef312ed5b501a586",
+      "bytes": 1072
+    },
+    {
+      "path": "assets/models/proteinmpnn/v_48_020.pt",
+      "source": "https://raw.githubusercontent.com/dauparas/ProteinMPNN/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57/vanilla_model_weights/v_48_020.pt",
+      "sha256": "c9cb4a671d79604111231f8dbfc7c590e06f1197453b7a6854ac6661a642f5bd",
+      "bytes": 6681301
+    },
+    {
+      "path": "assets/tools/proteinmpnn/examples/3HTN.pdb",
+      "source": "https://raw.githubusercontent.com/dauparas/ProteinMPNN/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57/inputs/PDB_complexes/pdbs/3HTN.pdb",
+      "sha256": "1c206fecb1646ead026d44f06715890cb9c844dc088164afc723c4f3314af3e9",
+      "bytes": 424440
+    },
+    {
+      "path": "assets/tools/proteinmpnn/examples/submit_example_3.sh",
+      "source": "https://raw.githubusercontent.com/dauparas/ProteinMPNN/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57/examples/submit_example_3.sh",
+      "sha256": "ccaed6560e8bdfae7969e6bf9a502895bf540d6dcf11907cb13c98fba7ab5a95",
+      "bytes": 577
+    }
+  ],
+  "installed_at": "2026-09-29T15:23:45.091727+00:00",
+  "installation_note": "Slow direct server transfer stopped; weight and example relayed from the same pinned URL via local download. Existing source files preserved."
+}

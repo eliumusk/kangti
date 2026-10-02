@@ -1,0 +1,77 @@
+import copy
+import unittest
+
+from biology.rules import evaluate
+
+
+class RewardTests(unittest.TestCase):
+    def setUp(self):
+        self.reward = {"version": "test-v1", "rules": [
+            {"name": "confidence", "op": "ge", "threshold": 0.8, "model": "AF3"},
+            {"name": "hotspot", "op": "eq", "threshold": True}]}
+        self.candidates = [{"id": "a"}, {"id": "b"}]
+        self.metrics = {"reward_version": "test-v1", "provenance": {"evaluator": "fixture", "version": "1"},
+                        "candidates": [
+                            {"id": "a", "metrics": {"confidence": 0.9, "hotspot": True}, "metric_models": {"confidence": "AF3"}},
+                            {"id": "b", "metrics": {"confidence": 0.7, "hotspot": True}, "metric_models": {"confidence": "AF3"}}]}
+
+    def score(self):
+        return evaluate(self.candidates, self.metrics, self.reward, 2)
+
+    def test_all_gates_and_full_denominator(self):
+        result = self.score()
+        self.assertEqual(result["pass_rate"], 0.5)
+        self.assertEqual(result["candidates"][1]["failed_rules"], ["confidence"])
+        self.assertEqual(result["candidates"][1]["checks"]["confidence"]["threshold"], 0.8)
+
+    def test_missing_metric_is_incomplete_not_pass(self):
+        del self.metrics["candidates"][1]["metrics"]["confidence"]
+        result = self.score()
+        self.assertIsNone(result["pass_rate"])
+        self.assertEqual(result["evaluated_count"], 1)
+
+    def test_fewer_submissions_do_not_inflate_success(self):
+        self.candidates.pop()
+        self.metrics["candidates"].pop()
+        self.assertIsNone(self.score()["pass_rate"])
+
+    def test_nonfinite_and_boolean_numeric_are_unavailable(self):
+        for bad in [float("nan"), float("inf"), True, "0.9"]:
+            self.metrics["candidates"][0]["metrics"]["confidence"] = bad
+            self.assertEqual(self.score()["candidates"][0]["status"], "incomplete")
+
+    def test_numeric_one_is_not_boolean_true(self):
+        self.metrics["candidates"][0]["metrics"]["hotspot"] = 1
+        self.assertEqual(self.score()["candidates"][0]["status"], "incomplete")
+
+    def test_other_structure_model_is_not_comparable(self):
+        self.metrics["candidates"][0]["metric_models"]["confidence"] = "Boltz-2"
+        self.assertEqual(self.score()["candidates"][0]["status"], "incomplete")
+
+    def test_wrong_numeric_scale_is_unavailable(self):
+        self.reward["rules"][0].update(minimum=0, maximum=1)
+        self.metrics["candidates"][0]["metrics"]["confidence"] = 90
+        self.assertEqual(self.score()["candidates"][0]["checks"]["confidence"]["reason"], "outside_metric_scale")
+
+    def test_version_mismatch_is_rejected(self):
+        self.metrics["reward_version"] = "changed-v2"
+        with self.assertRaises(ValueError):
+            self.score()
+
+    def test_duplicate_and_unknown_ids_are_rejected(self):
+        self.metrics["candidates"][1]["id"] = "a"
+        with self.assertRaises(ValueError):
+            self.score()
+        self.metrics["candidates"][1]["id"] = "z"
+        with self.assertRaises(ValueError):
+            self.score()
+
+    def test_duplicate_sequences_are_rejected(self):
+        for candidate in self.candidates:
+            candidate["sequence"] = "ACDEFG"
+        with self.assertRaises(ValueError):
+            self.score()
+
+
+if __name__ == "__main__":
+    unittest.main()

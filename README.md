@@ -1,41 +1,80 @@
-# Kangti：抗体探索工程
+# Kangti
 
-让智能体提出并执行抗体设计方法，通过统一工具获得反馈，再由独立重跑和评分记录结果。当前目标是稳定地产生可追溯的探索轨迹；Reward、工具、策略与数据会通过后续实验持续改进，不要求第一版达到科学上的完美。
-
-## 从这里开始
-
-- [架构与模块职责](docs/architecture.md)：代码怎么分、修改应该落在哪里。
-- [开发与扩展](docs/development.md)：添加工具、调整 Reward、接入模型及测试。
-- [运行与发布](docs/operations.md)：启动、状态、恢复、版本切换。
-- [当前交接](docs/handoff.md)：当前协议、历史运行、迁移边界。
+用 Codex 原生多智能体探索抗体设计，保存可供以后分析和 SFT 整理的执行轨迹。主智能体写任务、分派子智能体、阅读实际反馈、改进下一轮提示词；Python 只负责启动、科学工具、资源控制和记录。
 
 ```text
-kangti/
-  campaign/    探索编排：规划、任务、方法重跑、经验检索
-  agents/      模型调用与原始会话捕获
-  tools/       工具注册、调用预算、科学工具适配器
-  scoring/     独立测量、Reward 规则、协议校验
-  records/     输入快照、事件、轨迹、状态和验收报告
-  runtime/     进程、容器、GPU 锁、时间预算和版本发布
-configs/       campaign、环境、目标、Reward、版本锁与批次规格
-prompts/       当前规划/执行提示词
-resources/     第三方源码及环境来源记录
-scripts/       安装和发布维护入口
-research/      诊断实验、历史配置、历史文档与验证记录
-tests/        单元/集成测试及合成 fixtures
+src/       启动器、工具、科学计算和必要测试
+prompts/   main.md 和 worker.md
+targets/   PD-L1、IL-3、IL-4、IL-20 的输入、热点和评分协议
+assets/    已安装环境、模型、第三方源码、Codex 和缓存
+runs/      全部探索数据
 ```
 
-服务器将运行产物与代码版本分开：`releases/<commit>/` 保存版本，`current` 指向当前版本；`runs/`、`shared/`、`toolchain/` 是持久化目录。正式运行固定实际 release 路径，不随 `current` 切换。首次迁移的旧目录保存在 `archive/pre-modular-*`。
+## 运行
 
-## 常用入口
-
-在服务器 `/data/fenyiliu/kangti` 下：
+本机的 `assets/` 已配置好。需要 Python 3.12、Docker、NVIDIA Container Toolkit、可用 GPU，以及宿主机 Codex 的登录状态。依赖环境和模型不提交到 Git；新机器需要按 `config.toml` 和 `assets/manifests/` 安装这些依赖。本项目不再维护部署和发布系统。
 
 ```bash
-./bin/kangti doctor
-./bin/kangti launch configs/campaigns/pdl1.json --deployment-manifest current/deployment-manifest.json
-./bin/kangti status runs/<campaign>
-./bin/kangti report runs/<campaign>
+python src/run.py --target pdl1 --workers 2 --hours 4 --gpus 0,1
+python src/run.py --target il20 --site il20-il20rb-site --workers 2 --hours 4 --gpus 2,3
 ```
 
-当前 PD-L1 Reward 维持 v2 的 15 项规则与 target-only MSA。计算过筛、轨迹可用性和实验有效性分别记录；未过筛轨迹仍可用于工程分析和下一轮探索，当前协议不自动准入训练。
+用 `--task path/to/task.md` 提供额外任务，`--name my-run` 指定新运行名。IL20 默认选 IL20RA 位点；两个位点的输入都保留。`--gpus ''` 可运行纯 CPU 的任务。模型和默认资源在 `config.toml`，探索行为在两份提示词里修改。
+
+每次运行只有一个容器，主/子智能体共享本次工作目录。源码、输入、模型和历史 run 只读；本次 run、缓存和 GPU 锁可写。原生运行时限制同时打开的子智能体数；不继续分派孙智能体是提示词约定。GPU 工具按调用获取共享锁，墙钟时间到或收到 Ctrl-C/SIGTERM 后清理整个容器。
+
+## 工具
+
+```bash
+python src/tools.py --help
+python src/tools.py --workspace runs/check doctor --output doctor
+python src/tools.py --workspace runs/check sample --positions 28-30 --count 2 --output sample
+```
+
+在智能体容器内，工具自动读取本次 run 的固定 context。宿主机单独调用时可用 `--context runs/<name>/context.json`，或 `--target`、`--site`、`--workspace`。所有候选、结构、输出路径相对于工作目录；每次输出必须选择新目录。
+
+| 工具 | 作用 |
+| --- | --- |
+| inspect / number | 检查结构链和序列 / ANARCII IMGT 编号 |
+| sample / design | ProteinMPNN 提案 / PyRosetta 在给定骨架上突变重排 |
+| predict | 按目标协议重新运行 AF3 |
+| reward | 新 AF3 推理、几何计算、15 项规则评分 |
+| doctor | 检查安装、编号环境和 CUDA |
+
+`reward --candidates candidates.json --output score-01` 的输入示例：
+
+```json
+[{"id":"candidate-01","sequence":"完整VHH氨基酸序列","structure_file":"workers/001/design.pdb"}]
+```
+
+真实输入须使用标准氨基酸序列，与 A/B 结构匹配。固定规则在 `src/biology/reward.json`；每个目标的 MSA、随机种子和推理设置在 `targets/<target>/target.json`。评分是结构筛选结果，不能当作实验结合能力。IL3/IL4/IL20 初始复合物中的 KN035 仅为摆放的支架，并非这些抗原的已知结合抗体。
+
+## 记录和后续分析
+
+```text
+runs/<name>/
+  run.json             参数、源码版本、状态、所有原生线程的索引
+  context.json         本次输入、评分规则和工具配置快照
+  main.md / worker.md  本次提示词快照
+  task.md              用户任务
+  console.jsonl        CLI 事件流
+  sessions/            原生主/子会话的完整文件
+  summary.md           主智能体总结
+  workers/<task>/      task-01.md、task-02.md、result.md、代码和工具产物
+```
+
+`console.jsonl` 不能替代子会话记录。启动器保留整个原生 sessions 目录，以 `session_meta.id` 区分线程，按 `parent_thread_id` 关联；父子共享的 `session_id` 不用于去重。部分智能体通信和推理内容是加密的，因此每次分派都先写不可变任务文件，子智能体通过工具读取。保存的是运行时实际提供的可观察记录，不保证获得隐藏推理正文。
+
+工具每次保存 invocation、stdout/stderr、返回结果和失败原因。完整评分还保存原始指标、候选结构、预测结构，以及每条规则的值、阈值和通过状态。这些数据足够支持以后研究“被哪个指标卡住”；当前不提炼可复用 workflow、不做 SFT 导出，也不要求方法包或强制重放。
+
+超时记录保留，索引中的 `incomplete` 表示未完成的轮次、未配对调用或损坏尾行。若主会话正常退出时子会话仍未完成，整次 run 也标为 `incomplete`。主机崩溃后先确认 run.json 中的容器已经停止，再运行 `python src/run.py --index runs/<name>` 重建索引。它不会修补或丢弃原始日志。
+
+`runs/` 不进入 Git，需要单独备份。旧数据原地保留，旧路径迁移见 `runs/path-map.json`。旧源码保存在 Git 基线提交 `315084a`，旧 campaign 的 resume 不再支持。
+
+## 验证
+
+```bash
+PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests -v
+```
+
+测试覆盖数值回归、输入校验、原生线程关联和进程收尾。实际原生多智能体验收、完整科学评分及超时证据见 `runs/mvp-validation-20261002/`。长会话真实压缩和主机断电尚未验收；索引测试确认压缩记录和不完整尾行原样保留。
