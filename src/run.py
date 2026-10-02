@@ -66,7 +66,7 @@ marks unfinished turns and whether the capture is complete.
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", default="pdl1", choices=sorted(p.name for p in (ROOT / "targets").iterdir() if p.is_dir()))
+    parser.add_argument("--target", default="pdl1", choices=sorted(p.name for p in (ROOT / "targets").iterdir() if (p / "target.json").is_file()))
     parser.add_argument("--site", help="Optional target site ID (IL20 has two)")
     parser.add_argument("--workers", type=int)
     parser.add_argument("--hours", type=float, help="Optional run time limit; omitted means no limit")

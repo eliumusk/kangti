@@ -1,0 +1,787 @@
+{
+  "scope": "12 new inputs; CLI inspect/load_context, actual ANARCII numbering, source hashes; no prediction or reward",
+  "targets": [
+    {
+      "target": "egfr",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 205,
+      "binder_length": 122,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "experimental 4KRL antigen/VHH coordinates; original rigid pose retained",
+        "binding_evidence": true,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il6",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 166,
+      "binder_length": 115,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          161,
+          164,
+          12
+        ],
+        "rotation_degrees": 240,
+        "tilt_degrees": -30,
+        "radial_offset_angstrom": 11,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 46,
+        "cdr3_hotspot_minimum_distance_angstrom": 2.4218,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il2",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 133,
+      "binder_length": 122,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          20,
+          15,
+          87
+        ],
+        "rotation_degrees": 120,
+        "tilt_degrees": -30,
+        "radial_offset_angstrom": 15,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 40,
+        "cdr3_hotspot_minimum_distance_angstrom": 2.7807,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il13",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 113,
+      "binder_length": 127,
+      "seed_cys_count": 4,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          65,
+          8,
+          12
+        ],
+        "rotation_degrees": 30,
+        "tilt_degrees": -60,
+        "radial_offset_angstrom": 17,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 19,
+        "cdr3_hotspot_minimum_distance_angstrom": 3.7272,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il1b",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 153,
+      "binder_length": 115,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          4,
+          1,
+          93
+        ],
+        "rotation_degrees": 0,
+        "tilt_degrees": 30,
+        "radial_offset_angstrom": 9,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 57,
+        "cdr3_hotspot_minimum_distance_angstrom": 2.8026,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "gmcsf",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 120,
+      "binder_length": 122,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          26,
+          63,
+          23
+        ],
+        "rotation_degrees": 30,
+        "tilt_degrees": 30,
+        "radial_offset_angstrom": 13,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 79,
+        "cdr3_hotspot_minimum_distance_angstrom": 2.7203,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il18",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 156,
+      "binder_length": 115,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          36,
+          31,
+          41
+        ],
+        "rotation_degrees": 300,
+        "tilt_degrees": 60,
+        "radial_offset_angstrom": 11,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 29,
+        "cdr3_hotspot_minimum_distance_angstrom": 2.5485,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "lif",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 180,
+      "binder_length": 122,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          50,
+          159,
+          155
+        ],
+        "rotation_degrees": 150,
+        "tilt_degrees": -60,
+        "radial_offset_angstrom": 11,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 69,
+        "cdr3_hotspot_minimum_distance_angstrom": 3.2899,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il21",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 134,
+      "binder_length": 115,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          10,
+          12,
+          78
+        ],
+        "rotation_degrees": 0,
+        "tilt_degrees": 0,
+        "radial_offset_angstrom": 15,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 0,
+        "cdr3_hotspot_minimum_distance_angstrom": 7.9096,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il22",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 142,
+      "binder_length": 115,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          129,
+          33,
+          40
+        ],
+        "rotation_degrees": 120,
+        "tilt_degrees": -30,
+        "radial_offset_angstrom": 11,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 29,
+        "cdr3_hotspot_minimum_distance_angstrom": 2.5909,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "il33",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 161,
+      "binder_length": 122,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          43,
+          22,
+          41
+        ],
+        "rotation_degrees": 120,
+        "tilt_degrees": 0,
+        "radial_offset_angstrom": 11,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 92,
+        "cdr3_hotspot_minimum_distance_angstrom": 2.3013,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    },
+    {
+      "target": "cd47",
+      "load_context": "passed via inspect CLI",
+      "inspect_chain_sequences": "passed",
+      "number_complete_VHH": "passed",
+      "source_hashes": "passed",
+      "antigen_length": 114,
+      "binder_length": 115,
+      "seed_cys_count": 2,
+      "initial_pose": {
+        "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+        "anchor_positions": [
+          34,
+          38,
+          102
+        ],
+        "rotation_degrees": 210,
+        "tilt_degrees": -30,
+        "radial_offset_angstrom": 13,
+        "atom_pairs_under_2_3A": 0,
+        "cdr3_hotspot_atom_pairs_under_5_3A": 8,
+        "cdr3_hotspot_minimum_distance_angstrom": 3.9697,
+        "binding_evidence": false,
+        "reward_used": false
+      },
+      "reward_or_prediction_run": false
+    }
+  ],
+  "independent_review": {
+    "reviewed_at": "2026-10-02T03:44:33.069123+00:00",
+    "antigen_count": 16,
+    "site_count": 17,
+    "checks": "All FASTA/PDB/context sequences match; A/B canonical contiguous backbone; all peptide C-N distances 0.9–1.8 A; hotspot/CDR ranges valid; fresh prediction inputs constructed and frozen MSA hashes/query/aligned lengths verified; AF3 buckets fit chain lengths; complete cached ANARCII sequences match current binders; source/artifact SHA256s match; 12 MSAs match original returned archive blocks. No AF3 inference or reward run.",
+    "inputs": [
+      {
+        "target": "cd47",
+        "site": "cd47-vhh-exploration",
+        "antigen_length": 114,
+        "binder_length": 115,
+        "binder_cys": 2,
+        "seed_sha256": "8d450ebc6010c4139c961c902a8ce66570393aaf761391ec2d9204e343ea355d",
+        "msa_mode": "target",
+        "af3_bucket": [
+          256
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.322262167930603,
+            1.347711205482483
+          ],
+          "B": [
+            1.3080857992172241,
+            1.3585723638534546
+          ]
+        }
+      },
+      {
+        "target": "egfr",
+        "site": "egfr-vhh-exploration",
+        "antigen_length": 205,
+        "binder_length": 122,
+        "binder_cys": 2,
+        "seed_sha256": "51c1dc4a4bd4e3938f563b6c13baa930b76f88ca67222ecfd26e6ca70ce8b030",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.323951244354248,
+            1.3462188243865967
+          ],
+          "B": [
+            1.3260427713394165,
+            1.3445518016815186
+          ]
+        }
+      },
+      {
+        "target": "gmcsf",
+        "site": "gmcsf-vhh-exploration",
+        "antigen_length": 120,
+        "binder_length": 122,
+        "binder_cys": 2,
+        "seed_sha256": "42e07f53d7aceb5df278fdea59bd70765112970d0d2cd8c1c3091f03c50d7216",
+        "msa_mode": "target",
+        "af3_bucket": [
+          256
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3144371509552002,
+            1.3556245565414429
+          ],
+          "B": [
+            1.3258870840072632,
+            1.3446903228759766
+          ]
+        }
+      },
+      {
+        "target": "il13",
+        "site": "il13-vhh-exploration",
+        "antigen_length": 113,
+        "binder_length": 127,
+        "binder_cys": 4,
+        "seed_sha256": "6a50fd4be47bb19b97c0de9cd40a1ac7348eea3d0c9cdec804d07d7e1745ef78",
+        "msa_mode": "target",
+        "af3_bucket": [
+          256
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.2961299419403076,
+            1.328231930732727
+          ],
+          "B": [
+            1.308725357055664,
+            1.356021761894226
+          ]
+        }
+      },
+      {
+        "target": "il18",
+        "site": "il18-vhh-exploration",
+        "antigen_length": 156,
+        "binder_length": 115,
+        "binder_cys": 2,
+        "seed_sha256": "2f187439310c8769b694a88c81e8b42888e644a7c0d6658ef6afb40b653a5c22",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3160886764526367,
+            1.3687248229980469
+          ],
+          "B": [
+            1.3089957237243652,
+            1.3598605394363403
+          ]
+        }
+      },
+      {
+        "target": "il1b",
+        "site": "il1b-vhh-exploration",
+        "antigen_length": 153,
+        "binder_length": 115,
+        "binder_cys": 2,
+        "seed_sha256": "d3587152c206c1a2977328d9e03d082dd0ec5d662df7b47ec91266ea876567e5",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3121373653411865,
+            1.3515290021896362
+          ],
+          "B": [
+            1.3086203336715698,
+            1.3597357273101807
+          ]
+        }
+      },
+      {
+        "target": "il2",
+        "site": "il2-vhh-exploration",
+        "antigen_length": 133,
+        "binder_length": 122,
+        "binder_cys": 2,
+        "seed_sha256": "a1f9e99ab89e3582de98e978ac69571560ba90d4ca87da02283d7b6e40826493",
+        "msa_mode": "target",
+        "af3_bucket": [
+          256
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.2958379983901978,
+            1.3369832038879395
+          ],
+          "B": [
+            1.3262085914611816,
+            1.3445054292678833
+          ]
+        }
+      },
+      {
+        "target": "il20",
+        "site": "il20-il20ra-site",
+        "antigen_length": 152,
+        "binder_length": 127,
+        "binder_cys": 4,
+        "seed_sha256": "3544939a8d9065d86bfe67479bcfb450d3aee37b5ac6264d0d7251fc7ff94528",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3179373741149902,
+            1.3432652950286865
+          ],
+          "B": [
+            1.3090050220489502,
+            1.3561427593231201
+          ]
+        }
+      },
+      {
+        "target": "il20",
+        "site": "il20-il20rb-site",
+        "antigen_length": 152,
+        "binder_length": 127,
+        "binder_cys": 4,
+        "seed_sha256": "b6f16741d3a2918f14ecd18b769a21d086df1c415abcd8f1a9c93efd818b6336",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3179373741149902,
+            1.3432652950286865
+          ],
+          "B": [
+            1.3094409704208374,
+            1.3558753728866577
+          ]
+        }
+      },
+      {
+        "target": "il21",
+        "site": "il21-vhh-exploration",
+        "antigen_length": 134,
+        "binder_length": 115,
+        "binder_cys": 2,
+        "seed_sha256": "eb6330fe84fcf26a1180b45cdf5e9d64c89d0b5628c3dbfb9cb9c48241ba1193",
+        "msa_mode": "target",
+        "af3_bucket": [
+          256
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3238688707351685,
+            1.3606046438217163
+          ],
+          "B": [
+            1.3092141151428223,
+            1.3593653440475464
+          ]
+        }
+      },
+      {
+        "target": "il22",
+        "site": "il22-vhh-exploration",
+        "antigen_length": 142,
+        "binder_length": 115,
+        "binder_cys": 2,
+        "seed_sha256": "35014f005c3e0fe24758529c5d4ff933418e6d848fa0f1b2206a74691e90d7ff",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3231250047683716,
+            1.3482005596160889
+          ],
+          "B": [
+            1.3095706701278687,
+            1.3596779108047485
+          ]
+        }
+      },
+      {
+        "target": "il3",
+        "site": "il3-germinal-site",
+        "antigen_length": 112,
+        "binder_length": 127,
+        "binder_cys": 4,
+        "seed_sha256": "56b38e975329fd653f2fb600d3f8eb5c20e5a4efed920c4fb92f10d5dfea95c6",
+        "msa_mode": "target",
+        "af3_bucket": [
+          256
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3099730014801025,
+            1.3593592643737793
+          ],
+          "B": [
+            1.3091814517974854,
+            1.3560433387756348
+          ]
+        }
+      },
+      {
+        "target": "il33",
+        "site": "il33-vhh-exploration",
+        "antigen_length": 161,
+        "binder_length": 122,
+        "binder_cys": 2,
+        "seed_sha256": "6f573e20a468bfa18299fde1ef257f148f9527f8802bccd785856cc703881022",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.326390027999878,
+            1.3524357080459595
+          ],
+          "B": [
+            1.3260624408721924,
+            1.344001054763794
+          ]
+        }
+      },
+      {
+        "target": "il4",
+        "site": "il4-il4ra-site",
+        "antigen_length": 129,
+        "binder_length": 127,
+        "binder_cys": 4,
+        "seed_sha256": "5fccfd16ca294e5dcdcdfcf8ece1dda3aab61e55ecfc4a4042af8289c9500b3c",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3129545450210571,
+            1.3477580547332764
+          ],
+          "B": [
+            1.3082079887390137,
+            1.3559662103652954
+          ]
+        }
+      },
+      {
+        "target": "il6",
+        "site": "il6-vhh-exploration",
+        "antigen_length": 166,
+        "binder_length": 115,
+        "binder_cys": 2,
+        "seed_sha256": "96cc4c87974155a6a17a136d02b9765a3025c58ca001098ee50000cd15c0e81f",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.2969738245010376,
+            1.3244765996932983
+          ],
+          "B": [
+            1.3097511529922485,
+            1.3596954345703125
+          ]
+        }
+      },
+      {
+        "target": "lif",
+        "site": "lif-vhh-exploration",
+        "antigen_length": 180,
+        "binder_length": 122,
+        "binder_cys": 2,
+        "seed_sha256": "bd3cbf14974bc7e135f42949f6fb26ec50fcee3c31c1fadb9a5b4172ad2bdd9e",
+        "msa_mode": "target",
+        "af3_bucket": [
+          384
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3151776790618896,
+            1.365279197692871
+          ],
+          "B": [
+            1.3254648447036743,
+            1.3444143533706665
+          ]
+        }
+      },
+      {
+        "target": "pdl1",
+        "site": "pdl1-vhh-exploration",
+        "antigen_length": 115,
+        "binder_length": 127,
+        "binder_cys": 4,
+        "seed_sha256": "fd14d66ef1168cb571f4fdd8a239c565f27263a1a040c55112cdfaa6e2b1a6df",
+        "msa_mode": "target",
+        "af3_bucket": [
+          256
+        ],
+        "peptide_cn_ranges": {
+          "A": [
+            1.3104966878890991,
+            1.3451870679855347
+          ],
+          "B": [
+            1.308995246887207,
+            1.3566765785217285
+          ]
+        }
+      }
+    ],
+    "geometry_after_pdb_serialization": [
+      {
+        "target": "cd47",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 8,
+        "min_interchain_distance_angstrom": 2.9368239970451473,
+        "min_cdr3_hotspot_distance_angstrom": 3.969445826781884
+      },
+      {
+        "target": "egfr",
+        "heavy_atom_pairs_below_2_3_angstrom": 1,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 120,
+        "min_interchain_distance_angstrom": 2.2745858099557643,
+        "min_cdr3_hotspot_distance_angstrom": 2.653832531448795
+      },
+      {
+        "target": "gmcsf",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 79,
+        "min_interchain_distance_angstrom": 2.3513095420199277,
+        "min_cdr3_hotspot_distance_angstrom": 2.720106801856258
+      },
+      {
+        "target": "il13",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 19,
+        "min_interchain_distance_angstrom": 2.4022239748091905,
+        "min_cdr3_hotspot_distance_angstrom": 3.7274151247433576
+      },
+      {
+        "target": "il18",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 29,
+        "min_interchain_distance_angstrom": 2.479635503950866,
+        "min_cdr3_hotspot_distance_angstrom": 2.5483932348771092
+      },
+      {
+        "target": "il1b",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 57,
+        "min_interchain_distance_angstrom": 2.802774721641253,
+        "min_cdr3_hotspot_distance_angstrom": 2.802774721641253
+      },
+      {
+        "target": "il2",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 40,
+        "min_interchain_distance_angstrom": 2.3390967002869543,
+        "min_cdr3_hotspot_distance_angstrom": 2.7808031885441316
+      },
+      {
+        "target": "il21",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 0,
+        "min_interchain_distance_angstrom": 2.6580678501123485,
+        "min_cdr3_hotspot_distance_angstrom": 7.909689420625994
+      },
+      {
+        "target": "il22",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 29,
+        "min_interchain_distance_angstrom": 2.5913219166414243,
+        "min_cdr3_hotspot_distance_angstrom": 2.5913219166414243
+      },
+      {
+        "target": "il33",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 92,
+        "min_interchain_distance_angstrom": 2.301104116243729,
+        "min_cdr3_hotspot_distance_angstrom": 2.301104116243729
+      },
+      {
+        "target": "il6",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 46,
+        "min_interchain_distance_angstrom": 2.4215227649477886,
+        "min_cdr3_hotspot_distance_angstrom": 2.4215227649477886
+      },
+      {
+        "target": "lif",
+        "heavy_atom_pairs_below_2_3_angstrom": 0,
+        "cdr3_hotspot_atom_pairs_below_5_3_angstrom": 68,
+        "min_interchain_distance_angstrom": 3.29062494959148,
+        "min_cdr3_hotspot_distance_angstrom": 3.29062494959148
+      }
+    ],
+    "geometry_note": "Initial placement records use pre-serialization coordinates; these independent distances use the saved PDB rounded coordinates, so boundary contact counts can differ by one. The 2.3 A atom-pair check is preparation diagnostics, not the official CA-only reward clash rule. EGFR retains its deposited short Asp-Arg contact; IL21 has no initial CDR3-hotspot contact."
+  }
+}

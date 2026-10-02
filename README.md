@@ -21,6 +21,8 @@ python src/run.py --target il20 --site il20-il20rb-site --workers 4 --gpus 2,3
 
 用 `--task path/to/task.md` 提供额外任务，`--label explore` 设置目录名中的用途（默认 `explore`），`--name my-run` 覆盖整个新运行名。IL20 默认选 IL20RA 位点；两个位点的输入都保留。`--gpus ''` 可运行纯 CPU 的任务。模型和默认资源在 `config.toml`，探索行为在两份提示词里修改。
 
+现有 16 种抗原、17 个位点输入：PD-L1、IL-3、IL-4、IL-20、EGFR、CD47、GM-CSF、LIF、IL-1β、IL-2、IL-6、IL-13、IL-18、IL-21、IL-22、IL-33。输入来源、构建体、起始 VHH 和 MSA 见 [targets/README.md](targets/README.md)。每个目标都保留坐标/序列映射、热点依据和固定 MSA；实验突变、标签、结构域截取及跨物种受体参考均单独标注。
+
 默认没有 run 总时长、候选总数或评分次数上限，每个 run 默认可同时打开 4 个原生子智能体。agent 根据真实反馈持续探索并决定何时完成。只有显式传入 `--hours N` 才设置总时长；Ctrl-C/SIGTERM 可随时停止并保留已有轨迹。单次工具进程仍有故障超时，GPU 排队不占用工具执行时间。
 
 每次运行只有一个容器，主/子智能体共享本次工作目录。源码、输入、模型和历史 run 只读；本次 run、缓存和 GPU 锁可写。不继续分派孙智能体是提示词约定。GPU 工具按调用获取共享锁，可以在不同终端并发启动多个抗原 run，共用 GPU 时自动排队。停止运行时清理整个容器。
@@ -49,7 +51,7 @@ python src/tools.py --workspace runs/check sample --positions 28-30 --count 2 --
 [{"id":"candidate-01","sequence":"完整VHH氨基酸序列","structure_file":"workers/001/design.pdb"}]
 ```
 
-真实输入须使用标准氨基酸序列，与 A/B 结构匹配。固定规则在 `src/biology/reward.json`；每个目标的 MSA、随机种子和推理设置在 `targets/<target>/target.json`。评分是结构筛选结果，不能当作实验结合能力。IL3/IL4/IL20 初始复合物中的 KN035 仅为摆放的支架，并非这些抗原的已知结合抗体。
+真实输入须使用标准氨基酸序列，与 A/B 结构匹配。固定规则在 `src/biology/reward.json`；每个目标的 MSA、随机种子和推理设置在 `targets/<target>/target.json`。评分是结构筛选结果，不能当作实验结合能力。PD-L1/KN035 与 EGFR/7D12 保留已知复合物；其余目标中的初始 VHH 是供探索使用的几何摆放支架，并非这些抗原的已知结合抗体。
 
 ## 记录和后续分析
 
