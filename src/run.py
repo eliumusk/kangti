@@ -9,7 +9,7 @@ import subprocess
 import threading
 import time
 
-from recording import index_sessions
+from backends import get_backend
 from runtime import docker_command, remove_container, run_process
 from settings import ROOT, load_context
 from utils import file_hash, now, read_json, safe_id, write_json
@@ -47,7 +47,7 @@ def next_name(target, selected, label):
     return f"{prefix}-{number:03d}"
 
 
-def run_readme(name, target, site):
+def run_readme(name, target, site, records_label):
     return f"""# {name}
 
 - Target: `{target}`
@@ -56,7 +56,7 @@ def run_readme(name, target, site):
 - Read [`run.json`](run.json) for status and the native session index.
 - Read [`prompts/`](prompts/) for the exact parent/worker prompts.
 - Read [`workers/`](workers/) for task files, results and tool artifacts.
-- Read [`sessions/`](sessions/) for the complete native Codex records.
+- Read [`sessions/`](sessions/) for the complete native {records_label} records.
 - Read [`logs/`](logs/) for the launcher event stream and process cleanup logs.
 
 The raw session files are retained even when a run is incomplete. `run.json`
@@ -74,18 +74,24 @@ def main():
     parser.add_argument("--name", help="New run directory name; never overwrites a run")
     parser.add_argument("--label", default="explore", help="Purpose label used in the generated run name")
     parser.add_argument("--task", type=Path, help="Additional task Markdown, copied into this run")
+    parser.add_argument("--main-prompt", type=Path, help="Parent prompt template override, copied into this run")
+    parser.add_argument("--history", choices=("all", "none"), default="all",
+                        help="Expose previous runs, or mount only the current run for independent comparisons")
+    parser.add_argument("--backend", choices=("codex", "kimi"),
+                        help="Agent runtime backend; defaults to runtime.backend in config.toml")
     parser.add_argument("--index", type=Path, help="Rebuild an index after a host crash; never changes raw sessions")
     args = parser.parse_args()
     if args.index:
         folder = args.index.resolve()
         record = read_json(folder / "run.json")
+        backend = get_backend(record.get("backend", "codex"))
         if record["status"] == "running":
             active = subprocess.run(["docker", "ps", "-q", "--filter", f"name=^{record['container']}$"],
                                     capture_output=True, text=True, check=True)
             if active.stdout.strip():
                 raise RuntimeError("Run container is still active; stop it before rebuilding its final index")
             record.update(status="interrupted", finished_at=now())
-        record["sessions"] = index_sessions(folder / "sessions")
+        record["sessions"] = backend["index_sessions"](folder / "sessions")
         record["capture_complete"] = bool(record["sessions"]) and not any(s["incomplete"] for s in record["sessions"])
         if record["status"] == "completed" and not record["capture_complete"]:
             record["status"] = "incomplete"
@@ -95,6 +101,9 @@ def main():
     name = safe_id(args.name or next_name(args.target, selected, args.label))
     work = ROOT / "runs" / name
     context = load_context(args.target, work, args.site)
+    if args.backend:
+        context["runtime"]["backend"] = args.backend
+    backend = get_backend(context["runtime"].get("backend", "codex"))
     workers = args.workers if args.workers is not None else context["runtime"]["workers"]
     hours = args.hours
     if not 1 <= workers <= 16:
@@ -107,6 +116,8 @@ def main():
     if any(x < 0 for x in context["gpu_ids"]):
         parser.error("GPU IDs must be nonnegative")
     task = args.task.read_text() if args.task else "探索该抗原的抗体设计，依据实际评分反馈改进后续任务提示词。"
+    main_template = (args.main_prompt or ROOT / backend["main_prompt"]).read_text()
+    context["history_mode"] = args.history
     while True:
         try:
             work.mkdir(parents=True, exist_ok=False)
@@ -126,22 +137,21 @@ def main():
         context.update(deadline_unix=deadline)
     write_json(work / "context.json", context)
     (work / "input.md").write_text(task)
-    (work / "prompts/worker.md").write_text((ROOT / "prompts/worker.md").read_text())
-    history = sorted(str(p) for p in run_directories() if p != work and (p / "run.json").is_file())
-    prompt = (ROOT / "prompts/main.md").read_text() + "\n\n" + json.dumps({
+    (work / "prompts/main-template.md").write_text(main_template)
+    (work / "prompts/worker.md").write_text((ROOT / backend["worker_prompt"]).read_text())
+    history = sorted(str(p) for p in run_directories() if p != work and (p / "run.json").is_file()) if args.history == "all" else []
+    prompt = main_template + "\n\n" + json.dumps({
         "target": context["target"], "workers": workers,
         "workspace": str(work), "tool_command": f"python3 {ROOT}/src/tools.py",
-        "context_file": str(work / "context.json"), "history_directories": history}, ensure_ascii=False, indent=2)
+        "context_file": str(work / "context.json"), "history_mode": args.history,
+        "history_directories": history}, ensure_ascii=False, indent=2)
+    if args.history == "none":
+        prompt += "\n本次为独立运行，容器只挂载当前 run，历史 run 不可访问。\n"
     prompt += "\n\n本次用户任务：\n" + task + "\n"
     (work / "prompts/main.md").write_text(prompt)
-    (work / "README.md").write_text(run_readme(name, args.target, context["target"]["id"]))
-    codex = ROOT / context["runtime"]["codex"]
-    argv = [str(codex), "-a", "never", "-c", f"agents.max_concurrent_threads_per_session={workers}",
-            "exec", "--sandbox", "danger-full-access",
-            "--json", "--skip-git-repo-check", "--color", "never", "--cd", str(work),
-            "--enable", "multi_agent", "--model", context["runtime"]["model"],
-            "--output-last-message", str(work / "summary.md"), "-"]
-    command, container = docker_command(ROOT, context, work, argv)
+    (work / "README.md").write_text(run_readme(name, args.target, context["target"]["id"], backend["records_label"]))
+    argv = backend["argv"](context, work, workers, prompt)
+    command, container = docker_command(ROOT, context, work, argv, backend)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     diff = subprocess.check_output(["git", "diff", "HEAD", "--", "src", "prompts", "targets", "config.toml"], cwd=ROOT)
     if diff:
@@ -149,7 +159,9 @@ def main():
     record = {"status": "running", "started_at": now(), "target": args.target,
               "site": context["target"]["id"], "workers": workers, "hours": hours,
               "gpus": context["gpu_ids"], "commit": commit, "container": container,
-              "model": context["runtime"]["model"], "codex_version": context["runtime"]["codex_version"],
+              "backend": backend["name"], **backend["record"](context),
+              "history_mode": args.history,
+              "prompt_sha256": {p.name: file_hash(p) for p in (work / "prompts").iterdir()},
               "source_sha256": {str(p.relative_to(ROOT)): file_hash(p) for base in ("src", "prompts", "targets")
                                 for p in (ROOT / base).rglob("*") if p.is_file() and "__pycache__" not in p.parts}}
     write_json(work / "run.json", record)
@@ -166,7 +178,8 @@ def main():
         raise
     finally:
         record["container_cleanup_ok"] = remove_container(container)
-        record["sessions"] = index_sessions(work / "sessions")
+        backend["finish"](work)
+        record["sessions"] = backend["index_sessions"](work / "sessions")
         record["capture_complete"] = bool(record["sessions"]) and not any(s["incomplete"] for s in record["sessions"])
         if record["status"] == "completed" and not record["capture_complete"]:
             record["status"] = "incomplete"

@@ -110,7 +110,7 @@ def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None):
     raise TimeoutError("No GPU lease available within the budget")
 
 
-def docker_command(root, config, work, argv):
+def docker_command(root, config, work, argv, backend):
     """A read-only project plus one writable run; credentials never enter artifacts."""
     root, work = Path(root), Path(work)
     options = config["docker"]
@@ -121,9 +121,7 @@ def docker_command(root, config, work, argv):
         "--pids-limit", str(options["pids_limit"]), "--memory", options["memory"],
         "--cpus", str(options["cpus"]), "--network", options["network"],
         "--tmpfs", "/tmp:rw,nosuid,nodev,size=1g",
-        "--tmpfs", f"/home/codex:rw,nosuid,nodev,size=512m,uid={os.getuid()},gid={os.getgid()}",
-        "--tmpfs", f"/home/codex/.codex:rw,nosuid,nodev,size=512m,uid={os.getuid()},gid={os.getgid()}",
-        "--workdir", str(work), "--env", "HOME=/home/codex", "--env", "CODEX_HOME=/home/codex/.codex"]
+        "--workdir", str(work)]
 
     def mount(source, destination=None, writable=False):
         source = Path(source).resolve()
@@ -132,16 +130,18 @@ def docker_command(root, config, work, argv):
             raise ValueError(f"Invalid mount: {source}")
         command.extend(["--mount", f"type=bind,src={source},dst={destination}" + ("" if writable else ",readonly")])
 
-    for entry in ("src", "prompts", "targets", "assets", "runs", "config.toml"):
+    for entry in ("src", "prompts", "targets", "assets", "config.toml"):
         mount(root / entry)
+    if config.get("history_mode", "all") == "none":
+        # Hide siblings at the filesystem boundary; an empty prompt list alone
+        # would still allow a comparison arm to read the other arm's answers.
+        command.extend(["--tmpfs", f"{root / 'runs'}:rw,nosuid,nodev,size=1m"])
+    else:
+        mount(root / "runs")
     mount(work, writable=True)
     for entry in ("cache", "locks"):
         (root / "assets" / entry).mkdir(exist_ok=True)
         mount(root / "assets" / entry, writable=True)
-    mount(work / "sessions", "/home/codex/.codex/sessions", writable=True)
-    auth = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))).expanduser()
-    mount(auth / "auth.json", "/run/codex-auth.json")
-    mount(auth / "config.toml", "/run/codex-config.toml")
     # The run snapshot is visible but cannot be changed by an exploratory script.
     mount(work / "context.json", "/run/kangti-context.json")
     environment = config["environment"] | config["toolbox"].get("environment", {}) | {
@@ -149,15 +149,14 @@ def docker_command(root, config, work, argv):
         "PYTHONDONTWRITEBYTECODE": "1", "KANGTI_CONTEXT": "/run/kangti-context.json",
         "HF_HOME": str(root / "assets/cache/huggingface"), "TORCH_HOME": str(root / "assets/cache/torch"),
         "XDG_CACHE_HOME": str(root / "assets/cache/xdg")}
+    setup = backend["docker"](command, mount, environment, work)
     for key, value in environment.items():
         command.extend(["--env", f"{key}={value.format(root=root)}"])
     if config["gpu_ids"]:
         command.extend(["--gpus", '"device=' + ",".join(map(str, config["gpu_ids"])) + '"'])
     # Tools choose one leased GPU by UUID, independent of CUDA ordinal remapping.
     command.extend(["--env", "CUDA_VISIBLE_DEVICES="])
-    setup = ('ln -s /run/codex-auth.json "$CODEX_HOME/auth.json" && '
-             'ln -s /run/codex-config.toml "$CODEX_HOME/config.toml" && exec "$@"')
-    command.extend(["--entrypoint", "sh", options["image"], "-c", setup, "kangti-codex", *argv])
+    command.extend(["--entrypoint", "sh", options["image"], "-c", setup, f"kangti-{backend['name']}", *argv])
     return command, name
 
 
