@@ -1,0 +1,48 @@
+{
+  "samples": [
+    {
+      "id": "avida-hil6-bind-01",
+      "sequence": "QVQLQESGGGLVQPGGSLRLSCAASGFTFSSYALSWVRRAPGKGLEWVSHISTSGGFTTYLDSVKGRFTISRDNAKNMLYLQMSSLKPEDTAVYYCAESRGMVGASYAAYVDKGTQVTVSS",
+      "structure_file": null,
+      "label": "bind",
+      "fitness": 1,
+      "source_row": 1066,
+      "source": "FLAb2 tsuruta2024avida-hIL6_binary.csv"
+    },
+    {
+      "id": "avida-hil6-bind-02",
+      "sequence": "QVQLQESGGGLVQAGDSLRLSCAASGRTFSSYAMGWFRQAPGKEREFVACISRNAGAKYYADSVKGRFTISRDNAKNTVYLQMNGLKPEDTAVYYCAADNGCSFLYELHLTSREYNYWGQGTQVTVSS",
+      "structure_file": null,
+      "label": "bind",
+      "fitness": 1,
+      "source_row": 506022,
+      "source": "FLAb2 tsuruta2024avida-hIL6_binary.csv"
+    },
+    {
+      "id": "avida-hil6-no-bind-01",
+      "sequence": "QVQLQESGGGLVQPGGSLTLACAASGSILDIDIMRWYRQAPGEQREIVATITNSGTTTYRDSVKGRFTISRDTAENTVYLQMNSLKPEDTAVYTCQADVYVNGDNDKFQFFGFWGQGTQVTVSS",
+      "structure_file": null,
+      "label": "no-bind",
+      "fitness": 0,
+      "source_row": 1628,
+      "source": "FLAb2 tsuruta2024avida-hIL6_binary.csv"
+    },
+    {
+      "id": "avida-hil6-no-bind-02",
+      "sequence": "QVQLQESGGGLVQPGGSLRLSCAASGFNLDYYVIGWFRQAPGKEREGVSCIGASGGRANYVDSVKGRFTISRDNATVYLQMNSLKPEDTAVYYCAALHGGYLVVLCRFRDNEYDYWGQGTQVTVSS",
+      "structure_file": null,
+      "label": "no-bind",
+      "fitness": 0,
+      "source_row": 12504,
+      "source": "FLAb2 tsuruta2024avida-hIL6_binary.csv"
+    }
+  ],
+  "pool_sizes": {
+    "bind": 4270,
+    "no-bind": 34437
+  },
+  "skipped": {
+    "flanks": 5811,
+    "alphabet": 0
+  }
+}

@@ -1,0 +1,18 @@
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:02:34.616767+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:03:00.801821+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:03:26.657522+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:03:53.015577+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:04:19.140029+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:04:45.029316+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:05:10.942054+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:05:36.797909+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'RUNNING', 'utc': '2026-10-03T08:06:04.050732+00:00'}
+MSA {'id': 'UTvWQqOjKVlHPIkT1i04_j-xl0b_PaXJWl0ZZg', 'status': 'COMPLETE', 'utc': '2026-10-03T08:06:32.105250+00:00'}
+Traceback (most recent call last):
+  File "/data/fenyiliu/kangti/targets/prepare_panel50_soluble.py", line 294, in <module>
+    pdb,entity=p.stem.split('-entity-');url=f'https://data.rcsb.org/rest/v1/core/polymer_entity/{pdb}/{entity}'
+                   ^^^^^^^^^^^^
+  File "/data/fenyiliu/kangti/targets/prepare_panel50_soluble.py", line 197, in freeze_msa
+    hits=[r.strip()+'\n' for r in records if r.strip() and r.strip().splitlines()[0].split()[0]=='>'+q]
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^
+IndexError: list index out of range

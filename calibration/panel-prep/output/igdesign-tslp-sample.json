@@ -1,0 +1,58 @@
+{
+  "samples": [
+    {
+      "id": "igdesign-tslp-binder-01",
+      "sequence": "QMQLVESGGGVVQPGRSLRLSCAASGFTFRTYGMHWVRQAPGKGLEWVAVIWYDGSNKHYADSVKGRFTITRDNSKNTLNLQMNSLRAEDTAVYYCARAPRYDETWEAFDVWGQGTMVTVSS",
+      "structure_file": null,
+      "label": "binder",
+      "kd_nm": 140.99999999999991,
+      "method": "Inverse Folding",
+      "hcdrs_designed": "HCDR3",
+      "source_row": 94,
+      "source": "AbSciBio/igdesign data/Tezepelumab-TSLP.csv"
+    },
+    {
+      "id": "igdesign-tslp-binder-02",
+      "sequence": "QMQLVESGGGVVQPGRSLRLSCAASGFTFRTYGMHWVRQAPGKGLEWVAVIWYDGSNKHYADSVKGRFTITRDNSKNTLNLQMNSLRAEDTAVYYCARAPRYDTYYEAFDVWGQGTMVTVSS",
+      "structure_file": null,
+      "label": "binder",
+      "kd_nm": 83.89999999999995,
+      "method": "Inverse Folding",
+      "hcdrs_designed": "HCDR3",
+      "source_row": 60,
+      "source": "AbSciBio/igdesign data/Tezepelumab-TSLP.csv"
+    },
+    {
+      "id": "igdesign-tslp-non-binder-01",
+      "sequence": "QMQLVESGGGVVQPGRSLRLSCAASGFTFRTYGMHWVRQAPGKGLEWVAVIWYDGSNKHYADSVKGRFTITRDNSKNTLNLQMNSLRAEDTAVYYCYANLQKSSDELGPYYWGQGTMVTVSS",
+      "structure_file": null,
+      "label": "non-binder",
+      "kd_nm": null,
+      "method": "SAbDab",
+      "hcdrs_designed": "HCDR3",
+      "source_row": 30,
+      "source": "AbSciBio/igdesign data/Tezepelumab-TSLP.csv"
+    },
+    {
+      "id": "igdesign-tslp-non-binder-02",
+      "sequence": "QMQLVESGGGVVQPGRSLRLSCAASGFTFRTYGMHWVRQAPGKGLEWVAVIWYDGSNKHYADSVKGRFTITRDNSKNTLNLQMNSLRAEDTAVYYCANLKDSRYSGSYYDYWGQGTMVTVSS",
+      "structure_file": null,
+      "label": "non-binder",
+      "kd_nm": 522.9999999999999,
+      "method": "SAbDab",
+      "hcdrs_designed": "HCDR3",
+      "source_row": 17,
+      "source": "AbSciBio/igdesign data/Tezepelumab-TSLP.csv"
+    }
+  ],
+  "reference_vh": "QMQLVESGGGVVQPGRSLRLSCAASGFTFRTYGMHWVRQAPGKGLEWVAVIWYDGSNKHYADSVKGRFTITRDNSKNTLNLQMNSLRAEDTAVYYCARAPQWELVHEAFDIWGQGTMVTVSS",
+  "reference_cdrs": [
+    "GFTFRTYG",
+    "IWYDGSNK",
+    "ARAPQWELVHEAFDI"
+  ],
+  "pool_sizes": {
+    "binder": 115,
+    "non-binder": 61
+  }
+}

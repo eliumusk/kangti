@@ -1,0 +1,31 @@
+{
+  "samples": [
+    {
+      "id": "avida-hil6-bind-01",
+      "sequence": "QVQLQESGGGLVQPGGSLKLSCVASGSILSINPMGWYRQAPGKQRELVAVITGGGVTNYAHSVKDRFTISRDGAKNTVYLQMNSLKPEDTAVYYCNARRWGVDYWGKGTQVTVSS",
+      "structure_file": null,
+      "label": "bind",
+      "fitness": 1,
+      "source_row": 50249,
+      "source": "FLAb2 tsuruta2024avida-hIL6_binary.csv"
+    },
+    {
+      "id": "avida-hil6-no-bind-01",
+      "sequence": "QVQLQESGGGLVQAGGSLRLSCAASGDIASVNAMGWYRQAPGKQRELVAAITTGGMTNYADSVKGRFTISRDNANNTVYLQMNSLKPEDTAVYYCAARRPQYHDFWGQGTQVTSS",
+      "structure_file": null,
+      "label": "no-bind",
+      "fitness": 0,
+      "source_row": 137496,
+      "source": "FLAb2 tsuruta2024avida-hIL6_binary.csv"
+    }
+  ],
+  "pool_sizes": {
+    "bind": 109,
+    "no-bind": 626
+  },
+  "skipped": {
+    "flanks": 5811,
+    "alphabet": 0,
+    "length": 557513
+  }
+}
