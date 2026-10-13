@@ -75,7 +75,7 @@ timeout_seconds = 900
 
 [runtime]
 backend = "codex"  # 只支持 codex 原生多智能体；kimi/claude 后端已退役（见 src/agent.py）
-model = "glm-5.3"  # dawnfm 端点；2026-10-12 换新 key 后全模型可用，GLM-5.3 实测连通
+model = "deepseek-v4.1-flash"  # dawnfm 端点；2026-10-13 由 glm-5.3 换回：glm-5.3 不在 codex 内置模型表，工具面不稳定（子智能体时有时无）
 web_search = "live"
 workers = 4
 codex = "assets/codex/bin/codex-0.158.0"
