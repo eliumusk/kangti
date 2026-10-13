@@ -50,7 +50,7 @@ python src/tools.py --workspace runs/check doctor --output doctor
 python src/tools.py --workspace runs/check sample --positions 28-30 --count 2 --output sample
 ```
 
-在智能体容器内，工具自动读取本次 run 的固定 context。宿主机单独调用时可用 `--context runs/<name>/context.json`，或 `--target`、`--site`、`--workspace`。所有候选、结构、输出路径相对于工作目录；每次输出必须选择新目录。
+在智能体容器内，工具自动读取本次 run 的固定 context。宿主机单独调用时可用 `--context runs/<name>/context.json`，或 `--target`、`--site`、`--workspace`。所有候选、结构、输出路径相对于工作目录；每次输出必须选择新目录，只有 `reward` 例外——它用同一个输出目录续跑。
 
 | 工具 | 作用 |
 | --- | --- |

@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from runtime import gpu_lease, run_process
+from runtime import gpu_lease, run_process, single_writer
 
 
 class StopTests(unittest.TestCase):
@@ -86,3 +86,15 @@ class StopTests(unittest.TestCase):
             self.assertIn('"status": "cancelled"', (root / "inner/process.json").read_text())
             time.sleep(2)
             self.assertFalse((root / "leaked").exists())
+
+
+class SingleWriterTests(unittest.TestCase):
+    def test_a_second_live_call_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "reward-01"
+            with single_writer(directory):
+                with self.assertRaises(RuntimeError):
+                    with single_writer(directory):
+                        self.fail("a second call must not enter")
+            with single_writer(directory):  # 释放后可以再进来，续跑靠的是这个锁而不是进程身份
+                pass

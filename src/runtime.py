@@ -96,6 +96,27 @@ def restore_handlers(handlers):
 
 
 @contextlib.contextmanager
+def single_writer(directory):
+    """Hold one output directory for one live call.
+
+    `reward` is the only command that may return to an existing directory, so it is
+    also the only one where a second call could race the first and interleave two
+    versions of `metrics.json`. The lock is advisory but the interruption is loud.
+    """
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / ".lock").open("a+") as handle:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError(f"{directory} is already in use by another call") from None
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+@contextlib.contextmanager
 def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None, host=None):
     if not ids:
         yield None

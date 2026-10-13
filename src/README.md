@@ -7,7 +7,7 @@
 |---|---|
 | `run.py` | 一次 run 的启动与收尾：命名、写 context、起容器、索引会话、清理 |
 | `agent.py` | 唯一的 agent 运行时：Codex argv、容器挂载、凭证、run.json 字段 |
-| `tools.py` | 内置科学命令 CLI：inspect / number / design / sample / predict / reward / doctor，负责 GPU 租约与调用记录 |
+| `tools.py` | 内置科学命令 CLI：inspect / number / design / sample / predict / reward / doctor，负责 GPU 租约与调用记录；reward 可续跑 |
 | `generate.py` | 已固化生成式工具的入口：套用 `tool_registry` 的必带参数与准备工作，`--dry-run` 先看命令 |
 | `tool_registry.py` | 工具调用细节的唯一事实源：入口、必带参数、环境、显存、工作目录约定、坑位说明 |
 | `step.py` | 一次计算步骤：建目录、租 GPU、跑进程、超时、写记录；两个入口共用 |
@@ -23,7 +23,7 @@
 | 文件 | 职责 |
 |---|---|
 | `operations.py` | 内置命令的实现：把参数翻译成一次实际计算，结果落 `result.json` |
-| `measure.py` | 奖励测量链：校验候选 → ANARCII 编号 → fresh AF3 → ipSAE → 接口几何 |
+| `measure.py` | 奖励测量链：校验候选 → ANARCII 编号 → fresh AF3 → ipSAE → 接口几何；每个候选算完就落记录，可断点续跑 |
 | `predict.py` | 构造并执行 pinned AF3 任务，并判定哪些原生产物算数（样本选择） |
 | `rules.py` | 按 15 条规则判分数；缺数据一律记 `incomplete`，从不当作通过 |
 | `geometry.py` | 用 Germinal 钉住的函数算接口几何（PyRosetta） |
@@ -42,6 +42,10 @@
 - **失败照实记**：缺失指标、计算失败、未过筛都保留原样，不补默认值、不当作通过。
 - **记录一处生成**：所有计算步骤都走 `step.py`，它先写记录再干活、结束时再写一次，
   所以被杀掉或崩掉的步骤也留得下证据；评分写 `reward-report.json`，下游统计只读记录，不解析目录名。
+- **reward 可续跑**：一个面板的测量要跑很久 fresh AF3，所以一次调用只做预算内跑得完的候选，
+  返回的部分结果里 `pending_candidates` 就是没做的；用同一个 `--output` 再调一次接着跑，
+  已记录的候选不重算。每次调用在 `attempt-NN/` 里留一份自己的记录，累计的 `metrics.json`
+  和候选产物留在输出根目录，因此没有哪次调用会覆盖另一次调用的记录。
 - **两个入口，两条路**：`tools.py` 是内置科学命令（含 GPU 租约与超时），`generate.py`
   是固化生成式工具；子智能体只需要这两个，不需要知道底层 CLI 的必带参数。
 

@@ -78,8 +78,11 @@ def reward(context, args, directory):
     request = {k: context[k] for k in ("target", "reward", "calculator", "workspace", "toolbox")}
     request.update(candidates=candidates, expected_count=len(candidates))
     write_json(directory / "request.json", request)
-    measured = run(root, request, directory / "metrics.json")
+    measured = run(root, request, directory / "metrics.json", budget_seconds=args.get("budget_seconds"))
     report = evaluate(candidates, measured, context["reward"], len(candidates), target=context["target"])
+    # 一次调用只跑得完预算内的候选；未跑完的列出来，用同一份候选文件再调一次即可续跑。
+    report["pending_candidates"] = measured["pending_candidates"]
+    report["measurement_complete"] = not measured["pending_candidates"]
     write_json(directory / "reward-report.json", report)
     return report
 

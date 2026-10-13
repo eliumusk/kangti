@@ -7,8 +7,16 @@ enforces the timeout by killing the process group. The inner process is
 Biopython live, imports `biology.operations` and writes `result.json` or
 `error.json`. A single process would not give us the killable group (a hung
 generator CLI once ate ten minutes) or the environment isolation.
+
+`reward` is the one command that may reuse its output directory. Measuring a
+panel takes hours of fresh AF3, so a call does what fits in its budget and stops;
+calling again with the same `--output` continues where it left off. Each call
+keeps its own `attempt-NN/{invocation.json,call.json,logs}`, and the accumulating
+`metrics.json` plus per-candidate artifacts stay in the output root, so no call
+ever overwrites another one's record.
 """
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -16,12 +24,16 @@ import sys
 import time
 
 import step
-from runtime import cache_environment, install_cancellation, restore_handlers
+from runtime import cache_environment, install_cancellation, restore_handlers, single_writer
 from settings import ROOT, load_context
 from utils import inside, read_json, write_json
 
 # doctor reserves a GPU too: it proves AF3 actually runs, not just imports.
 GPU_TOOLS = {"predict", "reward", "doctor"}
+# A reward call stops starting candidates this long before its hard timeout, so the
+# last one still gets to finish, write its record and release the GPU. Without it a
+# long batch is killed mid-flight and nothing it computed is recoverable.
+REWARD_TEARDOWN_SECONDS = 120
 
 
 def parser():
@@ -53,10 +65,9 @@ def parser():
 def dispatch(args):
     context = read_json(args.context) if args.context else load_context(args.target, args.workspace, args.site)
     workspace = Path(context["workspace"])
-    directory = inside(workspace, args.output)
+    destination = inside(workspace, args.output)
     if args.tool in GPU_TOOLS and not context["gpu_ids"]:
         raise ValueError("This run has no GPUs; use --gpus when starting it")
-    invocation = directory / "invocation.json"
     arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
     env = os.environ.copy()
     env.update({k: v.format(root=ROOT) for k, v in (context["environment"] | context["toolbox"].get("environment", {})).items()})
@@ -68,22 +79,33 @@ def dispatch(args):
         timeout = min(timeout, deadline - time.time())
     if timeout <= 0:
         raise TimeoutError("Tool deadline reached")
+    if args.tool == "reward":
+        arguments["budget_seconds"] = max(1.0, timeout - REWARD_TEARDOWN_SECONDS)
     cancel, handlers = install_cancellation()
     try:
-        record, directory = step.run(
-            ROOT, directory,
-            [str(ROOT / context["toolbox"]["biology_python"]), str(ROOT / "src/tools.py"), "--invoke", str(invocation)],
-            environment=lambda uuid: env | {"CUDA_VISIBLE_DEVICES": uuid or ""},
-            timeout=timeout, gpus=context["gpu_ids"] if args.tool in GPU_TOOLS else [],
-            minimum_free_mb=context["minimum_free_gpu_mb"],
-            lease_timeout=max(0, deadline - time.time()) if deadline is not None else None,
-            cancel=cancel, host=context.get("host"), record_name="call.json", record={"tool": args.tool},
-            prepare=lambda target: write_json(invocation, {"context": context, "arguments": arguments}))
-        if record["status"] != "completed":
-            error = directory / "error.json"
-            raise RuntimeError(read_json(error)["error"] if error.exists()
-                               else f"Tool {record['status']}; inspect {directory / 'logs'}")
-        print(json.dumps(record | {"result": read_json(directory / "result.json")}, ensure_ascii=False))
+        # Only reward may land on an existing output directory (that is how it resumes);
+        # every other tool still needs a new one. So reward takes the directory's lock:
+        # two resumable calls must never interleave into one metrics.json. Each attempt
+        # records itself in its own subdirectory, and no call overwrites another's record.
+        with (single_writer(destination) if args.tool == "reward" else contextlib.nullcontext()):
+            step_directory = (destination / f"attempt-{len(list(destination.glob('attempt-*'))) + 1:02d}"
+                              if args.tool == "reward" else destination)
+            invocation = step_directory / "invocation.json"
+            record, directory = step.run(
+                ROOT, step_directory,
+                [str(ROOT / context["toolbox"]["biology_python"]), str(ROOT / "src/tools.py"), "--invoke", str(invocation)],
+                environment=lambda uuid: env | {"CUDA_VISIBLE_DEVICES": uuid or ""},
+                timeout=timeout, gpus=context["gpu_ids"] if args.tool in GPU_TOOLS else [],
+                minimum_free_mb=context["minimum_free_gpu_mb"],
+                lease_timeout=max(0, deadline - time.time()) if deadline is not None else None,
+                cancel=cancel, host=context.get("host"), record_name="call.json", record={"tool": args.tool},
+                prepare=lambda target: write_json(invocation, {"context": context, "arguments": arguments,
+                                                               "state_directory": str(destination)}))
+            if record["status"] != "completed":
+                error = directory / "error.json"
+                raise RuntimeError(read_json(error)["error"] if error.exists()
+                                   else f"Tool {record['status']}; inspect {directory / 'logs'}")
+            print(json.dumps(record | {"result": read_json(directory / "result.json")}, ensure_ascii=False))
         return 0
     except Exception as exc:
         print(json.dumps({"tool": args.tool, "status": "failed", "error": str(exc)}, ensure_ascii=False))
@@ -100,7 +122,8 @@ def invoke(path):
     try:
         if arguments["tool"] == "reward":
             operations.validate_reward_inputs(context, arguments)
-        result = getattr(operations, arguments["tool"])(context, arguments, path.parent)
+        # The tool's artifacts go to the output root; this call's own record stays here.
+        result = getattr(operations, arguments["tool"])(context, arguments, Path(request["state_directory"]))
         write_json(path.parent / "result.json", result)
     except Exception as exc:
         write_json(path.parent / "error.json", {"error": str(exc), "type": type(exc).__name__})
