@@ -4,7 +4,7 @@
 
 [验证记录](panel-validation-20261002.json)包含 12 组真实 inspect / ANARCII 调用，以及全部 16 种抗原、17 个位点的独立序列、几何、热点、MSA 和来源哈希核对。[第二批验证记录](extension-validation-20261002.json)包含另 8 组实际编号/inspect调用及逐项 `validated` 状态；记录通过临时文件替换原子发布，供夜间队列读取。这里验证的是输入制备；准备脚本不运行AF3或reward，后续研究运行另存于runs。
 
-新增 26 项分为 [表面受体/域 14 项](panel50-surface-notes-20261003.md) 和 [可溶蛋白/域 12 项](panel50-soluble-notes-20261003.md)，分别附完整来源表、构建体局限、缺失原子和替换原因。发布记录为 [surface](panel50-surface-validation-20261003.json) 与 [soluble](panel50-soluble-validation-20261003.json)；跨分支复核见 [input-audit.json](../runs/20261003-panel50-study/input-audit.json)。**validated 表示工具兼容、序列/编号/骨架/MSA和来源检查通过，不代表全原子完整、姿态合理或实验结合阳性。** 输入准备没有运行AF3/reward。
+新增 26 项分为 [表面受体/域 14 项](panel50-surface-notes-20261003.md) 和 [可溶蛋白/域 12 项](panel50-soluble-notes-20261003.md)，分别附完整来源表、构建体局限、缺失原子和替换原因。发布记录为 [surface](panel50-surface-validation-20261003.json) 与 [soluble](panel50-soluble-validation-20261003.json)；跨分支复核见 [input-audit.json](../runs/archive/studies/20261003-panel50-study/input-audit.json)。**validated 表示工具兼容、序列/编号/骨架/MSA和来源检查通过，不代表全原子完整、姿态合理或实验结合阳性。** 输入准备没有运行AF3/reward。
 
 `--target` 使用目录名；完整 site id、固定构建体、序列、协议和热点位于各自 `target.json`。所有50种均使用各自冻结的真实 target-only UniRef MSA；没有 binder MSA、配对 MSA或模板。MSA行数含query，只表示alignment规模。下表保留前24种输入，新增26种的逐项表见上述分支说明。
 
