@@ -31,3 +31,10 @@ assets/sources/easynano/
 assets/sources/iggm/
 assets/sources/mber/
 assets/sources/rfantibody/
+
+# 批次/冒烟日志是现场证据，留在磁盘不进 Git：它们会被持续追加，
+# 纳入版本库只会让每次提交带上无意义的 diff。
+tasks/**/logs/
+tasks/**/*-logs/
+tasks/**/*.log
+tasks/**/nohup*.out

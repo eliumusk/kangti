@@ -1,8 +1,0 @@
-[smoke] leased GPU 2 (GPU-c483a56e-f0f9-3f4c-5d2e-3fd1efe7f26b)
-[smoke] rfdiffusion: /data/fenyiliu/kangti/assets/envs/rfantibody/bin/rfdiffusion -t /data/fenyiliu/kangti/tasks/rfantibody-smoke/ctla4-target-A.pdb -f /data/fenyiliu/kangti/assets/sources/rfantibody/scripts/examples/example_inputs/h-NbBCII10.pdb -q /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/1_rfdiffusion.qv -n 2 -l H1:7,H2:6,H3:5-13 -h A45,A63,A81 --no-trajectory --deterministic -e hydra.run.dir=/data/fenyiliu/kangti/tasks/rfantibody-smoke/results/hydra/rfdiffusion
-[smoke] rfdiffusion exit=0 in 87s -> /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/logs/1_rfdiffusion.log
-[smoke] proteinmpnn: /data/fenyiliu/kangti/assets/envs/rfantibody/bin/proteinmpnn -q /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/1_rfdiffusion.qv --output-quiver /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/2_proteinmpnn.qv -n 2 -t 0.2 -l H1,H2,H3
-[smoke] proteinmpnn exit=0 in 6s -> /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/logs/2_proteinmpnn.log
-[smoke] rf2: /data/fenyiliu/kangti/assets/envs/rfantibody/bin/rf2 -q /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/2_proteinmpnn.qv --output-quiver /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/3_rf2.qv -r 3 --hotspot-show-prop 0.0 -e hydra.run.dir=/data/fenyiliu/kangti/tasks/rfantibody-smoke/results/hydra/rf2
-[smoke] rf2 exit=0 in 24s -> /data/fenyiliu/kangti/tasks/rfantibody-smoke/results/logs/3_rf2.log
-[smoke] ALL STEPS PASSED

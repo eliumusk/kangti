@@ -1,26 +1,0 @@
-[smoke] leased GPU 6 (GPU-dab7bea3-2d9c-cdaa-12da-7841ef0827f5)
-Loading ESM PPI 650m AB model
-Loading Antibody Design Model
-Download IGSO3Buffer for accelerating SO3 operations
-[10/13 01:33:34 root]: restoring the pre-trained IgGM-PPI-SeqPT model ...
-[10/13 01:33:40 root]: model:
-  arch: PPIModel
-  attention_mode: native
-  embedding_dim: 1280
-  num_heads: 20
-  num_layers: 33
-  token_dropout: true
-  tokenizer: ESM-1b
-  use_crp_embeddings: true
-
-[10/13 01:33:45 root]: building forward IGSO(3) distributions ...
-[10/13 01:33:45 root]: building backward IGSO(3) distributions ...
-[10/13 01:33:45 root]: restoring the pre-trained IgGM design model ...
-[10/13 01:33:46 root]: Namespace(fasta='/data/fenyiliu/kangti/assets/sources/iggm/examples/fasta.files.native/8q94_C_NA_A.fasta', fasta_origin=None, antigen='/data/fenyiliu/kangti/assets/sources/iggm/examples/pdb.files.native/8q94_C_NA_A.pdb', output='/data/fenyiliu/kangti/tasks/iggm-smoke/output', epitope=[109, 110, 111, 112, 113, 114, 115, 116, 117, 120, 121, 140, 141, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 165, 166, 167], device=None, steps=10, chunk_size=64, temperature=1, num_samples=1, cal_epitope=False, relax=False, max_antigen_size=2000, run_task='design', c_s=1280, c_p=660)
-[10/13 01:33:46 root]: restore the pre-trained IgGM-Ag model /data/fenyiliu/kangti/tasks/iggm-smoke/checkpoints/antibody_design_trunk.pth
-#inference samples: 1
-  0%|          | 0/1 [00:00<?, ?it/s][10/13 01:33:55 root]: start ab design model in 8.19 second
-environmental variable <TMPDIR_PRFX> not defined
-using default <TMPDIR_PRFX>
-[10/13 01:33:55 root]: PDB file generated: /data/fenyiliu/kangti/tasks/iggm-smoke/output/8q94_C_NA_A_0.pdb
-100%|██████████| 1/1 [00:08<00:00,  8.30s/it]100%|██████████| 1/1 [00:08<00:00,  8.30s/it]
