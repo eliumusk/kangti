@@ -3,7 +3,7 @@
 VHH 纳米抗体设计 agent 探索系统：主智能体在 Docker 容器里驱动专业工具
 （BoltzGen/BindCraft2/RFantibody/Germinal/mBER/IgGM）生成候选，统一走 15 规则
 reward（fresh AF3 + Rosetta）评分，收轨迹做 SFT。详细运行方式见 `README.md`，
-交接快照看 `tasks/handover-<date>.md`（最新一份为准）。
+当前进度与下一步看 `tasks/handoff.md`。
 
 ## 测试与验证
 
