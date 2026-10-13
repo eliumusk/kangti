@@ -22,8 +22,8 @@ PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
   工作目录约定）只写在 `tool_registry.py`，不要回到提示词或文档里。
 - `assets/` 环境、权重、源码、缓存、GPU 锁——布局与固化 checklist 见 `assets/README.md`。
 - `targets/` 每个抗原的输入与证据（结构来源、热点依据、provenance），不改证据等级。
-- `tasks/` 任务书、启动脚本、批次与 smoke 目录。已结束批次整体移入
-  `tasks/archive/<批次>/`（脚本内路径随之失效，属预期）；进行中的批次不动。
+- `tasks/` 任务书、启动脚本、批次与 smoke 目录，命名约定见 `tasks/README.md`。
+  已结束批次整体移入 `tasks/archive/<批次>/`（脚本内路径随之失效，属预期）；进行中的批次不动。
 - `runs/` 全部探索轨迹与 agent 工作区。**只追加，不整理、不移动、不清理**——
   它是审计证据，run 目录里的临时脚本也是轨迹的一部分。
 - `workflow_review/` 给评审的打包产物。

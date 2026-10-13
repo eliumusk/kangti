@@ -3,12 +3,17 @@
 用 Codex 原生多智能体探索抗体设计，保存可供以后分析和 SFT 整理的执行轨迹。主智能体写任务、分派子智能体、阅读实际反馈、改进下一轮提示词；Python 只负责启动、科学工具、资源控制和记录。
 
 ```text
-src/       启动器、工具、科学计算和必要测试
-prompts/   main.md 和 worker.md
-targets/   抗原输入、结构来源、热点和评分协议
-assets/    已安装环境、模型、第三方源码、Codex 和缓存
-runs/      全部探索数据
+src/            启动器、工具、科学计算和必要测试（模块地图见 src/README.md）
+prompts/        main.md 和 worker.md
+targets/        抗原输入、结构来源、热点和评分协议
+assets/         已安装环境、模型、第三方源码、Codex 和缓存
+tasks/          任务书、启动脚本、批次与冒烟目录（见 tasks/README.md）
+workflow_review/ 给评审的打包产物
+runs/           全部探索数据
 ```
+
+读文档的顺序：本文件 → `src/README.md`（代码怎么组织）→ `AGENTS.md`（改代码的规矩）
+→ `tasks/README.md`（实验怎么起、批次怎么归档）。
 
 ## 运行
 
