@@ -38,3 +38,5 @@ tasks/**/logs/
 tasks/**/*-logs/
 tasks/**/*.log
 tasks/**/nohup*.out
+# fleet 批次目录（queue.log、逐次尝试日志、summary.tsv）是现场证据，留在磁盘不进 Git
+tasks/fleet-*/
