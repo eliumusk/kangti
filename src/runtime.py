@@ -134,7 +134,7 @@ def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None, host=None)
     raise TimeoutError("No GPU lease available within the budget")
 
 
-def docker_command(root, config, work, argv, backend):
+def docker_command(root, config, work, argv, shell, backend_name):
     """A read-only project plus one writable run; credentials never enter artifacts."""
     root, work = Path(root), Path(work)
     options = config["docker"]
@@ -175,7 +175,7 @@ def docker_command(root, config, work, argv, backend):
         "PYTHONPATH": str(root / "src") + ":" + str(root / "assets/envs/biology/lib/python3.12/site-packages"),
         "PYTHONDONTWRITEBYTECODE": "1", "KANGTI_CONTEXT": "/run/kangti-context.json"}
     cache_environment(environment, root)
-    setup = backend["docker"](command, mount, environment, work)
+    setup = shell(command, mount, environment, work)
     environment["KANGTI_HOST"] = socket.gethostname()
     for key, value in environment.items():
         command.extend(["--env", f"{key}={value.format(root=root)}"])
@@ -183,7 +183,7 @@ def docker_command(root, config, work, argv, backend):
         command.extend(["--gpus", '"device=' + ",".join(map(str, config["gpu_ids"])) + '"'])
     # Tools choose one leased GPU by UUID, independent of CUDA ordinal remapping.
     command.extend(["--env", "CUDA_VISIBLE_DEVICES="])
-    command.extend(["--entrypoint", "sh", options["image"], "-c", setup, f"kangti-{backend['name']}", *argv])
+    command.extend(["--entrypoint", "sh", options["image"], "-c", setup, f"kangti-{backend_name}", *argv])
     return command, name
 
 

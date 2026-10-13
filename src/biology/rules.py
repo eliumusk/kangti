@@ -7,6 +7,10 @@ from utils import digest
 OPS = {"gt": operator.gt, "ge": operator.ge, "lt": operator.lt,
        "le": operator.le, "eq": operator.eq}
 
+# Only one contract is in force: v2 binds the report to the candidates, the
+# target and the reward snapshot, so a report cannot be replayed out of context.
+CONTRACT_VERSION = 2
+
 
 def validate_reward(config):
     if not config.get("version") or not config.get("rules"):
@@ -31,14 +35,14 @@ def validate_reward(config):
         precision = rule.get("rounding_decimals")
         if precision is not None and (type(precision) is not int or not 0 <= precision <= 10):
             raise ValueError("Invalid metric-specific precision")
-    if config.get("contract_version", 1) not in (1, 2):
-        raise ValueError("Unsupported Reward contract version")
+    if config.get("contract_version") != CONTRACT_VERSION:
+        raise ValueError(f"Reward contract_version must be {CONTRACT_VERSION}")
     precision = config.get("measurement_protocol", {}).get("metric_rounding_decimals")
     if precision is not None and (type(precision) is not int or not 0 <= precision <= 10):
         raise ValueError("Invalid metric rounding precision")
 
 
-def evaluate(candidates, measured, config, expected_count, target=None):
+def evaluate(candidates, measured, config, expected_count, target):
     validate_reward(config)
     if type(expected_count) is not int or expected_count < 1:
         raise ValueError("expected_count must be positive")
@@ -62,15 +66,14 @@ def evaluate(candidates, measured, config, expected_count, target=None):
     provenance = measured.get("provenance", {})
     if not provenance.get("evaluator") or not provenance.get("version"):
         raise ValueError("Evaluator provenance is required")
-    if config.get("contract_version", 1) == 2:
-        if target is None:
-            raise ValueError("Contract v2 requires the evaluated target specification")
-        expected_hashes = {"candidate_sha256": digest(candidates), "reward_sha256": digest(config),
-                           "target_sha256": digest(target)}
-        if any(provenance.get(k) != v for k, v in expected_hashes.items()):
-            raise ValueError("Evaluator output does not match candidates, target or Reward snapshot")
-        if config.get("measurement_protocol") and provenance.get("protocol_sha256") != digest(config["measurement_protocol"]):
-            raise ValueError("Evaluator measurement protocol does not match Reward")
+    if target is None:
+        raise ValueError("Reward evaluation requires the evaluated target specification")
+    expected_hashes = {"candidate_sha256": digest(candidates), "reward_sha256": digest(config),
+                       "target_sha256": digest(target)}
+    if any(provenance.get(k) != v for k, v in expected_hashes.items()):
+        raise ValueError("Evaluator output does not match candidates, target or Reward snapshot")
+    if config.get("measurement_protocol") and provenance.get("protocol_sha256") != digest(config["measurement_protocol"]):
+        raise ValueError("Evaluator measurement protocol does not match Reward")
     for key, value in config.get("required_provenance", {}).items():
         if provenance.get(key) != value:
             raise ValueError(f"Evaluator provenance mismatch: {key}")

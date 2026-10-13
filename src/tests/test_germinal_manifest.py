@@ -3,7 +3,7 @@ import hashlib
 import unittest
 from pathlib import Path
 
-from biology.germinal import PINNED_FUNCTIONS
+from biology.geometry import PINNED_FUNCTIONS
 from utils import read_json
 
 ROOT = Path(__file__).resolve().parents[2]

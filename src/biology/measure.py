@@ -10,7 +10,7 @@ from utils import digest, file_hash, inside, read_json, safe_id, sequence_change
 from runtime import run_process
 from biology.af3 import confidence_metrics, inspect_structure
 from biology.numbering import number_sequence
-from biology.germinal import calculate as geometry
+from biology.geometry import calculate as geometry
 from biology.ipsae import calculate as ipsae
 from biology.structures import cif_to_pdb, pdb_sequences
 

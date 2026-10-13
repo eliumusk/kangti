@@ -11,14 +11,15 @@ reward（fresh AF3 + Rosetta）评分，收轨迹做 SFT。详细运行方式见
 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
 ```
 
-改 `src/` 任何代码后必跑（当前 46 项）。行为保持的重构也要跑——在跑的 run 会从
+改 `src/` 任何代码后必跑（当前 47 项）。行为保持的重构也要跑——在跑的 run 会从
 磁盘 spawn `src/tools.py`，改坏了会直接打断正在进行的实验。
 
 ## 目录责任
 
-- `src/` 启动器、工具 CLI、科学计算、测试。公共逻辑收 `utils.py`（JSON/哈希/路径/
-  序列差异/jsonl 迭代）与 `runtime.py`（子进程/GPU 租约/docker/信号/缓存环境），
-  不要在模块里再写第三份。
+- `src/` 启动器、工具 CLI、科学计算、测试；模块职责见 `src/README.md`。公共逻辑收
+  `utils.py`（JSON/哈希/路径/序列差异/jsonl 迭代）与 `runtime.py`（子进程/GPU 租约/
+  docker/信号/缓存环境），不要在模块里再写第三份。工具调用细节（必带参数、显存、
+  工作目录约定）只写在 `tool_registry.py`，不要回到提示词或文档里。
 - `assets/` 环境、权重、源码、缓存、GPU 锁——布局与固化 checklist 见 `assets/README.md`。
 - `targets/` 每个抗原的输入与证据（结构来源、热点依据、provenance），不改证据等级。
 - `tasks/` 任务书、启动脚本、批次与 smoke 目录。已结束批次整体移入
@@ -38,7 +39,7 @@ PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
    不炸但全是废数据。
 5. **在跑 run 的依赖**：`src/`、`assets/envs/`、`assets/sources/germinal/`、活跃锁。
    重构 src 只做行为保持修改并立刻跑测试。
-6. 凭证（`~/.codex`、`~/.kimi-code` 等）只读挂载进容器，不复制进 artifacts。
+6. 凭证（`~/.codex`）只读挂载进容器，不复制进 artifacts。
 
 ## 多机
 

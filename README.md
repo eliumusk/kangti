@@ -21,7 +21,7 @@ python src/run.py --target il20 --site il20-il20rb-site --workers 4 --gpus 2,3
 
 用 `--task path/to/task.md` 提供额外任务，`--label explore` 设置目录名中的用途（默认 `explore`），`--name my-run` 覆盖整个新运行名。IL20 默认选 IL20RA 位点；两个位点的输入都保留。`--gpus ''` 可运行纯 CPU 的任务。模型和默认资源在 `config.toml`，探索行为在两份提示词里修改。
 
-智能体后端由 `config.toml` 的 `runtime.backend` 选择：默认 `codex` 为 Codex 原生多智能体；设为 `kimi` 则用 vendored Kimi Code CLI（`assets/kimi/`，版本与模型在 `runtime.kimi`，凭据和模型配置取宿主机 `~/.kimi-code` 只读挂载），提示词默认改读 `prompts/kimi/`，启动、记录、summary 和索引流程不变。
+智能体后端只有 Codex 原生多智能体（`config.toml` 的 `runtime.backend` 固定为 `codex`，实现在 `src/agent.py`）；曾用过的 Kimi/Claude 后端已退役，历史 run 的原始会话仍完整保留。
 
 独立提示词比较可用 `--main-prompt path/to/main.md --history none`：模板会复制到本次run，容器只挂载本次run，无法读取旧run或其他实验组结果。默认仍为 `--history all`。2026-10-02夜间校准、提示词对照与输入扩充见 [实验计划](runs/20261002-overnight-study/plan.md)，实际启动/排队状态见 [launch.json](runs/20261002-overnight-study/launch.json)。
 
@@ -88,7 +88,7 @@ runs/
 
 新目录名格式是 `YYYYMMDD-目标或位点-用途-序号`，例如 `20261002-pdl1-vhh-explore-001`、`20261002-il20-il20rb-explore-001`。序号只在同一天、同一目标和用途下递增，目录名不再包含随机 UUID；完整时间、Git commit 和运行参数仍在 `run.json`。
 
-`console.jsonl` 不能替代子会话记录。启动器保留整个原生 sessions 目录，以 `session_meta.id` 区分线程，按 `parent_thread_id` 关联；父子共享的 `session_id` 不用于去重。部分智能体通信和推理内容是加密的，因此每次分派都先写不可变任务文件，子智能体通过工具读取。保存的是运行时实际提供的可观察记录，不保证获得隐藏推理正文。
+`console.jsonl` 不能替代子会话记录。启动器保留整个原生 sessions 目录，以 `session_meta.id` 区分线程，按 `parent_thread_id` 关联；父子共享的 `session_id` 不用于去重。当前端点的模型不返回推理内容，会话里只有消息与工具调用；分派仍先写不可变任务文件，因为它同时是审计留档和子智能体的输入。保存的是运行时实际提供的可观察记录，不保证获得隐藏推理正文。
 
 工具每次保存 invocation、stdout/stderr、返回结果和失败原因。完整评分还保存原始指标、候选结构、预测结构，以及每条规则的值、阈值和通过状态。这些数据用于研究“被哪个指标卡住”；管线不自动提炼 workflow 或导出 SFT，也不要求方法包或强制重放。需要时在 run 结束后另写手工复盘，保留原始产物。
 

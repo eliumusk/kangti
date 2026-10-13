@@ -2,21 +2,30 @@ import copy
 import unittest
 
 from biology.rules import evaluate
+from utils import digest
 
 
 class RewardTests(unittest.TestCase):
     def setUp(self):
-        self.reward = {"version": "test-v1", "rules": [
+        self.reward = {"version": "test-v1", "contract_version": 2, "rules": [
             {"name": "confidence", "op": "ge", "threshold": 0.8, "model": "AF3"},
             {"name": "hotspot", "op": "eq", "threshold": True}]}
+        self.target = {"id": "fixture", "chain_sequences": {"A": "ACD"}}
         self.candidates = [{"id": "a"}, {"id": "b"}]
-        self.metrics = {"reward_version": "test-v1", "provenance": {"evaluator": "fixture", "version": "1"},
+        self.metrics = {"reward_version": "test-v1", "provenance": self.provenance(),
                         "candidates": [
                             {"id": "a", "metrics": {"confidence": 0.9, "hotspot": True}, "metric_models": {"confidence": "AF3"}},
                             {"id": "b", "metrics": {"confidence": 0.7, "hotspot": True}, "metric_models": {"confidence": "AF3"}}]}
 
+    def provenance(self):
+        """A report is only comparable when it is bound to its inputs."""
+        return {"evaluator": "fixture", "version": "1", "candidate_sha256": digest(self.candidates),
+                "reward_sha256": digest(self.reward), "target_sha256": digest(self.target)}
+
     def score(self):
-        return evaluate(self.candidates, self.metrics, self.reward, 2)
+        # Tests mutate the inputs, so re-bind the report to them before scoring.
+        self.metrics["provenance"] = self.provenance()
+        return evaluate(self.candidates, self.metrics, self.reward, 2, self.target)
 
     def test_all_gates_and_full_denominator(self):
         result = self.score()
