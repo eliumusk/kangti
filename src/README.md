@@ -23,7 +23,8 @@
 | 文件 | 职责 |
 |---|---|
 | `operations.py` | 内置命令的实现：把参数翻译成一次实际计算，结果落 `result.json` |
-| `measure.py` | 生产测量链：校验候选 → ANARCII 编号 → fresh AF3 → ipSAE → 接口几何 |
+| `measure.py` | 奖励测量链：校验候选 → ANARCII 编号 → fresh AF3 → ipSAE → 接口几何 |
+| `predict.py` | 构造并执行 pinned AF3 任务，并判定哪些原生产物算数（样本选择） |
 | `rules.py` | 按 15 条规则判分数；缺数据一律记 `incomplete`，从不当作通过 |
 | `geometry.py` | 用 Germinal 钉住的函数算接口几何（PyRosetta） |
 | `af3.py` | 读 AF3 原生置信度产物，并核对 mmCIF 与 `full_data` 的原子/残基对应 |

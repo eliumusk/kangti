@@ -5,7 +5,7 @@ from utils import inside, read_json, safe_id, write_json
 from runtime import run_process
 
 def af3_environment(context):
-    from biology.measure import af3_environment as build
+    from biology.predict import af3_environment as build
     return build(context["root"], context["calculator"])
 
 def sample(context, args, directory):
@@ -36,7 +36,7 @@ def design(context, args, directory):
 
 def predict(context, args, directory):
     root = Path(context["root"])
-    from biology.measure import predict
+    from biology.predict import predict
     paths, process, ranking = predict(root, context["calculator"], context["reward"]["measurement_protocol"],
         context["target"], {"sequence": args["sequence"]}, directory / "af3")
     return {"artifacts": {k: str(p) for k, p in paths.items()}, "ranking": ranking,

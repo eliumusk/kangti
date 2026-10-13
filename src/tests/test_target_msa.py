@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from biology.measure import prediction_input
+from biology.predict import prediction_input
 
 
 class TargetMsaTests(unittest.TestCase):

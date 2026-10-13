@@ -5,7 +5,7 @@ from pathlib import Path
 
 class LiveSubmissionTests(unittest.TestCase):
     def test_selected_structure_ignores_only_af3_export_timestamp(self):
-        from biology.measure import same_structure_export
+        from biology.predict import same_structure_export
         with tempfile.TemporaryDirectory() as tmp:
             first, second = Path(tmp) / "a.cif", Path(tmp) / "b.cif"
             fixture = ('_ma_model_list.model_group_name "AlphaFold-beta (3.0.4 @ 2026-09-29 16:56:32)"\n'
@@ -18,7 +18,7 @@ class LiveSubmissionTests(unittest.TestCase):
                 self.assertFalse(same_structure_export(first, second))
 
     def test_full_precision_sample_selection_and_all_artifacts_remain_checked(self):
-        from biology.measure import selected_artifacts
+        from biology.predict import selected_artifacts
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             (base / "candidate_ranking_scores.csv").write_text("seed,sample,ranking_score\n7,0,0.167\n7,1,0.169\n")
