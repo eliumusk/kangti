@@ -19,7 +19,7 @@
     {
       "path": "assets/models/germinal/chai/downloads/",
       "source": "https://chaiassets.com/chai1-inference-depencencies/（chai-lab 0.6.1 官方权重地址，CHAI_DOWNLOADS_DIR 指向此目录）",
-      "note": "models_v2/{feature_embedding,bond_loss_input_proj,token_embedder,trunk,diffusion_module,confidence_head}.pt + conformers_v1.apkl + esm2/traced_sdpa_esm2_t36_3B_UR50D_fp16.pt (5.7GB)；SHA256SUMS.txt 同目录"
+      "note": "models_v2/{feature_embedding,bond_loss_input_proj,token_embedder,trunk,diffusion_module,confidence_head}.pt + conformers_v1.apkl + esm/traced_sdpa_esm2_t36_3B_UR50D_fp16.pt (5.7GB；chai 代码读 esm/，SHA256SUMS.txt 里按上游 URL 记作 esm2/)；SHA256SUMS.txt 同目录"
     },
     {
       "path": "assets/models/germinal/ablang/model-weights-ablang1-heavy/",
