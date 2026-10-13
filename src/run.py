@@ -192,7 +192,8 @@ def launch(args, p):
     if diff:
         (work / "source.diff").write_bytes(diff)
     record = {"status": "running", "started_at": now(), "target": args.target,
-              "site": context["target"]["id"], "workers": workers, "hours": hours,
+              "site": context["target"]["id"], "host": context["host"], "label": args.label,
+              "workers": workers, "hours": hours,
               "gpus": context["gpu_ids"], "commit": commit, "container": container,
               "backend": agent.NAME, **agent.record(context), "history_mode": args.history,
               "prompt_sha256": {p.name: file_hash(p) for p in (work / "prompts").iterdir()},

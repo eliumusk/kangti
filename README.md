@@ -42,6 +42,12 @@ python src/run.py --target il20 --site il20-il20rb-site --workers 4 --gpus 2,3
 
 每次运行只有一个容器，主/子智能体共享本次工作目录。源码、输入、模型和历史 run 只读；本次 run、缓存和 GPU 锁可写。不继续分派孙智能体是提示词约定。GPU 工具按调用获取共享锁，可以在不同终端并发启动多个抗原 run，共用 GPU 时自动排队。停止运行时清理整个容器。
 
+整批题目用 `src/fleet.py` 派发：它从 `targets/` 读出全部 site（site id 不都是
+`<target>-vhh-exploration`，以 `target.json` 为准），按 `config.toml` 的机器列表分 lane，
+本机直接起、其他机器用 ssh 起，失败退避重试，跑完直接给一张按 site 的提交／评分／通过表。
+`--label` 命名这批任务；同一个 label 已经完成的题默认跳过，`--rerun` 强制重跑。
+`--dry-run` 先看命令，`--summary-only` 只看表。
+
 ## 工具
 
 ```bash

@@ -1,17 +1,21 @@
 """Load the one configuration and the selected antigen/site."""
 from pathlib import Path
-try:
-    import tomllib
-except ModuleNotFoundError:  # python < 3.11（远程 GPU 节点只有 3.10）
-    from vendor import tomli as tomllib
 
 from utils import inside, read_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def load_config():
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # python < 3.11（远程 GPU 节点只有 3.10）
+        from vendor import tomli as tomllib
+    return tomllib.loads((ROOT / "config.toml").read_text())
+
+
 def load_context(target, workspace, site=None):
-    config = tomllib.loads((ROOT / "config.toml").read_text())
+    config = load_config()
     spec = read_json(inside(ROOT / "targets", f"{target}/target.json"))
     choices = spec["targets"]
     selected = next((t for t in choices if t["id"] == site), None) if site else choices[0]

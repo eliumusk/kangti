@@ -6,6 +6,7 @@
 | 文件 | 职责 |
 |---|---|
 | `run.py` | 一次 run 的启动与收尾：命名、写 context、起容器、索引会话、清理 |
+| `fleet.py` | 批量派发：读面板、按机器分 lane（本机或 ssh）、失败重试、汇总每 site 的提交／评分／通过 |
 | `agent.py` | 唯一的 agent 运行时：Codex argv、容器挂载、凭证、run.json 字段 |
 | `tools.py` | 内置科学命令 CLI：inspect / number / design / sample / predict / reward / doctor，负责 GPU 租约与调用记录；reward 可续跑 |
 | `generate.py` | 已固化生成式工具的入口：套用 `tool_registry` 的必带参数与准备工作，`--dry-run` 先看命令 |
