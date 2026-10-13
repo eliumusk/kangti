@@ -4,3 +4,30 @@ assets/*
 !assets/manifests/
 __pycache__/
 *.py[cod]
+*.egg-info/
+
+# 模型权重与二进制不进 Git（见 README「依赖环境和模型不提交到 Git」）
+assets/sources/**/weights/
+assets/sources/**/weights_*/
+assets/sources/**/checkpoints/
+*.npz
+*.pkl
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# 批次/冒烟实验的大产物不进 Git（证据保留在磁盘）
+tasks/boltzgen-paper-targets/adaptyv_data.zip
+tasks/boltzgen-paper-targets/adaptyv_data/
+tasks/boltzgen-paper-targets/seed-check-20261012/
+tasks/*/results/
+tasks/*/output/
+tasks/*/tmp/
+
+# 下列工具是上游 git 仓库的本地克隆（含我们的补丁），由 assets/manifests/<tool>.json
+# 钉住 commit 与逐文件 sha256，不纳入本仓库（避免嵌套仓库）；安装方式见各 README.kangti.md。
+assets/sources/easynano/
+assets/sources/iggm/
+assets/sources/mber/
+assets/sources/rfantibody/

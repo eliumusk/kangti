@@ -4,13 +4,11 @@ from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
-import signal
 import subprocess
 import sys
-import threading
 import time
 
-from runtime import gpu_lease, run_process
+from runtime import cache_environment, gpu_lease, install_cancellation, restore_handlers, run_process
 from settings import ROOT, load_context
 from utils import inside, now, read_json, write_json
 
@@ -51,8 +49,7 @@ def dispatch(args):
     started = time.monotonic()
     record = {"tool": args.tool, "started_at": now(), "status": "running"}
     write_json(directory / "call.json", record)
-    cancel = threading.Event()
-    handlers = {s: signal.signal(s, lambda *_: cancel.set()) for s in (signal.SIGINT, signal.SIGTERM)}
+    cancel, handlers = install_cancellation()
     try:
         run_deadline = context.get("deadline_unix")
         invocation = directory / "invocation.json"
@@ -62,14 +59,14 @@ def dispatch(args):
             raise ValueError("This run has no GPUs; use --gpus when starting it")
         wait_timeout = max(0, run_deadline-time.time()) if run_deadline is not None else None
         lease = (gpu_lease(ROOT, context["gpu_ids"], wait_timeout,
-                           context["minimum_free_gpu_mb"], cancel) if args.tool in GPU_TOOLS else nullcontext(None))
+                           context["minimum_free_gpu_mb"], cancel,
+                           host=context.get("host")) if args.tool in GPU_TOOLS else nullcontext(None))
         with lease as gpu:
             env = os.environ.copy()
             env.update({k: v.format(root=ROOT) for k, v in (context["environment"] | context["toolbox"].get("environment", {})).items()})
             env["PYTHONPATH"] = str(ROOT / "src")
             env["CUDA_VISIBLE_DEVICES"] = ""
-            for key, folder in (("HF_HOME", "huggingface"), ("TORCH_HOME", "torch"), ("XDG_CACHE_HOME", "xdg")):
-                env[key] = str(ROOT / "assets/cache" / folder)
+            cache_environment(env, ROOT)
             if gpu is not None:
                 env["CUDA_VISIBLE_DEVICES"] = subprocess.check_output(["nvidia-smi", f"--id={gpu}",
                     "--query-gpu=uuid", "--format=csv,noheader"], text=True, timeout=10).strip()
@@ -98,8 +95,7 @@ def dispatch(args):
     finally:
         record.update(finished_at=now(), elapsed_seconds=round(time.monotonic() - started, 3))
         write_json(directory / "call.json", record)
-        for sig, handler in handlers.items():
-            signal.signal(sig, handler)
+        restore_handlers(handlers)
 
 
 def invoke(path):

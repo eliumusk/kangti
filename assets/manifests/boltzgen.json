@@ -1,0 +1,44 @@
+{
+  "name": "boltzgen",
+  "version": "0.3.2",
+  "installed_at": "2026-10-10",
+  "purpose": "生成式 binder 设计（nanobody-anything 协议用于 VHH 设计）",
+  "layout": {
+    "venv": "assets/envs/boltzgen/",
+    "weights": "assets/models/boltzgen/ (HF 缓存布局, ~7.9GB)",
+    "cli": "assets/envs/boltzgen/bin/boltzgen"
+  },
+  "key_packages": {
+    "boltzgen": "0.3.2",
+    "torch": "2.7.1+cu126",
+    "numpy": "2.0.2",
+    "numba": "0.61.0",
+    "cuequivariance": "0.12.0",
+    "cuequivariance-ops-torch-cu12": "0.11.0",
+    "pytorch-lightning": "2.6.6",
+    "biopython": "1.88",
+    "huggingface_hub": "2.2.0"
+  },
+  "weights_source": "HF 仓库 boltzgen/boltzgen-1 (snapshot c1be29e1) + boltzgen/inference-data (snapshot c3d36fd2)，经 hf-mirror.com 下载",
+  "weights_files": [
+    "boltzgen1_adherence.ckpt (1.93GB)",
+    "boltzgen1_diverse.ckpt (1.93GB)",
+    "boltzgen1_ifold.ckpt (12.6MB)",
+    "boltz2_conf_final.ckpt (2.09GB)",
+    "boltz2_aff.ckpt (2.06GB)",
+    "mols.zip (391MB)"
+  ],
+  "install_notes": [
+    "必须用 PyPI 镜像安装: pip install boltzgen==0.3.2 -i https://pypi.tuna.tsinghua.edu.cn/simple（宿主直连 PyPI <0.3MB/s）",
+    "权重复现: HF_ENDPOINT=https://hf-mirror.com assets/envs/boltzgen/bin/boltzgen download all --cache assets/models/boltzgen",
+    "容器镜像自带 /usr/bin/python3.12 与 venv 底座一致，容器内只读挂载 assets 即可运行",
+    "容器内运行须把 --cache 指向 /data/fenyiliu/kangti/assets/models/boltzgen",
+    "必须 --use_kernels false：cuequivariance_ops_torch 0.11.0 与 torch 2.7 内部 API 不兼容",
+    "triton 必须保持 3.3.0（cuequivariance 硬要求），不要升级"
+  ],
+  "verification": {
+    "host_import": "boltzgen + torch 2.7.1+cu126, cuda_available=True",
+    "container_import": "容器内 import 正常，识别 RTX 4090",
+    "container_smoke": "通过：tasks/boltzgen-smoke/ (CTLA4 + 7eow, nanobody-anything, 5 步全绿, 产出 2 条合法 VHH 设计, 单卡约 5 分钟)"
+  }
+}

@@ -1,7 +1,7 @@
 """Optional Rosetta tool, without prescribing the agent's search strategy."""
 from pathlib import Path
 
-from utils import write_json
+from utils import sequence_changes, write_json
 from biology.structures import pdb_sequences
 
 
@@ -14,7 +14,7 @@ def build(source, sequence, output, seed):
     pr.init(f"-mute all -constant_seed -jran {seed}")
     pose = pr.pose_from_pdb(str(source))
     score = pr.get_fa_scorefxn()
-    changes = [(i, a, b) for i, (a, b) in enumerate(zip(original, sequence), 1) if a != b]
+    changes = sequence_changes(original, sequence)
     for position, before, after in changes:
         index = pose.pdb_info().pdb2pose("B", position)
         mutate_residue(pose, index, after, pack_radius=6.0, pack_scorefxn=score)

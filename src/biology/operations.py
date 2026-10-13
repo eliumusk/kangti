@@ -5,11 +5,8 @@ from utils import inside, read_json, safe_id, write_json
 from runtime import run_process
 
 def af3_environment(context):
-    env = os.environ.copy()
-    env.pop("PYTHONPATH", None)
-    env.update({k: v.format(root=context["root"]) for k, v in context["calculator"]["af3_environment"].items()})
-    env["JAX_PLATFORMS"] = "cuda"
-    return env
+    from biology.measure import af3_environment as build
+    return build(context["root"], context["calculator"])
 
 def sample(context, args, directory):
     from biology.mpnn import sample

@@ -1,6 +1,9 @@
 """Load the one configuration and the selected antigen/site."""
 from pathlib import Path
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # python < 3.11（远程 GPU 节点只有 3.10）
+    from vendor import tomli as tomllib
 
 from utils import inside, read_json
 

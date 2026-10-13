@@ -6,8 +6,7 @@ from pathlib import Path
 import re
 import shutil
 
-from utils import file_hash
-from utils import inside, read_json, write_json, resource_path
+from utils import file_hash, inside, read_json, sequence_changes, write_json
 from biology.structures import pdb_sequences
 from runtime import run_process
 
@@ -37,7 +36,7 @@ def verify_installation(root, cfg):
     if manifest["commit"] != cfg["commit"] or manifest["model"] != cfg["model"]:
         raise ValueError("ProteinMPNN version differs from configured installation")
     for entry in manifest["files"]:
-        if file_hash(resource_path(root, entry["path"])) != entry["sha256"]:
+        if file_hash(inside(root, entry["path"])) != entry["sha256"]:
             raise ValueError(f"ProteinMPNN resource changed: {entry['path']}")
     return manifest
 
@@ -93,7 +92,7 @@ def sample(context, args, directory):
         score = re.search(r"(?:^|, )score=([^,]+)", header)
         samples.append({"id": f"mpnn-{index:03d}", "sequence": sampled,
                         "mpnn_negative_log_likelihood": float(score[1]) if score else None,
-                        "mutations": [f"{a}{i}{b}" for i, (a, b) in enumerate(zip(sequence, sampled), 1) if a != b]})
+                        "mutations": [f"{a}{i}{b}" for i, a, b in sequence_changes(sequence, sampled)]})
     if len(samples) != args["count"]:
         raise ValueError("ProteinMPNN did not produce the requested sample count")
     result = {"tool": "ProteinMPNN", "upstream_commit": manifest["commit"], "model": cfg["model"],

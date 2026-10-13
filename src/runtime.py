@@ -4,6 +4,7 @@ import fcntl
 import os
 from pathlib import Path
 import signal
+import socket
 import subprocess
 import threading
 import time
@@ -76,11 +77,34 @@ def gpu_free_memory(index):
     return int(result.stdout.strip())
 
 
+def cache_environment(env, root):
+    for key, folder in (("HF_HOME", "huggingface"), ("TORCH_HOME", "torch"), ("XDG_CACHE_HOME", "xdg")):
+        env[key] = str(Path(root) / "assets/cache" / folder)
+    return env
+
+
+def install_cancellation():
+    """SIGINT/SIGTERM set the returned event; pair with restore_handlers."""
+    cancel = threading.Event()
+    handlers = {sig: signal.signal(sig, lambda *_: cancel.set()) for sig in (signal.SIGINT, signal.SIGTERM)}
+    return cancel, handlers
+
+
+def restore_handlers(handlers):
+    for sig, handler in handlers.items():
+        signal.signal(sig, handler)
+
+
 @contextlib.contextmanager
-def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None):
+def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None, host=None):
     if not ids:
         yield None
         return
+    # assets/ 挂载在三台机器的同一 NFS 上且 local_lock=none（flock 网络范围生效），
+    # 但 nvidia-smi 显存探测是本机的——锁名必须带主机名，否则不同机器的同号 GPU 互相阻塞。
+    # 容器内 socket.gethostname() 是容器 ID，不可靠：host 由 run.py 在宿主机写入 context，
+    # 或经 KANGTI_HOST 环境变量传入。
+    host = host or os.environ.get("KANGTI_HOST") or socket.gethostname()
     deadline = time.monotonic() + timeout if timeout is not None else None
     locks = Path(root) / "assets" / "locks"
     locks.mkdir(parents=True, exist_ok=True)
@@ -88,7 +112,7 @@ def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None):
         if cancel and cancel.is_set():
             raise RuntimeError("GPU wait cancelled")
         for index in ids:
-            f = (locks / f"gpu-{int(index)}.lock").open("a+")
+            f = (locks / f"gpu-{host}-{int(index)}.lock").open("a+")
             try:
                 fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if gpu_free_memory(index) < minimum_free_mb:
@@ -121,6 +145,9 @@ def docker_command(root, config, work, argv, backend):
         "--pids-limit", str(options["pids_limit"]), "--memory", options["memory"],
         "--cpus", str(options["cpus"]), "--network", options["network"],
         "--tmpfs", "/tmp:rw,nosuid,nodev,size=1g",
+        # PyTorch DataLoader 经 /dev/shm 共享张量，docker 默认 64MB 在批量推理时会
+        # bus error（BoltzGen inverse_folding 实测）。默认 8g，可在 config 覆盖。
+        "--shm-size", str(options.get("shm_size", "8g")),
         "--workdir", str(work)]
 
     def mount(source, destination=None, writable=False):
@@ -146,10 +173,10 @@ def docker_command(root, config, work, argv, backend):
     mount(work / "context.json", "/run/kangti-context.json")
     environment = config["environment"] | config["toolbox"].get("environment", {}) | {
         "PYTHONPATH": str(root / "src") + ":" + str(root / "assets/envs/biology/lib/python3.12/site-packages"),
-        "PYTHONDONTWRITEBYTECODE": "1", "KANGTI_CONTEXT": "/run/kangti-context.json",
-        "HF_HOME": str(root / "assets/cache/huggingface"), "TORCH_HOME": str(root / "assets/cache/torch"),
-        "XDG_CACHE_HOME": str(root / "assets/cache/xdg")}
+        "PYTHONDONTWRITEBYTECODE": "1", "KANGTI_CONTEXT": "/run/kangti-context.json"}
+    cache_environment(environment, root)
     setup = backend["docker"](command, mount, environment, work)
+    environment["KANGTI_HOST"] = socket.gethostname()
     for key, value in environment.items():
         command.extend(["--env", f"{key}={value.format(root=root)}"])
     if config["gpu_ids"]:

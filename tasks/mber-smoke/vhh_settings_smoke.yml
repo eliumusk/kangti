@@ -1,0 +1,13 @@
+output:
+  dir: /data/fenyiliu/kangti/tasks/mber-smoke/output
+target:
+  pdb: /data/fenyiliu/kangti/tasks/germinal-batch-20261012/pdbs/pdl1.pdb
+  name: PDL1
+  chains: "A"
+  hotspots: ["A44", "A96", "A49"]
+stopping:
+  num_accepted: 4
+  max_trajectories: 12
+filters:
+  min_iptm: 0.70
+  min_plddt: 0.65

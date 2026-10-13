@@ -106,7 +106,8 @@ def score_interface(pdb_file, binder_chain="B", target_chain="A"):
 
     # analyze interface statistics
     iam = InterfaceAnalyzerMover()
-    iam.set_interface("A_B")
+    # kangti: Rosetta 2026 的 set_interface 需要 DockingPartners（与 src/biology/germinal.py 同款写法）
+    iam.set_interface(pr.rosetta.core.pose.DockingPartners.docking_partners_from_string("A_B"))
     scorefxn = pr.get_fa_scorefxn()
     iam.set_scorefunction(scorefxn)
     iam.set_compute_packstat(True)

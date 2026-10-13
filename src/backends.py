@@ -6,7 +6,7 @@ from pathlib import Path
 
 from recording import index_sessions as index_codex_sessions
 from settings import ROOT
-from utils import file_hash
+from utils import file_hash, iter_jsonl
 
 
 def codex_argv(context, work, workers, prompt):
@@ -24,6 +24,15 @@ def kimi_argv(context, work, workers, prompt):
     kimi = context["runtime"]["kimi"]
     return [str(ROOT / kimi["bin"]), "-p", prompt,
             "--output-format", "stream-json", "-m", kimi["model"]]
+
+
+def claude_argv(context, work, workers, prompt):
+    claude = context["runtime"]["claude"]
+    # stream-json 要求 --verbose；并发由主智能体内部 Task 子智能体决定，无 CLI 开关。
+    return [str(ROOT / claude["bin"]), "-p", prompt,
+            "--output-format", "stream-json", "--verbose",
+            "--model", claude["model"],
+            "--dangerously-skip-permissions"]
 
 
 def codex_docker(command, mount, environment, work):
@@ -57,6 +66,30 @@ def kimi_docker(command, mount, environment, work):
             'cp -r /run/kimi-credentials "$KIMI_CODE_HOME/credentials" && exec "$@"')
 
 
+def claude_docker(command, mount, environment, work):
+    home = "/home/claude"
+    data = f"{home}/.claude"
+    uid, gid = os.getuid(), os.getgid()
+    command.extend(["--tmpfs", f"{home}:rw,nosuid,nodev,size=512m,uid={uid},gid={gid}",
+                    "--tmpfs", f"{data}:rw,nosuid,nodev,size=512m,uid={uid},gid={gid}"])
+    environment.update(HOME=home)
+    # Claude Code 把会话转写写到 ~/.claude/projects/<cwd-slug>/<session>.jsonl，
+    # 整个 projects 目录挂到 run 的 sessions/ 下收集。
+    mount(work / "sessions", f"{data}/projects", writable=True)
+    host = Path(os.environ.get("CLAUDE_CONFIG_DIR", str(Path.home() / ".claude"))).expanduser()
+    steps = []
+    settings = host / "settings.json"
+    if settings.exists():
+        mount(settings, "/run/claude-settings.json")
+        steps.append('cp /run/claude-settings.json "$HOME/.claude/settings.json"')
+    credentials = host / ".credentials.json"
+    if credentials.exists():
+        # OAuth 凭证刷新时会回写，拷进可写 tmpfs；宿主副本保持只读。
+        mount(credentials, "/run/claude-credentials.json")
+        steps.append('cp /run/claude-credentials.json "$HOME/.claude/.credentials.json"')
+    return " && ".join(steps + ['exec "$@"'])
+
+
 def codex_record(context):
     runtime = context["runtime"]
     return {"model": runtime["model"], "codex_version": runtime["codex_version"]}
@@ -67,33 +100,64 @@ def kimi_record(context):
     return {"model": kimi["model"], "kimi_version": kimi["version"]}
 
 
+def claude_record(context):
+    claude = context["runtime"]["claude"]
+    return {"model": claude["model"], "claude_version": claude["version"]}
+
+
 def codex_finish(work):
     pass  # --output-last-message already writes summary.md
 
 
-def kimi_finish(work):
+def finish_summary(work, extract):
     summary = Path(work) / "summary.md"
     if summary.exists():
         return  # never overwrite a summary the agent wrote itself
-    text = last_assistant_text(Path(work) / "logs" / "console.jsonl")
+    text = extract(Path(work) / "logs" / "console.jsonl")
     if text:
         summary.write_text(text + "\n")
 
 
-def last_assistant_text(path):
-    """Last Assistant text message in a stream-json console log, if any."""
+def kimi_finish(work):
+    finish_summary(work, last_assistant_text)
+
+
+def claude_finish(work):
+    finish_summary(work, claude_last_text)
+
+
+def last_console_text(path, extract):
+    """Last non-empty assistant text in a stream-json console log, if any."""
     text = None
     if not Path(path).is_file():
         return None
-    with Path(path).open("rb") as stream:
-        for line in stream:
-            try:
-                event = json.loads(line)
-            except ValueError:
-                continue
-            if event.get("role") == "assistant" and isinstance(event.get("content"), str) and event["content"].strip():
-                text = event["content"]
+    for _, event in iter_jsonl(path):
+        if event is None:
+            continue
+        value = extract(event)
+        if value:
+            text = value
     return text
+
+
+def claude_last_text(path):
+    def extract(event):
+        value = None
+        if event.get("type") != "assistant":
+            return None
+        for block in event.get("message", {}).get("content", []):
+            if isinstance(block, dict) and block.get("type") == "text" and block.get("text", "").strip():
+                value = block["text"]
+        return value
+    return last_console_text(path, extract)
+
+
+def last_assistant_text(path):
+    def extract(event):
+        if event.get("role") == "assistant" and isinstance(event.get("content"), str) and event["content"].strip():
+            return event["content"]
+        return None
+    return last_console_text(path, extract)
 
 
 def index_kimi_sessions(directory):
@@ -111,26 +175,23 @@ def index_kimi_sessions(directory):
         malformed = []
         calls, outputs = Counter(), Counter()
         prompts, completed, compactions = 0, 0, 0
-        with path.open("rb") as stream:
-            for number, line in enumerate(stream, 1):
-                try:
-                    event = json.loads(line)
-                except ValueError:
-                    malformed.append(number)
-                    continue
-                kind = event.get("type")
-                if kind == "turn.prompt":
-                    prompts += 1
-                elif kind == "prompt.completed":
-                    completed += 1
-                elif kind == "context.apply_compaction":
-                    compactions += 1
-                elif kind == "context.append_loop_event":
-                    loop = event.get("event", {})
-                    if loop.get("type") == "tool.call":
-                        calls[loop["toolCallId"]] += 1
-                    elif loop.get("type") == "tool.result":
-                        outputs[loop["toolCallId"]] += 1
+        for number, event in iter_jsonl(path):
+            if event is None:
+                malformed.append(number)
+                continue
+            kind = event.get("type")
+            if kind == "turn.prompt":
+                prompts += 1
+            elif kind == "prompt.completed":
+                completed += 1
+            elif kind == "context.apply_compaction":
+                compactions += 1
+            elif kind == "context.append_loop_event":
+                loop = event.get("event", {})
+                if loop.get("type") == "tool.call":
+                    calls[loop["toolCallId"]] += 1
+                elif loop.get("type") == "tool.result":
+                    outputs[loop["toolCallId"]] += 1
         incomplete = bool(malformed) or calls != outputs or not completed or prompts != completed
         records.append({"id": session, "agent": agent,
             "parent": None if agent == "main" else "main",
@@ -148,6 +209,32 @@ def index_kimi_sessions(directory):
     return records
 
 
+def index_claude_sessions(directory):
+    # Claude Code 转写（projects/<slug>/<session>.jsonl）每行一条事件，Task 子智能体
+    # 的消息以 isSidechain=true 交错在主会话文件里，不单独拆记录——文件本身即是
+    # 完整轨迹证据。完整性只校验 JSON 可解析且至少有一条 assistant 输出。
+    records = []
+    for path in sorted(Path(directory).rglob("*.jsonl")):
+        malformed = []
+        entries, assistants, sidechains = 0, 0, 0
+        for number, event in iter_jsonl(path):
+            if event is None:
+                malformed.append(number)
+                continue
+            entries += 1
+            if event.get("isSidechain"):
+                sidechains += 1
+            if event.get("type") == "assistant":
+                assistants += 1
+        records.append({"id": path.stem, "agent": "main", "parent": None,
+            "file": str(path.relative_to(directory)), "sha256": file_hash(path),
+            "bytes": path.stat().st_size, "malformed_lines": malformed,
+            "entries": entries, "assistant_entries": assistants,
+            "sidechain_entries": sidechains,
+            "incomplete": bool(malformed) or not assistants})
+    return records
+
+
 def get_backend(name):
     backends = {
         "codex": {"name": "codex", "argv": codex_argv, "docker": codex_docker,
@@ -160,6 +247,11 @@ def get_backend(name):
                  "index_sessions": index_kimi_sessions,
                  "main_prompt": "prompts/kimi/main.md", "worker_prompt": "prompts/kimi/worker.md",
                  "records_label": "Kimi Code"},
+        "claude": {"name": "claude", "argv": claude_argv, "docker": claude_docker,
+                   "record": claude_record, "finish": claude_finish,
+                   "index_sessions": index_claude_sessions,
+                   "main_prompt": "prompts/claude/main.md", "worker_prompt": "prompts/claude/worker.md",
+                   "records_label": "Claude Code"},
     }
     if name not in backends:
         raise ValueError(f"Unknown backend: {name}; choose from {sorted(backends)}")

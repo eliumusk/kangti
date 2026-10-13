@@ -4,13 +4,12 @@ import json
 import math
 import re
 from pathlib import Path
-import signal
+import socket
 import subprocess
-import threading
 import time
 
 from backends import get_backend
-from runtime import docker_command, remove_container, run_process
+from runtime import docker_command, install_cancellation, remove_container, restore_handlers, run_process
 from settings import ROOT, load_context
 from utils import file_hash, now, read_json, safe_id, write_json
 
@@ -77,7 +76,7 @@ def main():
     parser.add_argument("--main-prompt", type=Path, help="Parent prompt template override, copied into this run")
     parser.add_argument("--history", choices=("all", "none"), default="all",
                         help="Expose previous runs, or mount only the current run for independent comparisons")
-    parser.add_argument("--backend", choices=("codex", "kimi"),
+    parser.add_argument("--backend", choices=("codex", "kimi", "claude"),
                         help="Agent runtime backend; defaults to runtime.backend in config.toml")
     parser.add_argument("--index", type=Path, help="Rebuild an index after a host crash; never changes raw sessions")
     args = parser.parse_args()
@@ -111,6 +110,8 @@ def main():
     if hours is not None and (not math.isfinite(hours * 3600) or hours <= 0):
         parser.error("--hours must be finite and positive; omit it for no time limit")
     context["runtime"]["workers"] = workers
+    # gpu_lease 的锁名命名空间（容器内 hostname 是容器 ID，必须由宿主机写入）。
+    context["host"] = socket.gethostname()
     if args.gpus is not None:
         context["gpu_ids"] = list(dict.fromkeys(int(x) for x in args.gpus.split(",") if x.strip()))
     if any(x < 0 for x in context["gpu_ids"]):
@@ -165,8 +166,7 @@ def main():
               "source_sha256": {str(p.relative_to(ROOT)): file_hash(p) for base in ("src", "prompts", "targets")
                                 for p in (ROOT / base).rglob("*") if p.is_file() and "__pycache__" not in p.parts}}
     write_json(work / "run.json", record)
-    cancel = threading.Event()
-    handlers = {s: signal.signal(s, lambda *_: cancel.set()) for s in (signal.SIGINT, signal.SIGTERM)}
+    cancel, handlers = install_cancellation()
     print(work, flush=True)
     try:
         timeout = max(0, deadline - time.time()) if deadline is not None else None
@@ -186,8 +186,7 @@ def main():
         record["task_files"] = {str(p.relative_to(work)): file_hash(p) for p in (work / "workers").rglob("task*.md")}
         record["finished_at"] = now()
         write_json(work / "run.json", record)
-        for sig, handler in handlers.items():
-            signal.signal(sig, handler)
+        restore_handlers(handlers)
     print(json.dumps({"run": str(work), "status": record["status"], "sessions": len(record["sessions"]),
                       "container_cleanup_ok": record["container_cleanup_ok"]}))
     return 0 if record["status"] == "completed" and record["container_cleanup_ok"] else 1

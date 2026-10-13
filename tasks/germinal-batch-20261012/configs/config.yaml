@@ -1,0 +1,27 @@
+# @package _global_
+defaults:
+  - run: vhh_prod
+  - target: pdl1
+  - filter/initial: vhh_pdl1
+  - filter/final: vhh_pdl1
+  - _self_
+  - override hydra/hydra_logging: disabled
+  - override hydra/job_logging: disabled
+
+project_dir: "."
+results_dir: "results"
+experiment_name: "germinal_batch"
+run_config: ""
+max_trajectories: 100
+max_hallucinated_trajectories: 100
+max_passing_designs: 64
+
+pdb_dir: "pdbs"
+af_params_dir: ""
+dssp_path: "/data/fenyiliu/kangti/assets/sources/germinal/params/dssp"
+dalphaball_path: "/data/fenyiliu/kangti/assets/sources/germinal/params/DAlphaBall.gcc"
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

@@ -1,5 +1,4 @@
 """Production measurement: validate design, number VHH, predict, compute all gates."""
-import argparse
 import csv
 import importlib.metadata
 import os
@@ -7,11 +6,9 @@ from pathlib import Path
 import re
 import shutil
 
-from utils import file_hash
-from utils import digest, inside, read_json, safe_id, write_json, resource_path
+from utils import digest, file_hash, inside, read_json, safe_id, sequence_changes, verified_file, write_json
 from runtime import run_process
 from biology.af3 import confidence_metrics, inspect_structure
-from utils import verified_file
 from biology.numbering import number_sequence
 from biology.germinal import calculate as geometry
 from biology.ipsae import calculate as ipsae
@@ -27,8 +24,16 @@ def validate_design(candidate, target, source):
     if pdb_sequences(source) != {"A": target["chain_sequences"]["A"], "B": sequence}:
         raise ValueError("Design coordinates do not match candidate and target sequences")
     original = target.get("seed_binder_sequence", "")
-    return ([f"{a}{i}{b}" for i, (a, b) in enumerate(zip(original, sequence), 1) if a != b]
+    return ([f"{a}{i}{b}" for i, a, b in sequence_changes(original, sequence)]
             if len(original) == len(sequence) else ["different_length_from_reference"])
+
+
+def af3_environment(root, cfg):
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    env.update({key: value.format(root=root) for key, value in cfg["af3_environment"].items()})
+    env["JAX_PLATFORMS"] = "cuda"
+    return env
 
 
 def prediction_input(root, protocol, target, candidate):
@@ -80,17 +85,15 @@ def predict(root, cfg, protocol, target, candidate, directory):
     # A venv interpreter normally symlinks to /usr/bin/python. Preserve its
     # invocation path (and hence venv) while validating the configured directory.
     interpreter = Path(cfg["af3_python"])
-    python = resource_path(root, interpreter.parent) / interpreter.name
+    python = inside(root, interpreter.parent) / interpreter.name
     argv = [str(python), str(script),
             "--json_path", str(directory / "input.json"), "--model_dir", str(weights.parent),
             "--output_dir", str(directory / "output"), "--run_data_pipeline=false", "--run_inference=true",
             "--num_recycles", str(protocol["num_recycles"]), "--num_diffusion_samples", str(protocol["num_diffusion_samples"]),
             "--buckets", ",".join(str(x) for x in protocol["buckets"]),
             "--flash_attention_implementation", protocol["flash_attention_implementation"],
-            "--compress_large_output_files=false", "--jax_compilation_cache_dir", str(resource_path(root, cfg["jax_cache"]))]
-    env = os.environ.copy()
-    env.pop("PYTHONPATH", None)
-    env.update({key: value.format(root=root) for key, value in cfg["af3_environment"].items()})
+            "--compress_large_output_files=false", "--jax_compilation_cache_dir", str(inside(root, cfg["jax_cache"]))]
+    env = af3_environment(root, cfg)
     if not env.get("CUDA_VISIBLE_DEVICES"):
         raise ValueError("Live AF3 evaluator requires a leased GPU")
     process = run_process(argv, script.parent, directory / "process", cfg["prediction_timeout_seconds"], env=env)
@@ -136,6 +139,38 @@ def selected_artifacts(base, protocol):
     return paths, ranking
 
 
+def measure_candidate(root, request, target, protocol, candidate, directory):
+    cfg, reward = request["calculator"], request["reward"]
+    source = inside(request["workspace"], candidate["structure_file"])
+    design = directory / "design.pdb"
+    shutil.copyfile(source, design)
+    changes = validate_design(candidate, target, design)
+    annotation = number_sequence(root, request["toolbox"], candidate["sequence"], directory)
+    geometry_target = target | {key: annotation[key] for key in ("cdr_positions", "cdr3_positions")}
+    paths, process, ranking = predict(root, cfg, protocol, target, candidate, directory / "af3")
+    full = read_json(paths["full_data"])
+    values, missing = confidence_metrics(full, read_json(paths["summary"]))
+    if missing:
+        raise ValueError("Fresh AF3 result lacks required native confidence values")
+    info = inspect_structure(paths["structure"], full)
+    if info["protein_sequences"] != {"A": target["chain_sequences"]["A"], "B": candidate["sequence"]}:
+        raise ValueError("AF3 output chains/sequences do not match the submitted task")
+    pair, pair_details = ipsae(root, cfg["ipsae"], paths, directory / "ipsae", "A", "B")
+    values.update(pair)
+    predicted_pdb = directory / "prediction.pdb"
+    cif_to_pdb(paths["structure"], predicted_pdb)
+    structural, structural_details = geometry(root, design, predicted_pdb, geometry_target, protocol, directory / "geometry")
+    values.update(structural)
+    if set(values) != {rule["name"] for rule in reward["rules"]}:
+        raise ValueError("Live evaluation did not compute precisely all configured gates")
+    return {"id": candidate["id"], "metrics": values,
+        "metric_models": {name: "AF3" for name in pair | {k: values[k] for k in values if k.startswith("external_")}},
+        "artifact_provenance": {"mutations": changes, "design_sha256": file_hash(design),
+            "af3_files": {name: {"path": str(path), "sha256": file_hash(path)} for name, path in paths.items()},
+            "ranking": ranking, "prediction_elapsed_seconds": process["elapsed_seconds"],
+            "ipsae": pair_details, "geometry": structural_details}}
+
+
 def run(root, request, output):
     import pyrosetta as pr
     root, output = Path(root).resolve(), Path(output).resolve()
@@ -154,34 +189,13 @@ def run(root, request, output):
     for candidate in request["candidates"]:
         directory = output.parent / "candidates" / safe_id(candidate["id"])
         directory.mkdir(parents=True, exist_ok=False)
-        source = inside(request["workspace"], candidate["structure_file"])
-        design = directory / "design.pdb"
-        shutil.copyfile(source, design)
-        changes = validate_design(candidate, target, design)
-        annotation = number_sequence(root, request["toolbox"], candidate["sequence"], directory)
-        geometry_target = target | {key: annotation[key] for key in ("cdr_positions", "cdr3_positions")}
-        paths, process, ranking = predict(root, cfg, protocol, target, candidate, directory / "af3")
-        full = read_json(paths["full_data"])
-        values, missing = confidence_metrics(full, read_json(paths["summary"]))
-        if missing:
-            raise ValueError("Fresh AF3 result lacks required native confidence values")
-        info = inspect_structure(paths["structure"], full)
-        if info["protein_sequences"] != {"A": target["chain_sequences"]["A"], "B": candidate["sequence"]}:
-            raise ValueError("AF3 output chains/sequences do not match the submitted task")
-        pair, pair_details = ipsae(root, cfg["ipsae"], paths, directory / "ipsae", "A", "B")
-        values.update(pair)
-        predicted_pdb = directory / "prediction.pdb"
-        cif_to_pdb(paths["structure"], predicted_pdb)
-        structural, structural_details = geometry(root, design, predicted_pdb, geometry_target, protocol, directory / "geometry")
-        values.update(structural)
-        if set(values) != {rule["name"] for rule in reward["rules"]}:
-            raise ValueError("Live evaluation did not compute precisely all configured gates")
-        observations.append({"id": candidate["id"], "metrics": values,
-            "metric_models": {name: "AF3" for name in pair | {k: values[k] for k in values if k.startswith("external_")}},
-            "artifact_provenance": {"mutations": changes, "design_sha256": file_hash(design),
-                "af3_files": {name: {"path": str(path), "sha256": file_hash(path)} for name, path in paths.items()},
-                "ranking": ranking, "prediction_elapsed_seconds": process["elapsed_seconds"],
-                "ipsae": pair_details, "geometry": structural_details}})
+        try:
+            observations.append(measure_candidate(root, request, target, protocol, candidate, directory))
+        except Exception as exc:
+            # 单个候选失败（如 AF3 输出含 0,0,0 退化原子导致 PyRosetta 崩溃）
+            # 不拖死整批：记录错误、metrics 留空，evaluate 判为 incomplete。
+            observations.append({"id": candidate["id"], "metrics": {},
+                                 "error": f"{type(exc).__name__}: {exc}"})
     result = {"reward_version": reward["version"], "provenance": {
         "evaluator": "germinal-af3-live", "version": "1.0.0", "definition_revision": DEFINITION_REVISION,
         "candidate_sha256": digest(request["candidates"]), "target_sha256": digest(target),
@@ -190,12 +204,3 @@ def run(root, request, output):
         "pyrosetta_version": importlib.metadata.version("pyrosetta")}, "candidates": observations}
     write_json(output, result)
     return result
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--root", required=True)
-    parser.add_argument("--request", required=True)
-    parser.add_argument("--output", required=True)
-    args = parser.parse_args()
-    run(args.root, read_json(args.request), args.output)

@@ -1,9 +1,8 @@
 """Index observable native records without rewriting or filtering raw data."""
 from collections import Counter
-import json
 from pathlib import Path
 
-from utils import file_hash
+from utils import file_hash, iter_jsonl
 
 
 def index_sessions(directory):
@@ -12,31 +11,28 @@ def index_sessions(directory):
         meta, malformed = {}, []
         calls, outputs, events = Counter(), Counter(), Counter()
         compactions = 0
-        with path.open("rb") as stream:
-            for number, line in enumerate(stream, 1):
-                try:
-                    event = json.loads(line)
-                except ValueError:
-                    malformed.append(number)
-                    continue
-                payload = event.get("payload", {})
-                if event.get("type") == "session_meta":
-                    # Forked logs may embed the parent's session_meta after their own.
-                    if not meta:
-                        meta = payload
-                    continue
-                if number - 1 < meta.get("subagent_history_start_ordinal", 0):
-                    continue  # Inherited context is raw evidence, not this child's activity.
-                if event.get("type") == "response_item":
-                    kind = payload.get("type")
-                    if kind in ("function_call", "custom_tool_call"):
-                        calls[payload["call_id"]] += 1
-                    elif kind in ("function_call_output", "custom_tool_call_output"):
-                        outputs[payload["call_id"]] += 1
-                elif event.get("type") == "event_msg":
-                    events[payload.get("type")] += 1
-                elif event.get("type") == "compacted":
-                    compactions += 1
+        for number, event in iter_jsonl(path):
+            if event is None:
+                malformed.append(number)
+                continue
+            payload = event.get("payload", {})
+            if event.get("type") == "session_meta":
+                # Forked logs may embed the parent's session_meta after their own.
+                if not meta:
+                    meta = payload
+                continue
+            if number - 1 < meta.get("subagent_history_start_ordinal", 0):
+                continue  # Inherited context is raw evidence, not this child's activity.
+            if event.get("type") == "response_item":
+                kind = payload.get("type")
+                if kind in ("function_call", "custom_tool_call"):
+                    calls[payload["call_id"]] += 1
+                elif kind in ("function_call_output", "custom_tool_call_output"):
+                    outputs[payload["call_id"]] += 1
+            elif event.get("type") == "event_msg":
+                events[payload.get("type")] += 1
+            elif event.get("type") == "compacted":
+                compactions += 1
         incomplete = (not meta or bool(malformed) or calls != outputs or
                       events["task_started"] != events["task_complete"] or not events["task_complete"])
         records.append({"id": meta.get("id"), "session_id": meta.get("session_id"),

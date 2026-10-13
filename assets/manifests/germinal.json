@@ -1,0 +1,68 @@
+{
+  "tool": "Germinal",
+  "upstream": "https://github.com/SantiagoMille/germinal",
+  "commit": "1e1c1a5b79884ae45abae030c9df90d9423a990a",
+  "license": "Apache-2.0（assets/sources/germinal/LICENSE）；外部依赖注意：PyRosetta 需学术许可、IgLM 为 JHU 非商业许可（本固化未含 IgLM 权重）",
+  "python": "assets/envs/germinal/bin/python (3.12)",
+  "device": "cuda12（jax 0.5.3 + jax-cuda12-plugin 0.5.3；torch 2.6.0+cu124）",
+  "files": [
+    {
+      "path": "assets/sources/germinal/",
+      "source": "https://github.com/SantiagoMille/germinal",
+      "note": "固定于上述 commit；文件与 runs/20261008-fxn-vhh-gentools-005 的浅克隆逐字节一致（README/LICENSE/configs 的 SHA256 与 assets/sources/germinal/manifest.json 记录的 2026-09-29 快照全部吻合）。AbMPNN 权重随源码自带（colabdesign/colabdesign/mpnn/weights_abmpnn/abmpnn.pkl）。"
+    },
+    {
+      "path": "assets/envs/germinal/",
+      "source": "uv pip install，镜像 https://pypi.tuna.tsinghua.edu.cn/simple；安装顺序见 install_notes",
+      "note": "colabdesign 与 germinal 均为 editable 安装指向 assets/sources/germinal/"
+    },
+    {
+      "path": "assets/models/germinal/chai/downloads/",
+      "source": "https://chaiassets.com/chai1-inference-depencencies/（chai-lab 0.6.1 官方权重地址，CHAI_DOWNLOADS_DIR 指向此目录）",
+      "note": "models_v2/{feature_embedding,bond_loss_input_proj,token_embedder,trunk,diffusion_module,confidence_head}.pt + conformers_v1.apkl + esm2/traced_sdpa_esm2_t36_3B_UR50D_fp16.pt (5.7GB)；SHA256SUMS.txt 同目录"
+    },
+    {
+      "path": "assets/models/germinal/ablang/model-weights-ablang1-heavy/",
+      "source": "转换自 HF qilowoq/AbLang_heavy (pytorch_model.bin) —— 官方地址 https://opig.stats.ox.ac.uk/data/downloads/ablang-heavy.tar.gz 对本机 403（疑地区封锁），web.archive.org 不可达",
+      "note": "amodel.pt/hparams.json/vocab.json；转换脚本 convert_ablang1.py 同目录；与 HF 参考模型逐层数值校验，logits 最大差 7.6e-06（float32 舍入级）。转换所用的 vocab/hparams 与 ablang2 包内 vendored ablang1 代码假设一致。"
+    },
+    {
+      "path": "assets/models/germinal/ablang/model-weights-ablang2-paired/",
+      "source": "https://zenodo.org/records/10185169/files/ablang2-weights.tar.gz (SHA256 7acb23b880e3b69b3fea8b7d6cacac0fda147daafd99edc411e0ff5c61252ac5)",
+      "note": "scFv 用（VHH 流程用 ablang1-heavy）；ablang2 包运行时从 site-packages 内的 model-weights-* 目录加载，已同步放入 venv"
+    },
+    {
+      "path": "assets/models/bindcraft2/alphafold/ (复用)",
+      "source": "见 assets/manifests/bindcraft2.json",
+      "note": "AF2 multimer 参数，经 run config 的 af_params_dir 指向"
+    }
+  ],
+  "key_packages": {
+    "jax": "0.5.3",
+    "jax-cuda12-plugin": "0.5.3",
+    "torch": "2.6.0",
+    "dm-haiku": "0.0.13",
+    "colabdesign": "editable fork bundled in germinal repo",
+    "chai-lab": "0.6.1",
+    "ablang2": "0.2.1 (--no-deps)",
+    "iglm": "0.1.0（仅代码；权重在 HF Exscientia/IgLM 为 gated repo，未固化）",
+    "pyrosetta": "2026.29+releasequarterly.80a0635615",
+    "ipsae": "1.0.1",
+    "ml_collections": "见 freeze",
+    "hydra-core": "见 freeze"
+  },
+  "installed_at": "2026-10-12",
+  "install_notes": [
+    "镜像：https://pypi.tuna.tsinghua.edu.cn/simple（宿主直连 PyPI <0.3MB/s）",
+    "安装顺序遵循上游 environment_setup.md/Dockerfile：核心科学包 → jax==0.5.3 + jax-cuda12-plugin[with-cuda]==0.5.3 → torch==2.6.0/vision 0.21.0/audio 2.6.0 → torch_geometric 2.6.1 → iglm + chai-lab==0.6.1 → ablang2==0.2.1(--no-deps) + rotary_embedding_torch==0.8.9(--no-deps) → editable colabdesign + germinal",
+    "torch 的 nvidia-*-cu12==12.4.x 精确钉版会覆盖 jax 插件的 12.9.x；两者按 soname 兼容（jax 0.5.3 与 torch 2.6.0 均实测可用 CUDA）",
+    "PyRosetta 未走 wheel 下载（rosettacommons 对本机限速 ~200KB/s，1.6GB 需 2.5h+）：直接从 assets/envs/biology 的已验证安装复制 pyrosetta/rosetta/dist-info，版本与 assets/manifests/pyrosetta-2026.29+releasequarterly.80a0635615-cp312-cp312-linux_x86_64.whl.source.json 的 SHA256 记录一致",
+    "AbLang1-heavy 权重经 HF 镜像转换（见上），AbLang2-paired 来自 zenodo；两者均已放入 venv 的 ablang2/model-weights-* 目录（ablang2 包只在首次调用时检查该目录，容器只读挂载下无法再下载）",
+    "IgLM 权重未固化：HF 仓库 Exscientia/IgLM 需要登录接受条款（gated），hf-mirror 返回 401；且其许可为 JHU 非商业。VHH 流程（ablm_model=ablang）不需要 IgLM。",
+    "AF3/Protenix 后端未固化：germinal 的 AF3 封装假设 Singularity（af3_sif_path 等），与项目自带 AF3（assets/envs/af3, docker 直跑）接口不同；Protenix 需独立 conda 环境。smoke 与默认 VHH 流程用 chai。"
+  ],
+  "verification": {
+    "host_import": "jax 0.5.3 CudaDevice / torch 2.6.0+cu124 cuda_available=True / colabdesign+germinal+pyrosetta 导入正常",
+    "host_smoke": "tasks/germinal-smoke/（CTLA4, run=vhh_ctla4_smoke, chai 后端）"
+  }
+}

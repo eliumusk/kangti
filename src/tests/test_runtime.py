@@ -29,8 +29,9 @@ class StopTests(unittest.TestCase):
             self.assertEqual(result["status"], "cancelled")
 
     def test_unlimited_gpu_wait_acquires_released_lock_and_can_cancel(self):
+        import socket
         with tempfile.TemporaryDirectory() as tmp, patch("runtime.gpu_free_memory", return_value=24000):
-            path = Path(tmp) / "assets/locks/gpu-0.lock"
+            path = Path(tmp) / f"assets/locks/gpu-{socket.gethostname()}-0.lock"
             path.parent.mkdir(parents=True)
             with path.open("a+") as held:
                 fcntl.flock(held, fcntl.LOCK_EX)

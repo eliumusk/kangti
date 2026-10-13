@@ -1,0 +1,140 @@
+# @package _global_
+# VHH (nanobody) run configuration for CTLA4 — SMOKE TEST SIZE.
+# Based on configs/run/vhh_pdl1.yaml (preprint PD-L1 VHH settings) with:
+#   - structure_model=chai (no AF3 singularity / protenix env needed)
+#   - shortened hallucination schedule and relaxed hallucination thresholds
+#     (smoke only! use the vhh_pdl1 values for production runs)
+#   - fewer AbMPNN sequences
+
+# General run settings
+type: "nb"
+cdr_lengths: [11, 8, 18]
+fw_lengths: [25,17,38,14]
+pregenerate_seeds: false
+vh_first: null # not needed for nanobodies
+vh_len: null # not needed for nanobodies
+vl_len: null # not needed for nanobodies
+
+# Loss function parameters
+weights_plddt: 1.0
+weights_i_plddt: 1.0
+weights_pae_intra: 0.1
+weights_pae_inter: 0.5
+weights_iptm: 0.7
+weights_con_intra: 0.1
+weights_con_inter: 0.2
+weights_rg: 0.1
+weights_helix: 0.1
+weights_beta: 0.1
+
+intra_contact_distance: 14.0
+inter_contact_distance: 20.0
+intra_contact_number: 2
+inter_contact_number: 10
+framework_contact_loss: true
+framework_contact_offset: 1
+
+# Hallucination settings (SMOKE: shortened schedule, relaxed thresholds)
+logits_steps: 40
+softmax_steps: 20
+search_steps: 10
+search_mutation_rate: 0.05
+plddt_threshold: 0.70
+i_ptm_threshold: 0.60
+i_pae_threshold: 0.32
+seq_entropy_threshold: 0.10
+
+# AbLang settings (as in vhh_pdl1)
+ablm_model: "ablang"
+grad_merge_method: "pcgrad"
+ablm_scale: [0.0, 0.2, 0.4, 1.0]
+ablm_temp: 0.6
+iglm_species: "[CAMEL]"
+seq_init_mode: ["gumbel", "soft"]  # STATIC: Fixed list, no argparse option
+bias_redesign: 10
+use_pos_distance: true
+clear_best: true
+
+# Sequence redesign settings (SMOKE: fewer sequences)
+mpnn_fix_interface: true
+num_seqs: 8
+max_mpnn_sequences: 2
+sampling_temp: 0.2
+backbone_noise: 0.0
+model_path: "abmpnn"
+mpnn_weights: "abmpnn"
+
+# Structure prediction settings (SMOKE: chai, fewer diffusion steps)
+structure_model: "chai"
+msa_mode: "target"
+af3_structure_select_mode: "worst"
+chai_num_trunk_recycles: 3
+chai_num_diffn_timesteps: 50
+chai_use_esm_embeddings: true
+
+# AF3 configuration (unused for chai)
+af3_repo_path: null
+af3_sif_path: null
+af3_model_dir: null
+af3_db_dir: null
+msa_db_dir: null
+use_metagenomic_db: false
+cache_binder_msa: false
+
+# Protenix configuration (unused for chai)
+protenix_conda_env: "protenix"
+protenix_model_name: "protenix_base_default_v1.0.0"
+
+# Template removal settings
+rm_template_seq: true
+rm_template_sc: false
+rm_binder: false
+rm_binder_seq: true
+rm_binder_sc: true
+
+###### REMAINING SETTINGS ######
+
+# Model and Optimization settings
+learning_rate: 0.1
+optimizer: "sgd"
+normalize_gradient: true
+linear_lr_annealing: true
+min_lr_scale: 0.25
+use_multimer_design: true
+sample_models: true
+num_models: 1
+num_recycles_design: 3
+recycle_mode: "last"
+
+# Relax (post-prediction) settings
+multi_relax: false
+n_relax: 5
+relax_score_mode: "average"
+
+# Other loss settings
+use_helix_loss: true
+use_beta_loss: true
+beta_loss_type: "strand"
+use_rg_loss: true
+use_termini_distance_loss: false
+use_i_ptm_loss: true
+
+# File management settings
+save_design_animations: false
+save_design_trajectory_plots: false
+
+# Other settings
+omit_AAs: false
+force_reject_AA: false
+dgram_cce: 0.01
+show_config: true
+
+# Filter thresholds (moved from hardcoded values in code)
+clash_threshold: 2.4
+hotspot_distance_threshold: 5.3
+residue_contact_distance: 6.0
+min_cdr_hotspot_contacts: 3
+sap_limit_sasa: 3.0
+sap_patch_radius: 7.5
+sap_avg_sasa_patch_thr: 1.5
+atom_distance_cutoff: 3.0

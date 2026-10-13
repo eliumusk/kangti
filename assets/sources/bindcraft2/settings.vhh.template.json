@@ -1,0 +1,8 @@
+{
+  "targets": [{"name": "<antigen-name>", "target_path": "<抗原 PDB 绝对路径>", "chains": "A", "hotspots": "<热点残基号，逗号分隔，如 63,45,81>"}],
+  "modality": "VHH",
+  "forced_targeting": true,
+  "number_of_final_designs": 20,
+  "max_trajectories": 40,
+  "project_folder": "<输出目录；必须在容器可写挂载内，如本 run 的 workers/<任务>/campaign>"
+}

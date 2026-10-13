@@ -50,8 +50,14 @@
     },
     {
       "path": "germinal/filters/pyrosetta_utils.py",
-      "sha256": "e7412a28b657f3f391e59d825d5477f13b8aec9a1986671b7fc5d36e07b70095",
-      "url": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/germinal/filters/pyrosetta_utils.py"
+      "sha256": "74d1afc1b17da7e963385debe096b455e07f1aee15ea01dca67e193626ef88bb",
+      "url": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/germinal/filters/pyrosetta_utils.py",
+      "patch": {
+        "patched_at": "2026-10-12",
+        "original_sha256": "e7412a28b657f3f391e59d825d5477f13b8aec9a1986671b7fc5d36e07b70095",
+        "reason": "Rosetta 2026 set_interface requires DockingPartners instead of the \"A_B\" string; same call convention as src/biology/germinal.py interface_metrics",
+        "lines": "score_interface: iam.set_interface(pr.rosetta.core.pose.DockingPartners.docking_partners_from_string(\"A_B\"))"
+      }
     },
     {
       "path": "germinal/utils/utils.py",

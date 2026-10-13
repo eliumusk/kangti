@@ -1,0 +1,52 @@
+{
+  "tool": "RFantibody",
+  "upstream": "https://github.com/RosettaCommons/RFantibody",
+  "commit": "3e5a5bb1cb98befde9fc049ae3ff58cabb491f67",
+  "commit_date": "2026-09-23",
+  "license": "MIT（assets/sources/rfantibody/LICENSE，学术/商用均可）",
+  "python": "assets/envs/rfantibody/bin/python（3.10.20，解释器自带于 assets/envs/rfantibody/_python310/，uv standalone cpython-3.10.20 拷入，容器内不依赖镜像 python）",
+  "device": "cuda11.8（torch 2.3.1+cu118 + torchvision 0.18.1+cu118 + torchaudio 2.3.1+cu118 + dgl 2.4.0+cu118；锁文件其余 169 个 PyPI 依赖按 uv.lock 原版本，含 nvidia-*-cu11 与 triton 2.3.1）",
+  "files": [
+    {
+      "path": "assets/sources/rfantibody/",
+      "source": "https://github.com/RosettaCommons/RFantibody",
+      "note": "git clone 固定于上述 commit（浅克隆）；editable 安装进 venv"
+    },
+    {
+      "path": "assets/models/rfantibody/RFdiffusion_Ab.pt",
+      "source": "https://files.ipd.uw.edu/pub/RFantibody/RFdiffusion_Ab.pt",
+      "note": "483452922 bytes；抗体微调 RFdiffusion 骨架生成权重"
+    },
+    {
+      "path": "assets/models/rfantibody/RF2_ab.pt",
+      "source": "https://files.ipd.uw.edu/pub/RFantibody/RF2_ab.pt",
+      "note": "294759918 bytes；抗体微调 RoseTTAFold2 复折/过滤权重"
+    },
+    {
+      "path": "assets/models/rfantibody/ProteinMPNN_v48_noise_0.2.pt",
+      "source": "https://files.ipd.uw.edu/pub/RFantibody/ProteinMPNN_v48_noise_0.2.pt",
+      "note": "6681301 bytes；与 assets/models/proteinmpnn/v_48_020.pt SHA256 完全相同（c9cb4a67…），为同一权重的官方改名副本"
+    },
+    {
+      "path": "assets/envs/rfantibody/",
+      "source": "见 install_notes",
+      "note": "uv.lock 冻结依赖；TCR 专用权重 RFab_noframework-...pt（zenodo 17488258）未下载，TCR 任务需要时按 include/download_weights.sh 补"
+    }
+  ],
+  "installed_at": "2026-10-12",
+  "install_notes": [
+    "PyPI 依赖：uv pip install -r <uv.lock 导出> --index-url https://pypi.tuna.tsinghua.edu.cn/simple（宿主直连 PyPI <0.3MB/s）",
+    "torch 栈：uv pip install --no-deps --index-url https://mirrors.aliyun.com/pytorch-wheels/cu118 torch==2.3.1+cu118 torchvision==0.18.1+cu118 torchaudio==2.3.1+cu118（download.pytorch.org 直连过慢，aliyun 镜像 ~3.8MB/s；--no-deps 防止镜像把 nvidia 依赖解析到错误版本）",
+    "dgl：uv pip install --no-deps dgl@https://data.dgl.ai/wheels/torch-2.3/cu118/dgl-2.4.0+cu118-cp310-cp310-manylinux1_x86_64.whl（pyproject 官方指定 URL）",
+    "rfantibody 本体：uv pip install --no-deps -e assets/sources/rfantibody（hatchling editable，暴露 rfantibody 与 se3_transformer 两个包）",
+    "权重：files.ipd.uw.edu 单连接 <20KB/s，需 24 并发 HTTP Range 分段下载（聚合 ~0.33MB/s）；校验和见 assets/models/rfantibody/SHA256SUMS.txt",
+    "官方 uv sync 路径在本宿主不可行（国际源过慢）；上述四步与 uv.lock 等价（同版本同来源），uv.lock 未改动",
+    "venv 用 uv venv --relocatable --python 3.10 创建后，将 ~/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu 拷为 _python310/，bin/python 改为相对符号链接、pyvenv.cfg home 指向 venv 内绝对路径；容器与宿主挂载路径一致（/data/fenyiliu/kangti）故可直接运行"
+  ],
+  "verification": {
+    "weights_sha256": "assets/models/rfantibody/SHA256SUMS.txt：RFdiffusion_Ab.pt=736c18ae…，RF2_ab.pt=cb389164…，ProteinMPNN_v48_noise_0.2.pt=c9cb4a67…（与 assets/models/proteinmpnn/v_48_020.pt 一致）；文件大小与官方 Content-Length 逐一相符",
+    "env_conformance": "安装后逐一比对 uv.lock 74 个包版本，0 偏差；pytest 等 test extras 与 darwin 平台标记包（mkl/tbb/intel-openmp）未装，不影响推理",
+    "host_smoke": "tasks/rfantibody-smoke/：CTLA4 A 链（118 残，热点 A45/A63/A81，识别为 TDG 正确）+ h-NbBCII10 骨架；gpu_lease 租得 GPU-2（CUDA_VISIBLE_DEVICES=UUID）；rfdiffusion 2 骨架 164s → proteinmpnn 2×2 序列 6s → rf2 r=3 四条 24s；产物经 qvextract/qvscorefile 验证：设计骨架 VHH-抗原最近 Cβ 3.8-5.1Å、热点 45 在 7.4Å 内被接触，4 条设计的框架段序列与骨架 100% 一致、仅 CDR 被重写，RF2 pred_lddt 0.89-0.91",
+    "container_check": "kangti-tools:ubuntu24-v1（config.toml 固定镜像）只读挂载 assets + gpu_lease：torch 2.3.1+cu118 识别 RTX 4090，rfdiffusion/proteinmpnn/rf2 --help 全部正常"
+  }
+}

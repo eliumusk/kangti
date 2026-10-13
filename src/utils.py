@@ -46,17 +46,34 @@ def inside(root, relative):
     return resolved
 
 
-def resource_path(root, relative):
-    return inside(root, relative)
+def sequence_changes(original, sequence):
+    """1-based (position, before, after) differences between two equal-length sequences."""
+    return [(i, a, b) for i, (a, b) in enumerate(zip(original, sequence), 1) if a != b]
+
+
+def iter_jsonl(path):
+    """Yield (line_number, event) per line; event is None for malformed JSON."""
+    with Path(path).open("rb") as stream:
+        for number, line in enumerate(stream, 1):
+            try:
+                yield number, json.loads(line)
+            except ValueError:
+                yield number, None
 
 
 def file_hash(path):
     with Path(path).open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        if hasattr(hashlib, "file_digest"):
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+        # python < 3.11（远程 GPU 节点只有 3.10）
+        h = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            h.update(chunk)
+        return h.hexdigest()
 
 
 def verified_file(root, entry):
-    path = resource_path(root, entry["path"])
+    path = inside(root, entry["path"])
     if not path.is_file() or file_hash(path) != entry["sha256"]:
         raise ValueError(f"Registered artifact checksum mismatch: {entry['path']}")
     return path

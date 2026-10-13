@@ -15,6 +15,13 @@ import shutil
 from utils import read_json
 from utils import verified_file
 
+PINNED_FUNCTIONS = {
+    "germinal/utils/utils.py": {"clean_pdb", "idx_from_ranges", "hotspot_residues", "calculate_clash_score", "interface_cdrs"},
+    "germinal/filters/pyrosetta_utils.py": {"pr_relax", "align_pdbs", "unaligned_rmsd", "get_chain_length",
+        "get_cb_coordinates", "get_key_atoms", "get_residue_contacts", "find_nearby_residues_from_pdb"},
+    "germinal/filters/filter_utils.py": {"is_binder_near_hotspot"},
+}
+
 
 def upstream(root):
     import numpy as np
@@ -35,12 +42,7 @@ def upstream(root):
            "RMSDMetric": pr.rosetta.core.simple_metrics.metrics.RMSDMetric,
            "get_residues_from_subset": pr.rosetta.core.select.get_residues_from_subset,
            "pose_from_pose": pr.rosetta.core.io.pose_from_pose}
-    names = {
-        "germinal/utils/utils.py": {"clean_pdb", "idx_from_ranges", "hotspot_residues", "calculate_clash_score", "interface_cdrs"},
-        "germinal/filters/pyrosetta_utils.py": {"pr_relax", "align_pdbs", "unaligned_rmsd", "get_chain_length",
-            "get_cb_coordinates", "get_key_atoms", "get_residue_contacts", "find_nearby_residues_from_pdb"},
-        "germinal/filters/filter_utils.py": {"is_binder_near_hotspot"},
-    }
+    names = PINNED_FUNCTIONS
     for relative, selected in names.items():
         entry = next(e for e in manifest["files"] if e["path"] == relative)
         source = verified_file(base, entry)

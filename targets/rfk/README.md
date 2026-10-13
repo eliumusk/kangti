@@ -1,0 +1,7 @@
+# Human riboflavin kinase / BoltzGen 1nb0nano_41939
+
+147-aa observed human riboflavin kinase construct from 1NB0 chain A (label residues 1-147, continuous). Mg/ADP ligands omitted; kinase active-site and flavin-substrate context not represented. Seed binder 1nb0nano_41939 is a BoltzGen-designed VHH measured by Adaptyv SPR at kd 8.65/9.01 nM (2 replicates, strong/low-confidence; not in the Sino follow-up confirmed set). The assay used the campaign target protein, not this exact crystal construct. The seed pose is the BoltzGen-predicted complex rigidly transferred onto the crystal antigen; it is NOT an experimental complex structure. Source/predicted coordinates have missing canonical heavy atoms {'A': 7, 'B': 0}; see provenance for exact atoms. Explicitly reconstruct and independently check missing atoms before using this seed as a full-atom design/reference for scoring; preserve the seed unchanged and record the repair.
+
+Seed kind: `predicted_complex_measured_binder`. Antigen 147 aa / binder 122 aa; 2 binder cysteines. Hotspots are new A-chain positions [107, 67, 78]. Antigen/binder C-alpha superposition RMSD for the pose transfer: 1.048 angstrom over 147 matched pairs.
+
+Source structures, campaign spec, exact residue maps, external affinity rows and hashes are preserved in `sources/` and `provenance.json`. Actual `numbering/` and `inspection/` tool calls passed. The seed complex is a BoltzGen prediction with external SPR binding evidence, not an experimental complex structure; no AF3/reward calculation was run in input preparation.

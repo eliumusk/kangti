@@ -1,0 +1,7 @@
+# Human phosphomevalonate kinase / BoltzGen 3ch4nano_17324
+
+188-aa observed human phosphomevalonate kinase construct from 3CH4 (label chain A, auth chain B; label residues 1-62 and 70-195; flexible loop 63-69 unobserved in the crystal and in the BoltzGen predicted complex, retained as one explicit internal break and never re-joined). Sulfate/MPD crystallization additives omitted; no catalytic/metal context. Seed binder 3ch4nano_17324 is a BoltzGen-designed VHH measured by Adaptyv SPR at kd 6.48/5.79 nM (2 replicates, strong/high-confidence; not in the Sino follow-up confirmed set). The assay used the campaign target protein, not this exact crystal construct. The seed pose is the BoltzGen-predicted complex rigidly transferred onto the crystal antigen; it is NOT an experimental complex structure.
+
+Seed kind: `predicted_complex_measured_binder`. Antigen 188 aa / binder 129 aa; 2 binder cysteines. Hotspots are new A-chain positions [164, 174, 171]. Antigen/binder C-alpha superposition RMSD for the pose transfer: 0.8147 angstrom over 188 matched pairs.
+
+Source structures, campaign spec, exact residue maps, external affinity rows and hashes are preserved in `sources/` and `provenance.json`. Actual `numbering/` and `inspection/` tool calls passed. The seed complex is a BoltzGen prediction with external SPR binding evidence, not an experimental complex structure; no AF3/reward calculation was run in input preparation.

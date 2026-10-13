@@ -1,0 +1,7 @@
+# Human isopentenyl-diphosphate delta-isomerase 2 / BoltzGen 2pnynano_38813
+
+233-aa observed human isopentenyl-diphosphate delta-isomerase 2 construct from 2PNY chain A (label residues 14-246; the N-terminal His-tag label residues 1-13 are unobserved and omitted as an explicitly shortened construct). Ca/Mn/pyrophosphate/glycerol omitted; active-site context not represented. Seed binder 2pnynano_38813 is a BoltzGen-designed VHH measured by Adaptyv SPR at kd 524.11 nM (1 replicate, medium/low-confidence) and confirmed in the Sino Biological follow-up (Y). The assay used the campaign target protein, not this exact crystal construct. The seed pose is the BoltzGen-predicted complex rigidly transferred onto the crystal antigen; it is NOT an experimental complex structure.
+
+Seed kind: `predicted_complex_measured_binder`. Antigen 233 aa / binder 134 aa; 2 binder cysteines. Hotspots are new A-chain positions [184, 177, 187]. Antigen/binder C-alpha superposition RMSD for the pose transfer: 1.5233 angstrom over 233 matched pairs.
+
+Source structures, campaign spec, exact residue maps, external affinity rows and hashes are preserved in `sources/` and `provenance.json`. Actual `numbering/` and `inspection/` tool calls passed. The seed complex is a BoltzGen prediction with external SPR binding evidence, not an experimental complex structure; no AF3/reward calculation was run in input preparation.

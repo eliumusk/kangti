@@ -52,6 +52,45 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(argv, [str(ROOT / "assets/kimi/bin/kimi"), "-p", "任务正文",
                                 "--output-format", "stream-json", "-m", "kimi-code/k3"])
 
+    def test_claude_argv_passes_prompt_and_stream_json(self):
+        context = {"runtime": {"claude": {"bin": "assets/claude/bin/claude-2.1.287", "model": "opus"}}}
+        argv = get_backend("claude")["argv"](context, ROOT / "runs/x", 1, "任务正文")
+        self.assertEqual(argv, [str(ROOT / "assets/claude/bin/claude-2.1.287"), "-p", "任务正文",
+                                "--output-format", "stream-json", "--verbose",
+                                "--model", "opus", "--dangerously-skip-permissions"])
+
+    def test_claude_index_counts_entries_sidechains_and_damage(self):
+        from backends import index_claude_sessions
+        with tempfile.TemporaryDirectory() as tmp:
+            transcript = Path(tmp) / "slug" / "session-x.jsonl"
+            transcript.parent.mkdir(parents=True)
+            transcript.write_text("\n".join([
+                '{"type":"user","message":{"role":"user","content":"任务"}}',
+                '{"type":"assistant","message":{"content":[{"type":"text","text":"好"}]}}',
+                '{"type":"assistant","isSidechain":true,"message":{"content":[{"type":"text","text":"子"}]}}',
+                '{"broken']) + "\n")
+            record, = index_claude_sessions(tmp)
+            self.assertEqual(record["id"], "session-x")
+            self.assertEqual((record["entries"], record["assistant_entries"], record["sidechain_entries"]), (3, 2, 1))
+            self.assertTrue(record["incomplete"])
+            self.assertEqual(record["malformed_lines"], [4])
+
+    def test_claude_finish_writes_summary_unless_agent_wrote_one(self):
+        finish = get_backend("claude")["finish"]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / "logs").mkdir()
+            (work / "logs/console.jsonl").write_text("\n".join([
+                '{"type":"system","subtype":"init"}',
+                '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash"}]}}',
+                '{"type":"assistant","message":{"content":[{"type":"text","text":"最终总结"}]}}']) + "\n")
+            (work / "summary.md").write_text("自己写的\n")
+            finish(work)
+            self.assertEqual((work / "summary.md").read_text(), "自己写的\n")
+            (work / "summary.md").unlink()
+            finish(work)
+            self.assertEqual((work / "summary.md").read_text(), "最终总结\n")
+
     def test_kimi_index_links_child_to_main_and_preserves_raw_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             main = wire(tmp, "session_a", "main", turn(1, calls=2))

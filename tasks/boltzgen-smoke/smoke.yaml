@@ -1,0 +1,12 @@
+# BoltzGen 容器内冒烟：CTLA4 抗原 + caplacizumab(7eow) 纳米抗体骨架
+# 骨架 CDR 设计区间沿用 gentools v4 worker 的 upstream 示例（scaffold.upstream.yaml）
+entities:
+  - file:
+      path: ../../targets/ctla4/target.pdb
+      include:
+        - chain:
+            id: A
+
+  - file:
+      path:
+        - scaffold-7eow.yaml
