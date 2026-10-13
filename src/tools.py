@@ -1,17 +1,26 @@
-"""Direct scientific tools. Each call saves inputs, outputs and failure details."""
+"""The built-in science commands a sub-agent may call.
+
+Two layers, on purpose. The outer process is `dispatch`: it resolves the run
+context, creates the output directory, records `call.json`, leases a GPU and
+enforces the timeout by killing the process group. The inner process is
+`invoke`: it runs under the biology interpreter, where PyRosetta, numpy and
+Biopython live, imports `biology.operations` and writes `result.json` or
+`error.json`. A single process would not give us the killable group (a hung
+generator CLI once ate ten minutes) or the environment isolation.
+"""
 import argparse
-from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import time
 
-from runtime import cache_environment, gpu_lease, install_cancellation, restore_handlers, run_process
+import step
+from runtime import cache_environment, install_cancellation, restore_handlers
 from settings import ROOT, load_context
-from utils import inside, now, read_json, write_json
+from utils import inside, read_json, write_json
 
+# doctor reserves a GPU too: it proves AF3 actually runs, not just imports.
 GPU_TOOLS = {"predict", "reward", "doctor"}
 
 
@@ -45,56 +54,41 @@ def dispatch(args):
     context = read_json(args.context) if args.context else load_context(args.target, args.workspace, args.site)
     workspace = Path(context["workspace"])
     directory = inside(workspace, args.output)
-    directory.mkdir(parents=True, exist_ok=False)
-    started = time.monotonic()
-    record = {"tool": args.tool, "started_at": now(), "status": "running"}
-    write_json(directory / "call.json", record)
+    if args.tool in GPU_TOOLS and not context["gpu_ids"]:
+        raise ValueError("This run has no GPUs; use --gpus when starting it")
+    invocation = directory / "invocation.json"
+    arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
+    env = os.environ.copy()
+    env.update({k: v.format(root=ROOT) for k, v in (context["environment"] | context["toolbox"].get("environment", {})).items()})
+    env["PYTHONPATH"] = str(ROOT / "src")
+    cache_environment(env, ROOT)
+    deadline = context.get("deadline_unix")
+    timeout = context["toolbox"]["timeout_seconds"]
+    if deadline is not None:
+        timeout = min(timeout, deadline - time.time())
+    if timeout <= 0:
+        raise TimeoutError("Tool deadline reached")
     cancel, handlers = install_cancellation()
     try:
-        run_deadline = context.get("deadline_unix")
-        invocation = directory / "invocation.json"
-        arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
-        write_json(invocation, {"context": context, "arguments": arguments})
-        if args.tool in GPU_TOOLS and not context["gpu_ids"]:
-            raise ValueError("This run has no GPUs; use --gpus when starting it")
-        wait_timeout = max(0, run_deadline-time.time()) if run_deadline is not None else None
-        lease = (gpu_lease(ROOT, context["gpu_ids"], wait_timeout,
-                           context["minimum_free_gpu_mb"], cancel,
-                           host=context.get("host")) if args.tool in GPU_TOOLS else nullcontext(None))
-        with lease as gpu:
-            env = os.environ.copy()
-            env.update({k: v.format(root=ROOT) for k, v in (context["environment"] | context["toolbox"].get("environment", {})).items()})
-            env["PYTHONPATH"] = str(ROOT / "src")
-            env["CUDA_VISIBLE_DEVICES"] = ""
-            cache_environment(env, ROOT)
-            if gpu is not None:
-                env["CUDA_VISIBLE_DEVICES"] = subprocess.check_output(["nvidia-smi", f"--id={gpu}",
-                    "--query-gpu=uuid", "--format=csv,noheader"], text=True, timeout=10).strip()
-                record["gpu"] = gpu
-            timeout = context["toolbox"]["timeout_seconds"]
-            if run_deadline is not None:
-                timeout = min(timeout, run_deadline-time.time())
-            if timeout <= 0 or cancel.is_set():
-                raise TimeoutError("Tool deadline reached or cancelled")
-            process = run_process([str(ROOT / context["toolbox"]["biology_python"]), str(ROOT / "src/tools.py"),
-                                   "--invoke", str(invocation)], workspace, directory / "process", timeout,
-                                  env=env, cancel=cancel)
-            record["status"] = process["status"]
-            if process["status"] != "completed":
-                error = directory / "error.json"
-                raise RuntimeError(read_json(error)["error"] if error.exists() else f"Tool {process['status']}; inspect {directory / 'process'}")
-            record["result_file"] = str(directory / "result.json")
+        record, directory = step.run(
+            ROOT, directory,
+            [str(ROOT / context["toolbox"]["biology_python"]), str(ROOT / "src/tools.py"), "--invoke", str(invocation)],
+            environment=lambda uuid: env | {"CUDA_VISIBLE_DEVICES": uuid or ""},
+            timeout=timeout, gpus=context["gpu_ids"] if args.tool in GPU_TOOLS else [],
+            minimum_free_mb=context["minimum_free_gpu_mb"],
+            lease_timeout=max(0, deadline - time.time()) if deadline is not None else None,
+            cancel=cancel, host=context.get("host"), record_name="call.json", record={"tool": args.tool},
+            prepare=lambda target: write_json(invocation, {"context": context, "arguments": arguments}))
+        if record["status"] != "completed":
+            error = directory / "error.json"
+            raise RuntimeError(read_json(error)["error"] if error.exists()
+                               else f"Tool {record['status']}; inspect {directory / 'logs'}")
         print(json.dumps(record | {"result": read_json(directory / "result.json")}, ensure_ascii=False))
         return 0
     except Exception as exc:
-        if record["status"] == "running":
-            record["status"] = "cancelled" if cancel.is_set() else "failed"
-        record["error"] = str(exc)
-        print(json.dumps(record, ensure_ascii=False))
+        print(json.dumps({"tool": args.tool, "status": "failed", "error": str(exc)}, ensure_ascii=False))
         return 1
     finally:
-        record.update(finished_at=now(), elapsed_seconds=round(time.monotonic() - started, 3))
-        write_json(directory / "call.json", record)
         restore_handlers(handlers)
 
 

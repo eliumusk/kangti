@@ -2,13 +2,12 @@
 import argparse
 import json
 from pathlib import Path
-import socket
-import subprocess
 
-from runtime import gpu_lease, install_cancellation, restore_handlers, run_process
+import step
+from runtime import install_cancellation, restore_handlers
 from settings import ROOT
 from tool_registry import TOOLS, RF_STAGES, command, cwd, environment, prepare, validate
-from utils import inside, now, write_json
+from utils import inside
 
 
 def main():
@@ -43,37 +42,23 @@ def main():
                           "cwd": str(working), "gpu_memory_mb": TOOLS[args.tool].get("gpu_memory_mb", 12000),
                           "notes": TOOLS[args.tool]["notes"]}, ensure_ascii=False, indent=2))
         return 0
-    directory.mkdir(parents=True, exist_ok=False)
     cancel, handlers = install_cancellation()
-    record = {"tool": args.tool, "stage": args.stage, "argv": argv, "cwd": str(working),
-              "host": socket.gethostname(), "started_at": now(), "status": "waiting_gpu"}
-    write_json(directory / "step.json", record)
     try:
         prepare(ROOT, work, directory, args.tool, args.stage)
-        with gpu_lease(ROOT, ids, None, minimum_free_mb=TOOLS[args.tool].get("gpu_memory_mb", 12000),
-                       cancel=cancel, host=socket.gethostname()) as gpu:
-            uuid = subprocess.check_output(
-                ["nvidia-smi", f"--id={gpu}", "--query-gpu=uuid", "--format=csv,noheader"],
-                text=True, timeout=10,
-            ).strip()
-            record.update(status="running", gpu_index=gpu, gpu_uuid=uuid,
-                          leased_at=now())
-            write_json(directory / "step.json", record)
-            process = run_process(argv, working, directory / "logs", args.timeout,
-                                  env=environment(ROOT, args.tool, uuid), cancel=cancel)
-            record.update(process=process, status=process["status"])
-            write_json(directory / "step.json", record)
-            if process["status"] != "completed":
-                raise RuntimeError(f"{args.tool} {process['status']}; inspect {directory / 'logs'}")
-        record.update(finished_at=now())
-        write_json(directory / "step.json", record)
+        record, directory = step.run(
+            ROOT, directory, argv,
+            environment=lambda uuid: environment(ROOT, args.tool, uuid),
+            timeout=args.timeout, gpus=ids,
+            minimum_free_mb=TOOLS[args.tool].get("gpu_memory_mb", 12000),
+            cancel=cancel, cwd=working,
+            record={"tool": args.tool, "stage": args.stage})
+        if record["status"] != "completed":
+            raise RuntimeError(f"{args.tool} {record['status']}; inspect {directory / 'logs'}")
         print(json.dumps(record, ensure_ascii=False))
         return 0
     except Exception as exc:
-        record.update(status="cancelled" if cancel.is_set() else "failed",
-                      error=f"{type(exc).__name__}: {exc}", finished_at=now())
-        write_json(directory / "step.json", record)
-        print(json.dumps(record, ensure_ascii=False))
+        print(json.dumps({"tool": args.tool, "stage": args.stage, "status": "failed",
+                          "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
         return 1
     finally:
         restore_handlers(handlers)

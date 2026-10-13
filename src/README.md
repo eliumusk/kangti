@@ -10,6 +10,7 @@
 | `tools.py` | 内置科学命令 CLI：inspect / number / design / sample / predict / reward / doctor，负责 GPU 租约与调用记录 |
 | `generate.py` | 已固化生成式工具的入口：套用 `tool_registry` 的必带参数与准备工作，`--dry-run` 先看命令 |
 | `tool_registry.py` | 工具调用细节的唯一事实源：入口、必带参数、环境、显存、工作目录约定、坑位说明 |
+| `step.py` | 一次计算步骤：建目录、租 GPU、跑进程、超时、写记录；两个入口共用 |
 | `runtime.py` | 进程、GPU 租约、docker 命令行、取消与信号、缓存环境 |
 | `recording.py` | 原生 Codex 会话索引；只读原始文件，不做修补 |
 | `settings.py` | 读 `config.toml` 与 `targets/<靶点>/target.json`，拼出本次 context |
@@ -38,8 +39,10 @@
   Bio 只在真正执行命令时加载，`--help` 和 `--list` 保持秒回。
 - **路径不出 run**：所有产物路径相对本次 run，一律经 `utils.inside` 校验。
 - **失败照实记**：缺失指标、计算失败、未过筛都保留原样，不补默认值、不当作通过。
-- **记录一处生成**：工具调用写 `step.json`/`call.json`，评分写 `reward-report.json`；
-  下游统计只读这些记录，不解析目录名。
+- **记录一处生成**：所有计算步骤都走 `step.py`，它先写记录再干活、结束时再写一次，
+  所以被杀掉或崩掉的步骤也留得下证据；评分写 `reward-report.json`，下游统计只读记录，不解析目录名。
+- **两个入口，两条路**：`tools.py` 是内置科学命令（含 GPU 租约与超时），`generate.py`
+  是固化生成式工具；子智能体只需要这两个，不需要知道底层 CLI 的必带参数。
 
 ```bash
 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
