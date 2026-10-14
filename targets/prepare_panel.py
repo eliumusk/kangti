@@ -239,7 +239,7 @@ def prepare(entry):
         protocol.update(msa_mode='target', protocol_status='research_candidate_target_msa', target_msa={'path':str(msa.relative_to(ROOT)), 'sha256':sha(msa)}, note='Frozen target-only UniRef MSA, no binder/paired MSA or templates. Same 15 formulas/thresholds as pdl1-v2; cross-target use is not experimentally calibrated.')
         spec['reward_version']=f'germinal-af3-{name}-target-msa-screening-20261002'
         sys.path.insert(0,str(ROOT/'src'))
-        from biology.measure import prediction_input
+        from biology.predict import prediction_input
         prediction_input(ROOT,protocol,item,{'sequence':sequence})
     if not (folder/'target.json').exists():
         save(folder/'target.json',spec)

@@ -138,7 +138,8 @@ def prepare(cfg):
     item['input_provenance']=provenance
     item['constraints']='Fixed antigen A sequence and specified hotspot patch. Submit complete canonical A/B coordinates with a single IMGT-numberable VHH B. Optional initial seed; explore sequence, backbone and pose without a fixed mutation count. '+cfg['note']+' Binding of unmeasured prepared constructs is unknown; do not call them experimental negatives. Do not optimize submitted coordinates against an AF3 output to game sc_rmsd.'
     save(folder/'target.json',spec);save(folder/'provenance.json',provenance)
-    from biology.measure import validate_design,prediction_input
+    from biology.measure import validate_design
+    from biology.predict import prediction_input
     from settings import load_context
     ctx=load_context(name,ROOT)
     validate_design({'sequence':sequence},ctx['target'],folder/'seed-complex.pdb')
