@@ -12,12 +12,14 @@
 | `night-n006` | node006 × 6 lane，6 个最有把握的 site，新任务书 | 15:40 起，3 小时上限 |
 | `night-r1a/r1b` | 13 个证据最好的 site，22 lane（node001/003/004/005 + node006），新任务书 | **02:07 起**，`tasks/night-rerun.sh`，循环到 05:30 |
 
-最新数字（02:18 UTC，全库审计）：**10202 条候选 / 352 条 15/15**。逐 site 见
+最新数字（05:29 UTC，全库审计）：**11629 条候选 / 513 条 15/15**（其中 161 条来自 10-14 夜批）。
+逐 site 见
 `tasks/reward-audit/reward-audit-20261014.md`；通过集中在 `arc-nl` 165、`cep164-ntd` 121、
 `idi2` 28、`pdl1` 21（其余 8 题合计 17）。
 
 给专家的材料：`tasks/report-20261014.md`（结论 + 阈值决策表 + 索引）、
-`tasks/expert-review-20261014/`（352 条 15/15 全量表 + 60 条卡片 + 近通过 + 对照 + 提示词）、
+`tasks/expert-review-20261014/`（513 条 15/15 全量表 + 60 条卡片 + 近通过 + 对照 + 提示词 +
+`tool-attribution.md`：这些抗体分别出自哪个工具）、
 `tasks/reward-audit/reward-audit-20261013.md`（全库 6204 条候选的逐规则/逐 site 审计）。
 
 阈值校准证据：`tasks/threshold-evidence-20261014.md`，复核脚本 `python3 tasks/control_check.py`。
@@ -57,7 +59,13 @@ cpython-3.10.20 → `assets/envs/iggm/_python310/`，mber 用 uv standalone cpyt
 `sys.prefix` = 自己的 venv、能 import torch。新增
 `test_entries_resolve_without_leaving_the_mounted_tree` 拦这类回归，AGENTS.md 禁区第 7 条
 记下"解释器只能落镜像 /usr/bin、venv 自带 `_pythonNNN/`、或项目内路径"。
-⚠️ 这只修了入口，**冒烟还没重跑**——mber 还要求整卡空闲，夜批占满时租不到卡。
+**冒烟结果（06:00 UTC）**：iggm 跑通，`tasks/iggm-smoke/` 用新解释器算出全新 PDB
+（8q94 例子，8.79 s/it）；mber 也是**第一次真正跑起来**（此前 501 次调用全在 exec 阶段就死了），
+但租到整卡后只有第 1 条 trajectory 跑完（257 s），第 2 条又在 `_setup_models` OOM——
+每条 trajectory 都重新加载 ESMFold 等模型，24GB 连第二条都装不下。而且第 1 条的 i_ptm
+只有 0.14–0.38，远低于它自己的 0.70 过滤器，accepted 0 条。**结论：mber 现在不值得投算力**
+（要整卡独占、一条 trajectory 一个进程，产物方向也不对）。要留就把 capability 写成"环境受限"，
+不留就从 `tool_registry` 摘掉——等一句话。
 
 **子智能体时有时无（2026-10-13 修）**。原 panel10 批跑在 `glm-5.3` 上，10 题里只有 0–2 题真正派出了
 子智能体：一题 4 分钟就空转结束（总结里写"本 session 没有暴露多智能体接口"）、两题记录同样的话后
@@ -98,13 +106,10 @@ cpython-3.10.20 → `assets/envs/iggm/_python310/`，mber 用 uv standalone cpyt
 
 ## 待办（按优先级）
 
-1. **重跑 iggm / mber 冒烟**（入口刚修好，见「刚修好的事」）。mber 必须等夜批放卡：
-   `python3 tasks/mber-smoke/run_smoke.py`（租卡要求 ≥20GB 空闲，node005 八张卡在夜批期间全被租走）。
-   iggm 冒烟同理 `python3 tasks/iggm-smoke/run_smoke.py`。**冒烟通过才算这两个工具可用**；
-   如果 mber 在整卡空闲时仍 OOM，就是 24GB 装不下（setup 阶段就要 15.7GB PyTorch + JAX），
-   只能降配置或下架。iggm 即使能跑，`--run_task design` 出的也是 de novo 姿态（实测
-   sc_rmsd 44、ipTM 0.15），真正值得试的是 `inverse_design` / `fr_design` / `affinity_maturation`
-   这三个"给定结构只改序列"的任务——它们才符合今晚验证出的"姿态锚定"过门条件。
+1. **iggm 的定向实验**（冒烟已通过，见「刚修好的事」）。别再用 `--run_task design`——它出的是
+   de novo 姿态（实测 sc_rmsd 44 Å、ipTM 0.15、ipSAE 0），和我们已经证死的路线同一类。值得试的是
+   `inverse_design` / `fr_design` / `affinity_maturation`：给定结构只改序列，正对上"姿态锚定"的
+   过门条件。**mber 待你一句话定去留**（冒烟证据见上）。
 2. **收夜批 + 更新 `tasks/report-20261014.md` 的数字**（报告里的数字是 15:50 的快照），
    然后按专家对 `interface_hydrophobicity ≥45` 的判断决定要不要动阈值（**不要自己动**）。
 2. **口径结论**：今天证实"姿态锚定 + CDR 重设计"才稳定过门（arc-nl 106/246），de novo 姿态全灭；
