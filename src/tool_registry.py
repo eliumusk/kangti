@@ -89,21 +89,24 @@ TOOLS = {
                   "epitope 残基号从 1 起、按抗原链顺序数",
                   "--relax 需要 PyRosetta，未装；放松统一走 kangti 的 reward/几何管线"],
     },
-    "mber": {
-        "entry": ["assets/envs/mber/bin/mber-vhh"],
-        "capability": "多模型 ensemble 重设计；入口已修，冒烟待重跑",
-        "environment": {"XLA_PYTHON_CLIENT_PREALLOCATE": "false",
-                        "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.35",
-                        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"},
-        "gpu_memory_mb": 24000,
-        "defaults": {},
-        "requires": ["assets/models/mber"],
-        "notes": ["固化副本默认 folding 已切成 esmfold（NBB2 权重被墙）",
-                  "解释器自带于 assets/envs/mber/_python312/（uv standalone cpython-3.12.13 拷入）——"
-                  "容器只挂项目目录，解释器落在 .local 或 conda 里都不可见",
-                  "XLA_PYTHON_CLIENT_PREALLOCATE=false 必带：默认预分配与在跑任务争抢，会让 CLI 挂住",
-                  "需整卡空闲：环境常驻 ~16GB，与任何 AF3 同卡即 OOM；gpu_memory_mb 按整卡设"],
-    },
+    # mber 暂时停用（2026-10-14）：入口已修好，但每条 trajectory 都重新加载 ESMFold/ESM2，
+    # 24GB 卡连第二条都装不下；唯一跑完的那条 i_ptm 只有 0.14–0.38，远低于它自己的 0.70
+    # 过滤器。恢复时把下面这块解注释即可（解释器已就位 assets/envs/mber/_python312/）。
+#     "mber": {
+#         "entry": ["assets/envs/mber/bin/mber-vhh"],
+#         "capability": "多模型 ensemble 重设计；入口已修，冒烟待重跑",
+#         "environment": {"XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+#                         "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.35",
+#                         "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"},
+#         "gpu_memory_mb": 24000,
+#         "defaults": {},
+#         "requires": ["assets/models/mber"],
+#         "notes": ["固化副本默认 folding 已切成 esmfold（NBB2 权重被墙）",
+#                   "解释器自带于 assets/envs/mber/_python312/（uv standalone cpython-3.12.13 拷入）——"
+#                   "容器只挂项目目录，解释器落在 .local 或 conda 里都不可见",
+#                   "XLA_PYTHON_CLIENT_PREALLOCATE=false 必带：默认预分配与在跑任务争抢，会让 CLI 挂住",
+#                   "需整卡空闲：环境常驻 ~16GB，与任何 AF3 同卡即 OOM；gpu_memory_mb 按整卡设"],
+#     },
 }
 
 

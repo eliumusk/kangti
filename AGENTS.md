@@ -1,7 +1,7 @@
 # AGENTS.md
 
 VHH 纳米抗体设计 agent 探索系统：主智能体在 Docker 容器里驱动专业工具
-（BoltzGen/BindCraft2/RFantibody/Germinal/mBER/IgGM）生成候选，统一走 15 规则
+（BoltzGen/BindCraft2/RFantibody/Germinal/IgGM）生成候选，统一走 15 规则
 reward（fresh AF3 + Rosetta）评分，收轨迹做 SFT。详细运行方式见 `README.md`，
 当前进度与下一步看 `tasks/handoff.md`。
 
@@ -11,7 +11,7 @@ reward（fresh AF3 + Rosetta）评分，收轨迹做 SFT。详细运行方式见
 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
 ```
 
-改 `src/` 任何代码后必跑（当前 55 项）。行为保持的重构也要跑——在跑的 run 会从
+改 `src/` 任何代码后必跑（当前 72 项）。行为保持的重构也要跑——在跑的 run 会从
 磁盘 spawn `src/tools.py`，改坏了会直接打断正在进行的实验。
 
 ## 目录责任
