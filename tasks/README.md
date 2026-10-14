@@ -27,6 +27,10 @@
 - 环境、权重、模型布局：`assets/README.md`
 - 给生物专家的复核包：`tasks/expert_review.py` 生成 `tasks/expert-review-<日期>/`
 - 全舰队 GPU/容器巡检：`tasks/fleet-status.sh`
+- 全库重扫与逐规则审计：`python3 tasks/reward_audit.py` → `tasks/reward-audit/`（`--cached` 秒级）
+- 候选出自哪个工具：`python3 tasks/tool_attribution.py`
+- 阈值本身准不准（拿真实抗体当尺子）：`python3 tasks/control_check.py` → `tasks/threshold-evidence-*.md`
+- 夜批跑完自动刷新：`tasks/morning_refresh.sh`（审计 → 复核包 → 夜批对比）
 - 远程开 run、容器内跑 venv 工具：`tasks/multi-node-gpu-20261012.md`
 
 `handoff.md` 是唯一一份当前状态文档，改进度时就地更新它，不要再写带日期的快照。
