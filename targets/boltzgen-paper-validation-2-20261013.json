@@ -1,0 +1,73 @@
+{
+  "status": "completed",
+  "targets": [
+    {
+      "target": "hnmt",
+      "site": "hnmt-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-13T14:47:09.575733+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": "declared_internal_break"
+      },
+      "antigen_length": 286,
+      "binder_length": 125,
+      "seed_kind": "predicted_complex_measured_binder",
+      "reward_version": "germinal-af3-hnmt-target-msa-screening-20261013",
+      "target_json_sha256": "e6dc87c9c3f53e9f085f75ae613c794465163edd06fd7b69915f56a930068f4e",
+      "seed_sha256": "b1e30c179d6f53133ea5f0fbe6d03d6626a38b579cf2456c126f086638a347db",
+      "msa_sha256": "62457607c293ae8e3fa8d7434cd9f512fe8941be99e93f22d9a07af91fc50513",
+      "transfer_rmsd_angstrom": 0.36413,
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "externally_measured_binder_on_campaign_target_protein; exact prepared crystal-construct pair not re-assayed"
+      },
+      "external_best_kd_nM": 99.0,
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 1.5582,
+        "atom_pairs_under_2_3_angstrom": 5,
+        "is_scoring_gate": false
+      }
+    },
+    {
+      "target": "mzb1",
+      "site": "mzb1-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-13T14:47:14.487294+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 147,
+      "binder_length": 124,
+      "seed_kind": "predicted_complex_measured_binder",
+      "reward_version": "germinal-af3-mzb1-target-msa-screening-20261013",
+      "target_json_sha256": "3036368fa4b4bc550c82ef81008f54f6dbd94c050fe2c0acb6276915730e853b",
+      "seed_sha256": "c82498b560b0b3fcf1bab53a6c07f6e268c18ce3845872753ef0a921f23358f8",
+      "msa_sha256": "95e353ca6fa14e5ebd0b17d762d284ea7b009b9b52daf4ddb0844fe11e3d1eae",
+      "transfer_rmsd_angstrom": 2.30855,
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "externally_measured_binder_on_campaign_target_protein; exact prepared crystal-construct pair not re-assayed"
+      },
+      "external_best_kd_nM": 88.82,
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 0.5603,
+        "atom_pairs_under_2_3_angstrom": 13,
+        "is_scoring_gate": false
+      }
+    }
+  ],
+  "wave": 2,
+  "updated_at": "2026-10-13T14:47:14.489312+00:00"
+}

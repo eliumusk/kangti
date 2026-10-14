@@ -98,6 +98,21 @@ catalog numbers, tags, UniProt IDs in paper Table 11.
 
 ## 5. Known gaps
 
+### Promotion status (which of these became runnable targets)
+
+Promoted, one wave at a time, by `targets/prepare_boltzgen_paper.py` (`WAVES` in that file):
+
+- wave 1 (2026-10-12): PMVK, RFK, IDI2 — `targets/boltzgen-paper-validation-20261012.json`.
+- wave 2 (2026-10-13): HNMT (1JQD, one declared internal gap 9→12), MZB1 (7AAH, continuous) —
+  `targets/boltzgen-paper-validation-2-20261013.json`, own frozen MSA batch.
+- wave 3 (2026-10-13): PHYH (2A1X) — six unobserved gaps (43 missing residues) plus one leading
+  residue with no modelled N; `construct_continuity()` now accepts a declared list of breaks, and
+  the leading residue is declared and omitted on both the crystal and the predicted complex.
+  Kept open as seven modelled segments; never filled or re-joined.
+- still promotable (nano hits exist, no input cif shipped — fetch the antigen from the PDB):
+  IL-7RA (7 hits, best 1.37 nM), PDGFRβ (6), INSR/insulin (4).
+- not promotable: TNFα, GM2A, ORM2 (0 nano hits), AMBP (protein binders only), METTL16 (no release).
+
 - METTL16 (6m1u): present in repo inputs and paper Table 11, but NO data package and no
   `generated_structures/6m1u/` in adaptyv_data.zip → its designs/data not (yet) released.
 - `boltzgen/adaptyv_data` (no "1") is an empty stub; use `adaptyv_data1`.
