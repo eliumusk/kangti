@@ -84,19 +84,25 @@ TOOLS = {
         "cwd": "workspace",
         "requires": ["assets/models/iggm/checkpoints"],
         "notes": ["权重按 os.getcwd()/checkpoints 读，工作目录的软链由入口自动创建（运行目录固定为 workspace）",
+                  "解释器自带于 assets/envs/iggm/_python310/（uv standalone cpython-3.10.20 拷入）——"
+                  "镜像里没有 python3.10，入口不能指向宿主 $HOME",
                   "epitope 残基号从 1 起、按抗原链顺序数",
                   "--relax 需要 PyRosetta，未装；放松统一走 kangti 的 reward/几何管线"],
     },
     "mber": {
         "entry": ["assets/envs/mber/bin/mber-vhh"],
-        "capability": "多模型 ensemble 重设计；环境已装，冒烟尚未通过",
-        "environment": {"XLA_PYTHON_CLIENT_MEM_FRACTION": "0.35",
+        "capability": "多模型 ensemble 重设计；入口已修，冒烟待重跑",
+        "environment": {"XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+                        "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.35",
                         "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"},
         "gpu_memory_mb": 24000,
         "defaults": {},
         "requires": ["assets/models/mber"],
         "notes": ["固化副本默认 folding 已切成 esmfold（NBB2 权重被墙）",
-                  "需整卡空闲：冒烟曾因同卡被别的作业占满 23.5GB 而 OOM；gpu_memory_mb 按整卡设"],
+                  "解释器自带于 assets/envs/mber/_python312/（uv standalone cpython-3.12.13 拷入）——"
+                  "容器只挂项目目录，解释器落在 .local 或 conda 里都不可见",
+                  "XLA_PYTHON_CLIENT_PREALLOCATE=false 必带：默认预分配与在跑任务争抢，会让 CLI 挂住",
+                  "需整卡空闲：环境常驻 ~16GB，与任何 AF3 同卡即 OOM；gpu_memory_mb 按整卡设"],
     },
 }
 

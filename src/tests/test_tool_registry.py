@@ -1,5 +1,6 @@
 """The registry is the only place tool invocation details may live."""
 from pathlib import Path
+import os
 import tempfile
 import unittest
 
@@ -54,6 +55,27 @@ class RegistryTests(unittest.TestCase):
         self.assertIn("hydra.run.dir=/tmp/step/hydra/rfdiffusion", argv)
         self.assertIn("--no-trajectory", argv)
         self.assertNotIn("hydra.run.dir", argv[argv.index("-t")])
+
+    def test_entries_resolve_without_leaving_the_mounted_tree(self):
+        """A generator entry must not depend on a home directory.
+
+        The agent container mounts the project read-only and nothing else, so an interpreter
+        that resolves through `$HOME` runs fine on the control host and dies inside the
+        container with `FileNotFoundError`. iggm and mber both shipped that way and produced
+        nothing for a day: every launch failed at exec, not at the model.
+        """
+        for name in TOOLS:
+            for part in entry(ROOT, name):
+                seen = []
+                current = Path(part)
+                while current.is_symlink():
+                    target = Path(os.readlink(current))
+                    seen.append(str(current))
+                    current = target if target.is_absolute() else current.parent / target
+                for link in seen + [str(current)]:
+                    self.assertNotEqual(
+                        Path(link).parts[1:2], ("home",),
+                        f"{name} entry resolves through a home directory: {link}")
 
     def test_validation_rejects_a_root_without_the_installed_assets(self):
         with tempfile.TemporaryDirectory() as tmp:

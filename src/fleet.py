@@ -168,7 +168,7 @@ def summarize(root, label):
         seen = set()
         for report_path in (run / "workers").rglob("reward-report.json"):
             report = read_json(report_path)
-            if report.get("measurement_complete") is False:
+            if report.get("measurement_complete") is False or "candidates" not in report:
                 counters["unfinished_panels"] += 1
                 continue
             for candidate in report["candidates"]:
