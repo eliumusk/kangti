@@ -640,6 +640,15 @@ def write_attribution(passing):
     for name, number in sorted(collections.Counter(item['tool'] for item in since).items(),
                                key=lambda kv: -kv[1]):
         lines.append('| %s | %d |' % (name, number))
+    if counts.get('未标注'):
+        by_run = collections.Counter(item['run'] for item in attributed if item['tool'] == '未标注')
+        lines += ['', '「未标注」的 %d 条按 run 拆开：' % counts['未标注'], '',
+                  '| run | 条数 |', '|---|---:|']
+        for run, number in by_run.most_common(5):
+            lines.append('| `%s` | %d |' % (run, number))
+        lines += ['', '这些基本是生成式工具到位之前（2026-10-08 及更早）的复算批次，'
+                  '或 worker 名里不带路线信息的 run——按构造只可能用内置序列优化栈，但没有一手记录留痕，'
+                  '所以不替它们下结论。', '']
     lines += [
         '', '## 但要小心：worker 目录名不等于产出工具', '',
         '- `20261013-arc-nl-vhh-panel10-002` 里有个 worker 叫 `gen-iggm-rfab`，产出了 31 条通过——',

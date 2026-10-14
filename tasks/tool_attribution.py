@@ -10,6 +10,12 @@ attributes per candidate, from the strongest evidence available, in this order:
   4. tool invocations in the raw session that mention the candidate id;
   5. the worker directory name, as a last resort, reported separately as low confidence.
 
+The night batches name their workers after the routes in the task sheet
+(`tasks/panel-routes-20261013.md`): route A is pose-anchored generation, route B is
+conservative ProteinMPNN/Rosetta optimisation. Those names are still weak evidence, but
+they are stronger than "unknown", so they get their own rule. A run dated before the first
+generative tool landed can only have used the built-in stack, which is the last rule.
+
 Usage: python3 tasks/tool_attribution.py [--json]
 """
 from pathlib import Path
@@ -26,6 +32,11 @@ PATTERNS = (
     ('mber', r'\bmber\b'),
 )
 NON_GENERATIVE = r'proteinmpnn|mpnn|pyrosetta|rosetta|repack|mutate_residue'
+GENERATIVE_FROM = '20261008'   # first run that dispatched a generator; earlier runs cannot have
+ROUTE_NAMES = (
+    ('boltzgen', r'pose[-_]?gen|route[-_]?a\b'),
+    ('mpnn/rosetta（非生成式）', r'route[-_]?b\b|conserv|cons[-_]?opt|cons[-_]?repair'),
+)
 
 
 def classify(text):
@@ -38,6 +49,17 @@ def classify(text):
             return name
     if re.search(NON_GENERATIVE, low):
         return 'mpnn/rosetta（非生成式）'
+    return None
+
+
+def classify_route(text):
+    """Name a route from the batch task sheet, which is not the same as naming a tool."""
+    low = (text or '').lower()
+    if not low:
+        return None
+    for name, pattern in ROUTE_NAMES:
+        if re.search(pattern, low):
+            return name
     return None
 
 
@@ -113,6 +135,10 @@ def attribute(rows):
             tool, how = classify(evidence.get('file')), '候选批次文件名（弱）'
         if not tool:
             tool, how = classify(worker), 'worker 目录名（弱）'
+        if not tool:
+            tool, how = classify_route(worker), '任务书路线名（弱）'
+        if not tool and row['run'] < GENERATIVE_FROM:
+            tool, how = 'mpnn/rosetta（非生成式）', 'run 早于生成式工具（弱）'
         out.append({'site': row['site'], 'id': row['id'], 'run': row['run'], 'worker': worker,
                     'tool': tool or '未标注', 'how': how,
                     'generator': evidence.get('generator', ''),
