@@ -27,13 +27,14 @@ PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
   已结束批次整体移入 `tasks/archive/<批次>/`（脚本内路径随之失效，属预期）；进行中的批次不动。
 - `runs/` 全部探索轨迹与 agent 工作区。**只追加，不整理、不移动、不清理**——
   它是审计证据，run 目录里的临时脚本也是轨迹的一部分。
-- `workflow_review/` 给评审的打包产物。
+- 给生物专家的复核包由 `tasks/expert_review.py` 现生成到 `tasks/expert-review-<日期>/`；
+  旧的 `workflow_review/` 已移入 `tasks/archive/`。
 
 ## 禁区
 
 1. **GPU 锁**：锁名 `gpu-<主机名>-<N>.lock`；删锁文件前必须用非阻塞 flock 确认无人持有。
 2. **HF 离线**：容器强制 `HF_HUB_OFFLINE=1`；下载只在宿主经 hf-mirror.com。
-3. **reward 阈值不许自行调整**——校准问题已交专家（`workflow_review/`）。
+3. **reward 阈值不许自行调整**——校准问题已交专家，证据见 `tasks/threshold-evidence-*.md`。
 4. **manifest 钉住的文件**：改 `assets/sources/` 里被 sha256 钉住的文件，必须同步
    更新 `assets/manifests/*.json` 并加 patch 记录（`src/tests/test_germinal_manifest.py`
    会拦）。live reward 的候选级 try/except 会把 checksum 错误吞成全员 incomplete，
@@ -41,6 +42,12 @@ PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
 5. **在跑 run 的依赖**：`src/`、`assets/envs/`、`assets/sources/germinal/`、活跃锁。
    重构 src 只做行为保持修改并立刻跑测试。
 6. 凭证（`~/.codex`）只读挂载进容器，不复制进 artifacts。
+7. **venv 解释器必须落在这三处之一**：镜像里的 `/usr/bin/python*`、venv 自带的
+   `assets/envs/<工具>/_pythonNNN/`（uv standalone 拷入）、或项目内的路径。容器只挂
+   项目目录，任何经 `$HOME`（`~/.local/bin`、`~/.local/share/uv`）解析的解释器在宿主机
+   能跑、进容器就 `FileNotFoundError`——iggm 与 mber 就这样白跑了一天。
+   `src/tests/test_tool_registry.py::test_entries_resolve_without_leaving_the_mounted_tree`
+   会拦。
 
 ## 多机
 

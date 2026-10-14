@@ -25,7 +25,7 @@
 - 当前进度、正在跑的批次、待办：`tasks/handoff.md`
 - 抗原面板与输入来源：`targets/README.md`
 - 环境、权重、模型布局：`assets/README.md`
-- 给生物专家的复核包：`workflow_review/README.md`
+- 给生物专家的复核包：`tasks/expert_review.py` 生成 `tasks/expert-review-<日期>/`
 - 全舰队 GPU/容器巡检：`tasks/fleet-status.sh`
 - 远程开 run、容器内跑 venv 工具：`tasks/multi-node-gpu-20261012.md`
 

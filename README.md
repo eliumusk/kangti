@@ -14,7 +14,7 @@ VHH 纳米抗体设计的 agent 探索系统。主智能体在 Docker 容器里�
 | `assets/` | 环境、模型、上游源码、缓存、GPU 锁 | `assets/README.md` |
 | `tasks/` | 任务书、批次目录、冒烟验证 | `tasks/README.md`、`tasks/handoff.md` |
 | `runs/` | 全部探索轨迹与 agent 工作区（只追加，不进 Git） | 见下文 |
-| `workflow_review/` | 给评审的打包产物 | — |
+| `tasks/expert-review-*/` | 给生物专家的复核包（由 `tasks/expert_review.py` 生成） | `tasks/expert-review-*/README.md` |
 
 改代码前先看 `AGENTS.md`（约定与禁区）。当前进度与下一步看 `tasks/handoff.md`。
 
