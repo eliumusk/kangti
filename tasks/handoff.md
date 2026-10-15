@@ -4,10 +4,27 @@
 
 ## 正在跑
 
-**没有。** 2026-10-14 09:40 UTC 起全部停掉：`night-r1b`（node006 上的 fxn/pdl1/phhy 三个 run）、
-`night-rerun.sh` 的自动链路、本地 `fleet.py` 驱动，六台机器已确认无容器、无 `run.py`、GPU 全空。
-停之前 `night-r1b` 的进度是 3 个 site 仍未收尾，所以它的数字没有进审计——要算进去就重跑
-`tasks/tools/reward_audit.py`（它扫 `runs/` 原始记录，不依赖批次是否跑完）。
+**第一波 SFT 采集（label `sft-wave1`）**，2026-10-15 09:18 UTC 起：`fleet.py --lanes-per-host 6 --workers 2 --hours 3`，
+6 台机各 6 条 lane = **36 个并发 run**，57 个 site 全覆盖，模型 `deepseek-v4.1-flash`。
+日志 `tasks/batches/fleet-sft-wave1-20261015/`、驱动 `tasks/logs/nohup-sft-wave1.out`。
+旧 run 不进这批统计；新 run 形如 `20261015-<site>-sft-wave1-NNN`。node002 首轮 SSH 偶发 reset，fleet 已自动重试。
+
+## SFT 采集流水线（2026-10-15）
+
+- **轨迹尾部截断已定位并修**：codex 在主智能体收尾时立即退出，仍在跑的子智能体最后一轮被 abort。
+  证据：截断会话的 `turn_aborted` 时间戳与主会话 `task_complete` 同刻（cfl1 run 实测差 0.08s）。
+  codex `[agents]` **没有**"退出前等子智能体"的开关（只有 max_concurrent_threads_per_session / max_depth /
+  default_subagent_model / default_subagent_reasoning_effort / job_max_runtime_seconds / interrupt_message），
+  只能靠口径约束：`prompts/main.md` 已把"list_agents 里还有 running 就绝不结束回合"写成硬性前提。
+- **完整性判定改为"最后一轮是否 task_complete"**（`src/recording.py`）：主智能体打断子智能体发追问
+  （`turn_aborted` 后再 `task_started`）不算截断；会话停在 running/abort 且无后续完成才算。新增
+  `turns_aborted`、`turn_state`、`truncated`；`run.json` 新增 `truncated_sessions`。
+- **SFT 转换器** `src/sft_export.py`：`runs/<run>/sessions/**/rollout-*.jsonl` → `{id, messages, tools}`
+  （对齐 `docs/qwen3.5-35b-a3b.jsonl`：assistant 带 `reasoning_content`+`tool_calls`，含 `tool` 消息）。
+  只导出子智能体会话（主会话不导出）；按 **(site × 首条任务指令归一化哈希)** 去重，一个主键只留 1 条；
+  截断会话默认丢弃。产物默认落 `dataset/sft-<date>/`（`samples.jsonl` + `manifest.json`），不进 Git。
+  盘上 10-13/10-14 的 123 个 run 实测：227 子会话 → 34 截断 → 27 重复 → **166 条样本**，全部带 CoT。
+- 单测 **82 条**（新增 `src/tests/test_sft_export.py`）。
 
 ## 目录重构（2026-10-14）
 
@@ -131,9 +148,9 @@ iggm → `assets/envs/iggm/_python310/`（uv standalone cpython-3.10.20），mbe
    已经在了，算 4 条界面指标只用 PyRosetta、不需要 AF3，很便宜。
 3. **容器内存对照实验**：`config.toml` 的 `[docker] memory = "32g"` 在并发 >6 条 AF3 流时 OOM 杀候选。
    这是吞吐旋钮、不进 reward 契约哈希，值得做一次 32g vs 64g 对照。
-4. **收尾时等子智能体 turn 落盘**（见「已知的坑」第 8 条），影响 SFT 轨迹完整性。
+4. ~~收尾时等子智能体 turn 落盘~~：口径约束已加（见「SFT 采集流水线」），仍可观察 `truncated_sessions` 是否真的下降。
 5. **降低单候选几何成本**（100s+）——比跨卡并行更值得做。
-6. **SFT 导出**：现在只有原始会话，还没有把主/子/工具调用/反馈拼成训练样本的转换器。
+6. ~~SFT 导出~~：`src/sft_export.py` 已可跑（见「SFT 采集流水线」）；第一波跑完后用它出样本。
 
 ## 常用命令
 

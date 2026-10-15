@@ -12,6 +12,10 @@ import re
 from runtime import run_process
 from utils import file_hash, inside, verified_file, write_json
 
+# The job name used when a single candidate runs on its own (the standalone `predict`
+# tool). A batch names every job after its candidate id instead.
+AF3_JOB = "candidate"
+
 
 def af3_environment(root, cfg):
     env = os.environ.copy()
@@ -21,7 +25,7 @@ def af3_environment(root, cfg):
     return env
 
 
-def prediction_input(root, protocol, target, candidate):
+def prediction_input(root, protocol, target, candidate, name=AF3_JOB):
     """Build a pinned input; a requested target MSA never falls back to none."""
     mode = protocol["msa_mode"]
     if mode not in ("none", "target") or protocol["templates"] != "none":
@@ -53,7 +57,7 @@ def prediction_input(root, protocol, target, candidate):
                 raise ValueError("Target MSA contains invalid residues or aligned row length")
     elif protocol.get("target_msa") is not None:
         raise ValueError("No-MSA protocol cannot silently ignore a registered target MSA")
-    data = {"name": "candidate", "dialect": "alphafold3", "version": 3,
+    data = {"name": name, "dialect": "alphafold3", "version": 3,
             "modelSeeds": protocol["af3_seeds"], "sequences": [
                 {"protein": {"id": chain, "sequence": sequence, "unpairedMsa": "", "pairedMsa": "", "templates": []}}
                 for chain, sequence in (("A", target_sequence), ("B", candidate["sequence"]))]}
@@ -61,10 +65,27 @@ def prediction_input(root, protocol, target, candidate):
     return data
 
 
-def predict(root, cfg, protocol, target, candidate, directory):
-    data = prediction_input(root, protocol, target, candidate)
-    directory.mkdir(parents=True, exist_ok=False)
-    write_json(directory / "input.json", data)
+def predict(root, cfg, protocol, target, candidate, directory, cancel=None):
+    """One candidate through the pinned AF3 evaluator (the standalone `predict` tool)."""
+    results, process = predict_batch(root, cfg, protocol, target, [(AF3_JOB, candidate)], directory, cancel=cancel)
+    return results[AF3_JOB]["paths"], process, results[AF3_JOB]["ranking"]
+
+
+def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None):
+    """Run one pinned AF3 process for several candidates, through `--input_dir`.
+
+    AF3 builds the model and loads the weights once and then folds every job in the
+    directory, so a batch pays that per-process startup a single time instead of once per
+    candidate. Each job's artifacts land in `<directory>/output/<name>/`, named after its
+    `name`; `jobs` must use unique names that are already filename-safe.
+    """
+    names = [name for name, _ in jobs]
+    if len(set(names)) != len(names):
+        raise ValueError("AF3 batch job names must be unique")
+    inputs = directory / "inputs"
+    inputs.mkdir(parents=True, exist_ok=False)
+    for name, candidate in jobs:
+        write_json(inputs / f"{name}.json", prediction_input(root, protocol, target, candidate, name))
     script = verified_file(root, cfg["af3_script"])
     weights = verified_file(root, cfg["af3_weights"])
     # A venv interpreter normally symlinks to /usr/bin/python. Preserve its
@@ -72,7 +93,7 @@ def predict(root, cfg, protocol, target, candidate, directory):
     interpreter = Path(cfg["af3_python"])
     python = inside(root, interpreter.parent) / interpreter.name
     argv = [str(python), str(script),
-            "--json_path", str(directory / "input.json"), "--model_dir", str(weights.parent),
+            "--input_dir", str(inputs), "--model_dir", str(weights.parent),
             "--output_dir", str(directory / "output"), "--run_data_pipeline=false", "--run_inference=true",
             "--num_recycles", str(protocol["num_recycles"]), "--num_diffusion_samples", str(protocol["num_diffusion_samples"]),
             "--buckets", ",".join(str(x) for x in protocol["buckets"]),
@@ -81,11 +102,15 @@ def predict(root, cfg, protocol, target, candidate, directory):
     env = af3_environment(root, cfg)
     if not env.get("CUDA_VISIBLE_DEVICES"):
         raise ValueError("Live AF3 evaluator requires a leased GPU")
-    process = run_process(argv, script.parent, directory / "process", cfg["prediction_timeout_seconds"], env=env)
+    process = run_process(argv, script.parent, directory / "process", cfg["prediction_timeout_seconds"],
+                          env=env, cancel=cancel)
     if process["status"] != "completed":
         raise RuntimeError(f"AF3 {process['status']}; inspect {directory / 'process'}")
-    paths, ranking = selected_artifacts(directory / "output/candidate", protocol)
-    return paths, process, ranking
+    results = {}
+    for name, _ in jobs:
+        paths, ranking = selected_artifacts(directory / "output" / name, protocol, name)
+        results[name] = {"paths": paths, "ranking": ranking}
+    return results, process
 
 
 def same_structure_export(first, second):
@@ -100,13 +125,13 @@ def same_structure_export(first, second):
     return nleft == nright == 1 and left == right
 
 
-def selected_artifacts(base, protocol):
+def selected_artifacts(base, protocol, name=AF3_JOB):
     """Validate the precommitted samples and native maximum-score export."""
-    paths = {"structure": base / "candidate_model.cif", "full_data": base / "candidate_confidences.json",
-             "summary": base / "candidate_summary_confidences.json"}
+    paths = {"structure": base / f"{name}_model.cif", "full_data": base / f"{name}_confidences.json",
+             "summary": base / f"{name}_summary_confidences.json"}
     if not all(p.is_file() for p in paths.values()):
         raise ValueError("AF3 did not produce all native selected-sample outputs")
-    with (base / "candidate_ranking_scores.csv").open() as stream:
+    with (base / f"{name}_ranking_scores.csv").open() as stream:
         ranking = list(csv.DictReader(stream))
     expected_samples = {(seed, i) for seed in protocol["af3_seeds"] for i in range(protocol["num_diffusion_samples"])}
     if len(ranking) != len(expected_samples) or {(int(row["seed"]), int(row["sample"])) for row in ranking} != expected_samples:
@@ -115,10 +140,10 @@ def selected_artifacts(base, protocol):
     selected = f"seed-{best['seed']}_sample-{best['sample']}"
     # Native summary scores are rounded to 2 decimals. Verify raw selected
     # artifacts against the maximum full-precision CSV row, avoiding roundoff ties.
-    for name, suffix in {"structure": "model.cif", "full_data": "confidences.json", "summary": "summary_confidences.json"}.items():
-        sample = base / selected / f"candidate_{selected}_{suffix}"
-        matches = (same_structure_export(paths[name], sample) if name == "structure"
-                   else file_hash(paths[name]) == file_hash(sample))
+    for kind, suffix in {"structure": "model.cif", "full_data": "confidences.json", "summary": "summary_confidences.json"}.items():
+        sample = base / selected / f"{name}_{selected}_{suffix}"
+        matches = (same_structure_export(paths[kind], sample) if kind == "structure"
+                   else file_hash(paths[kind]) == file_hash(sample))
         if not matches:
             raise ValueError("AF3 selected output is not the highest-ranked requested sample")
     return paths, ranking

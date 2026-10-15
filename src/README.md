@@ -13,7 +13,8 @@
 | `tool_registry.py` | 工具调用细节的唯一事实源：入口、必带参数、环境、显存、工作目录约定、坑位说明 |
 | `step.py` | 一次计算步骤：建目录、租 GPU、跑进程、超时、写记录；两个入口共用 |
 | `runtime.py` | 进程、GPU 租约、docker 命令行、取消与信号、缓存环境 |
-| `recording.py` | 原生 Codex 会话索引；只读原始文件，不做修补 |
+| `recording.py` | 原生 Codex 会话索引；只读原始文件，不做修补；完整性按"最后一轮是否 `task_complete`"判定 |
+| `sft_export.py` | 从子智能体会话导出 SFT 样本（`{id,messages,tools}`），按 site×任务方向去重；只读 `runs/`，产物落 `dataset/` |
 | `settings.py` | 读 `config.toml` 与 `targets/<靶点>/target.json`，拼出本次 context |
 | `utils.py` | JSON 原子写、哈希、路径越界检查、序列差异、jsonl 迭代 |
 | `biology/` | 科学计算，不含任何 agent 决策 |

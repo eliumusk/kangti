@@ -81,6 +81,38 @@ class RewardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.score()
 
+    def test_short_circuit_fails_without_looking_like_missing_data(self):
+        # `clashes` stands in for a geometry-stage gate the funnel never reached.
+        self.reward["rules"].append({"name": "clashes", "op": "lt", "threshold": 1})
+        self.metrics["candidates"] = [
+            {"id": "a", "metrics": {"confidence": 0.9, "hotspot": True, "clashes": 0},
+             "metric_models": {"confidence": "AF3"}},
+            {"id": "b", "metrics": {"confidence": 0.7, "hotspot": True},
+             "metric_models": {"confidence": "AF3"}, "short_circuited": "stage_i"}]
+        result = self.score()
+        second = result["candidates"][1]
+        self.assertEqual(second["status"], "fail")
+        self.assertEqual(second["failed_rules"], ["confidence"])
+        self.assertEqual(second["not_evaluated_rules"], ["clashes"])
+        self.assertEqual(second["checks"]["clashes"]["status"], "not_evaluated")
+        self.assertEqual(result["short_circuit_counts"], {"stage_i": 1})
+        # A short-circuited batch is complete, not "missing data": it still scores.
+        self.assertTrue(result["complete_batch"])
+        self.assertEqual(result["pass_rate"], 0.5)
+
+    def test_a_fully_short_circuited_panel_still_scores(self):
+        self.reward["rules"].append({"name": "clashes", "op": "lt", "threshold": 1})
+        self.metrics["candidates"] = [
+            {"id": "a", "metrics": {"confidence": 0.7, "hotspot": True},
+             "metric_models": {"confidence": "AF3"}, "short_circuited": "stage_i"},
+            {"id": "b", "metrics": {"confidence": 0.6, "hotspot": True},
+             "metric_models": {"confidence": "AF3"}, "short_circuited": "stage_i"}]
+        result = self.score()
+        self.assertEqual(result["evaluated_count"], 2)
+        self.assertEqual(result["passed_count"], 0)
+        self.assertEqual(result["pass_rate"], 0.0)
+        self.assertEqual(result["short_circuit_counts"], {"stage_i": 2})
+
 
 if __name__ == "__main__":
     unittest.main()

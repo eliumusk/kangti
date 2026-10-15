@@ -90,8 +90,13 @@ def parser():
 
 
 def capture(folder, record):
-    """Index the native sessions; a completed run without full capture is incomplete."""
+    """Index the native sessions; a completed run without full capture is incomplete.
+
+    `truncated_sessions` names exactly the sessions whose last turn never closed,
+    so the SFT export drops those tails instead of discarding the whole run.
+    """
     record["sessions"] = index_sessions(Path(folder) / "sessions")
+    record["truncated_sessions"] = [s["id"] for s in record["sessions"] if s.get("truncated")]
     record["capture_complete"] = bool(record["sessions"]) and not any(s["incomplete"] for s in record["sessions"])
     if record["status"] == "completed" and not record["capture_complete"]:
         record["status"] = "incomplete"

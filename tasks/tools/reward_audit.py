@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'tasks/outputs/reward-audit'
 CACHE = OUT / 'candidates.tsv'
 COLUMNS = ('run', 'target', 'site', 'label', 'reward_version', 'report', 'id', 'status',
-           'rules_passed', 'rules_total', 'failed_rules', 'unavailable_rules')
+           'rules_passed', 'rules_total', 'failed_rules', 'unavailable_rules', 'not_evaluated_rules')
 
 
 def reward_spec():
@@ -90,7 +90,11 @@ def collect():
         target, site, label = meta.get(run, (None, None, None))
         for candidate in report.get('candidates', []):
             checks = candidate.get('checks') or {}
-            if set(checks) != set(rules):
+            # A short-circuited candidate carries only the gates the funnel reached; every
+            # other report still has to be complete, so partial legacy reports stay out.
+            if not set(checks) <= set(rules):
+                continue
+            if set(checks) != set(rules) and not candidate.get('short_circuited'):
                 continue
             passed = sum(1 for check in checks.values() if check.get('status') == 'pass')
             row = {
@@ -100,7 +104,8 @@ def collect():
                 'status': candidate.get('status'), 'rules_passed': passed,
                 'rules_total': len(rules),
                 'failed_rules': ','.join(candidate.get('failed_rules') or []),
-                'unavailable_rules': ','.join(candidate.get('unavailable_rules') or [])}
+                'unavailable_rules': ','.join(candidate.get('unavailable_rules') or []),
+                'not_evaluated_rules': ','.join(candidate.get('not_evaluated_rules') or [])}
             rows.append(row)
             metrics[(str(relative), str(candidate.get('id')))] = {
                 name: check.get('value') for name, check in checks.items()}
@@ -149,6 +154,7 @@ def audit(rows, metrics):
         for name in rules:
             passed = name not in (row['failed_rules'] or '').split(',')
             passed = passed and name not in (row['unavailable_rules'] or '').split(',')
+            passed = passed and name not in (row['not_evaluated_rules'] or '').split(',')
             totals[name]['pass'] += int(passed)
     lines = ['| rule | op | 阈值 | 已评分 | 通过 | 通过率 | 最接近值 | 距阈值 |',
              '|---|---|---|---|---|---|---|---|']

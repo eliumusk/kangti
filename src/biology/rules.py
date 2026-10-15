@@ -12,6 +12,18 @@ OPS = {"gt": operator.gt, "ge": operator.ge, "lt": operator.lt,
 CONTRACT_VERSION = 2
 
 
+def passes(rule, value, default_precision=None):
+    """Whether a finite metric clears a rule, using exactly evaluate()'s rounding.
+
+    Single source of truth for the comparison, so the measurement funnel's
+    short-circuit and the final verdict can never disagree.
+    """
+    precision = rule.get("rounding_decimals", default_precision)
+    if precision is not None and type(value) is float:
+        value = round(value, precision)
+    return OPS[rule["op"]](value, rule["threshold"])
+
+
 def validate_reward(config):
     if not config.get("version") or not config.get("rules"):
         raise ValueError("Reward requires a version and at least one rule")
@@ -81,19 +93,28 @@ def evaluate(candidates, measured, config, expected_count, target):
     observed_ids = [c["id"] for c in observations]
     if len(observed_ids) != len(set(observed_ids)) or set(observed_ids) - set(ids):
         raise ValueError("Evaluator returned duplicate or unknown candidate IDs")
+    default_precision = config.get("measurement_protocol", {}).get("metric_rounding_decimals")
     by_id = {c["id"]: c for c in observations}
     rows = []
     for c in candidates:
         obs = by_id.get(c["id"], {})
-        failures, missing, checks = [], [], {}
+        metrics, short_circuited = obs.get("metrics", {}), obs.get("short_circuited")
+        failures, missing, not_evaluated, checks = [], [], [], {}
         for rule in config["rules"]:
             name, threshold = rule["name"], rule["threshold"]
-            value = obs.get("metrics", {}).get(name)
+            value = metrics.get(name)
             expected_model = rule.get("model")
             actual_model = obs.get("metric_models", {}).get(name)
             valid = (type(value) is bool if type(threshold) is bool else
                      type(value) in (int, float) and math.isfinite(value))
             if not valid or (expected_model and actual_model != expected_model):
+                # The funnel skipped the geometry stage: this gate was never measured. It
+                # still fails the candidate (the gates are a hard AND) but it is not missing
+                # data, so the batch stays scoreable and the record stays explicit.
+                if short_circuited and name not in metrics:
+                    not_evaluated.append(name)
+                    checks[name] = {"value": None, "status": "not_evaluated", "reason": "short_circuit"}
+                    continue
                 missing.append(name)
                 checks[name] = {"value": value if valid else None, "status": "unavailable",
                                 "reason": "missing_or_invalid_value" if not valid else "model_mismatch"}
@@ -106,26 +127,30 @@ def evaluate(candidates, measured, config, expected_count, target):
                 missing.append(name)
                 checks[name] = {"value": value, "status": "unavailable", "reason": "outside_metric_scale"}
                 continue
-            raw_value = value
-            precision = rule.get("rounding_decimals", config.get("measurement_protocol", {}).get("metric_rounding_decimals"))
-            if precision is not None and type(value) is float:
-                value = round(value, precision)
-            passed = OPS[rule["op"]](value, threshold)
-            checks[name] = {"value": value, "raw_value": raw_value, "status": "pass" if passed else "fail"}
+            precision = rule.get("rounding_decimals", default_precision)
+            displayed = round(value, precision) if (precision is not None and type(value) is float) else value
+            passed = passes(rule, value, default_precision)
+            checks[name] = {"value": displayed, "raw_value": value, "status": "pass" if passed else "fail"}
             if not passed:
                 failures.append(name)
-        status = "incomplete" if missing else ("fail" if failures else "pass")
+        status = "incomplete" if missing else ("fail" if (failures or not_evaluated) else "pass")
         for rule in config["rules"]:
             checks[rule["name"]].update(op=rule["op"], threshold=rule["threshold"])
         rows.append({"id": c["id"], "status": status, "failed_rules": failures,
-                     "unavailable_rules": missing, "checks": checks})
+                     "not_evaluated_rules": not_evaluated, "unavailable_rules": missing,
+                     "short_circuited": short_circuited, "checks": checks})
     passed = sum(c["status"] == "pass" for c in rows)
     completed = sum(c["status"] != "incomplete" for c in rows)
     complete_batch = len(rows) == expected_count and completed == expected_count
     failed_counts = {r["name"]: sum(r["name"] in c["failed_rules"] for c in rows) for r in config["rules"]}
+    short_circuit_counts = {}
+    for row in rows:
+        if row["short_circuited"]:
+            short_circuit_counts[row["short_circuited"]] = short_circuit_counts.get(row["short_circuited"], 0) + 1
     return {"reward_version": config["version"], "reward_sha256": digest(config),
             "provenance": provenance, "expected_count": expected_count,
             "submitted_count": len(rows), "evaluated_count": completed,
             "passed_count": passed, "pass_rate": passed / expected_count if complete_batch else None,
             "complete_batch": complete_batch, "failed_rule_counts": failed_counts,
+            "short_circuit_counts": short_circuit_counts,
             "candidates": rows}

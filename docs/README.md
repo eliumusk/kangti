@@ -26,6 +26,7 @@
 
 ## 规范
 
+- `reward-pipeline.md`：判分链路的性能改造规范——只改"算得多快"，不改"算出来的数"（短路漏斗 / 流水线 / AF3 批量）。
 - **活文档不带日期**，就地更新；历史看 Git，不堆积快照。
 - **快照带日期**（`report-YYYYMMDD.md`、`threshold-evidence-YYYYMMDD.md`），写完不改，落在 `../tasks/reports/`。
 - **生成物不手写**：审计与复核包由脚本写进 `../tasks/outputs/`，随时可重新生成。

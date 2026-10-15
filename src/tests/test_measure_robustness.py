@@ -1,4 +1,5 @@
 import json
+import threading
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,24 +46,53 @@ class MeasureRobustnessTests(unittest.TestCase):
                 "candidates": [{"id": "good", "structure_file": "a.pdb", "sequence": "QVQLVESGG"},
                                {"id": "bad", "structure_file": "b.pdb", "sequence": "EVQLVESGGGL"}]}
 
+    def _inference(self, directory):
+        """A Stage I result that clears every inference gate, so Stage G still runs."""
+        return {"metrics": {name: 1.0 for name in measure.INFERENCE_RULES},
+                "metric_models": {name: "AF3" for name in measure.INFERENCE_RULES},
+                "artifact_provenance": {}, "design": directory / "design.pdb",
+                "prediction": directory / "prediction.pdb", "geometry_target": {}}
+
+    @staticmethod
+    def _geometry(root, protocol, directory, design, prediction, geometry_target):
+        return {name: 1.0 for name in measure.GEOMETRY_RULES}, {}
+
+    def _cleared(self, batch):
+        """A whole-batch Stage I result where every candidate clears the inference gates."""
+        return [(candidate, directory, self._inference(directory)) for candidate, directory in batch]
+
+    def _batch(self, fail=()):
+        """An infer_batch stub: the ids in `fail` come back as an error, the rest cleared."""
+        error = RuntimeError("Stub::from_four_points zero vector")
+
+        def fake_batch(root, request, target, protocol, batch, af3_directory, cancel=None):
+            return [(candidate, directory, error if candidate["id"] in fail else self._inference(directory))
+                    for candidate, directory in batch]
+        return fake_batch
+
+    def _stub_infer(self, clock, seen, seconds):
+        def fake_batch(root, request, target, protocol, batch, af3_directory, cancel=None):
+            out = []
+            for candidate, directory in batch:
+                seen.append(candidate["id"])
+                clock.advance(seconds)
+                out.append((candidate, directory, self._inference(directory)))
+            return out
+        return fake_batch
+
     def test_one_crashing_candidate_does_not_kill_batch(self):
         with tempfile.TemporaryDirectory() as tmp:
             request = self._request(tmp)
-
-            def fake_measure(root, req, target, protocol, candidate, directory):
-                if candidate["id"] == "bad":
-                    raise RuntimeError("Stub::from_four_points zero vector")
-                return {"id": candidate["id"], "metrics": {"clashes": 0},
-                        "metric_models": {}, "artifact_provenance": {}}
-
-            with patch("biology.measure.measure_candidate", side_effect=fake_measure), \
+            with patch("biology.measure.infer_batch", side_effect=self._batch(fail={"bad"})), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
                 import pyrosetta  # noqa: F401  (host biology env has it)
                 result = measure.run(".", request, Path(tmp) / "metrics.json")
 
             by_id = {c["id"]: c for c in result["candidates"]}
-            self.assertEqual(by_id["good"]["metrics"], {"clashes": 0})
+            self.assertEqual(set(by_id["good"]["metrics"]),
+                             measure.INFERENCE_RULES | measure.GEOMETRY_RULES)
             self.assertIn("Stub::from_four_points", by_id["bad"]["error"])
             self.assertEqual(by_id["bad"]["metrics"], {})
 
@@ -71,22 +101,36 @@ class MeasureRobustnessTests(unittest.TestCase):
             self.assertEqual(report["candidates"][1]["status"], "incomplete")
             self.assertIsNone(report["pass_rate"])
 
+    def test_candidates_are_folded_in_batches_not_one_process_each(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            request = self._request(tmp)
+            request["candidates"] = [{"id": f"c{i}", "structure_file": "a.pdb", "sequence": "QVQLVESGG"}
+                                     for i in range(measure.AF3_BATCH_SIZE * 2 + 1)]
+            batches = []
 
-    def _stub_measurement(self, clock, seen, seconds):
-        def fake_measure(root, request, target, protocol, candidate, directory):
-            directory.mkdir(parents=True, exist_ok=True)
-            seen.append(candidate["id"])
-            clock.advance(seconds)
-            return {"id": candidate["id"], "metrics": {"clashes": 0}, "metric_models": {}, "artifact_provenance": {}}
-        return fake_measure
+            def fake_batch(root, req, target, protocol, batch, af3_directory, cancel=None):
+                batches.append([candidate["id"] for candidate, _ in batch])
+                return self._cleared(batch)
+
+            with patch("biology.measure.infer_batch", side_effect=fake_batch), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
+                 patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
+                 patch("pyrosetta.init", create=True):
+                result = measure.run(".", request, Path(tmp) / "metrics.json")
+
+            # One process per batch, not one per candidate: 2*BATCH_SIZE+1 -> BATCH_SIZE, BATCH_SIZE, 1.
+            self.assertEqual([len(b) for b in batches],
+                             [measure.AF3_BATCH_SIZE, measure.AF3_BATCH_SIZE, 1])
+            self.assertEqual(len(result["candidates"]), measure.AF3_BATCH_SIZE * 2 + 1)
 
     def test_budget_stops_cleanly_and_the_next_call_resumes(self):
         with tempfile.TemporaryDirectory() as tmp:
             request = self._request(tmp)
             output = Path(tmp) / "metrics.json"
             clock, seen = FakeClock(), []
-            stub = self._stub_measurement(clock, seen, 100.0)
-            with patch("biology.measure.measure_candidate", side_effect=stub), \
+            stub = self._stub_infer(clock, seen, 100.0)
+            with patch("biology.measure.infer_batch", side_effect=stub), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
@@ -106,8 +150,9 @@ class MeasureRobustnessTests(unittest.TestCase):
             request = self._request(tmp)
             output = Path(tmp) / "metrics.json"
             clock, seen = FakeClock(), []
-            stub = self._stub_measurement(clock, seen, 10.0)
-            with patch("biology.measure.measure_candidate", side_effect=stub), \
+            stub = self._stub_infer(clock, seen, 10.0)
+            with patch("biology.measure.infer_batch", side_effect=stub), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
@@ -123,14 +168,14 @@ class MeasureRobustnessTests(unittest.TestCase):
             output = Path(tmp) / "metrics.json"
             clock, seen = FakeClock(), []
 
-            def fail(root, req, target, protocol, candidate, directory):
-                directory.mkdir(parents=True, exist_ok=True)
-                seen.append(candidate["id"])
-                if candidate["id"] == "bad":
-                    raise RuntimeError("Stub::from_four_points zero vector")
-                return {"id": candidate["id"], "metrics": {"clashes": 0}, "metric_models": {}, "artifact_provenance": {}}
+            def fail(root, request, target, protocol, batch, af3_directory, cancel=None):
+                seen.extend(c["id"] for c, _ in batch)
+                error = RuntimeError("Stub::from_four_points zero vector")
+                return [(candidate, directory, error if candidate["id"] == "bad" else self._inference(directory))
+                        for candidate, directory in batch]
 
-            with patch("biology.measure.measure_candidate", side_effect=fail), \
+            with patch("biology.measure.infer_batch", side_effect=fail), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
@@ -150,12 +195,13 @@ class MeasureRobustnessTests(unittest.TestCase):
             output = Path(tmp) / "metrics.json"
             clock, seen = FakeClock(), []
 
-            def fail(root, req, target, protocol, candidate, directory):
-                directory.mkdir(parents=True, exist_ok=True)
-                seen.append(candidate["id"])
-                raise RuntimeError("AF3 crashed")
+            def fail(root, request, target, protocol, batch, af3_directory, cancel=None):
+                seen.extend(c["id"] for c, _ in batch)
+                error = RuntimeError("AF3 crashed")
+                return [(candidate, directory, error) for candidate, directory in batch]
 
-            with patch("biology.measure.measure_candidate", side_effect=fail), \
+            with patch("biology.measure.infer_batch", side_effect=fail), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
@@ -199,6 +245,77 @@ class MeasureRobustnessTests(unittest.TestCase):
             self.assertEqual(report["pending_candidates"], ["one"])
             self.assertEqual(report["expected_count"], 1)
             self.assertIsNone(report["pass_rate"])
+
+    def test_a_failing_inference_gate_short_circuits_the_geometry_stage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            request = self._request(tmp)
+            geometry_calls = []
+
+            def fake_batch(root, req, target, protocol, batch, af3_directory, cancel=None):
+                results = []
+                for candidate, directory in batch:
+                    inference = self._inference(directory)
+                    if candidate["id"] == "bad":
+                        inference["metrics"]["ipsae"] = 0.1
+                    results.append((candidate, directory, inference))
+                return results
+
+            def fake_geometry(root, protocol, directory, design, prediction, geometry_target):
+                geometry_calls.append(design)
+                return {name: 1.0 for name in measure.GEOMETRY_RULES}, {}
+
+            with patch("biology.measure.infer_batch", side_effect=fake_batch), \
+                 patch("biology.measure.geometry_candidate", side_effect=fake_geometry), \
+                 patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
+                 patch("pyrosetta.init", create=True):
+                result = measure.run(".", request, Path(tmp) / "metrics.json")
+
+            by_id = {c["id"]: c for c in result["candidates"]}
+            self.assertNotIn("short_circuited", by_id["good"])
+            self.assertEqual(set(by_id["good"]["metrics"]),
+                             measure.INFERENCE_RULES | measure.GEOMETRY_RULES)
+            self.assertEqual(by_id["bad"]["short_circuited"], "stage_i")
+            self.assertEqual(set(by_id["bad"]["metrics"]), measure.INFERENCE_RULES)
+            self.assertEqual(len(geometry_calls), 1)  # only the surviving candidate paid for it
+
+    def test_cancellation_stops_feeding_the_queue_and_restores_handlers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            request = self._request(tmp)
+            request["candidates"] = [{"id": f"c{i}", "structure_file": "a.pdb", "sequence": "QVQLVESGG"}
+                                     for i in range(measure.AF3_BATCH_SIZE + 2)]
+            output = Path(tmp) / "metrics.json"
+            clock, seen = FakeClock(), []
+            cancel = threading.Event()
+
+            def fake_batch(root, req, target, protocol, batch, af3_directory, cancel=None):
+                seen.extend(c["id"] for c, _ in batch)
+                clock.advance(1.0)
+                cancel.set()  # the interrupt lands while the first batch is in flight
+                return self._cleared(batch)
+
+            with patch("runtime.install_cancellation", return_value=(cancel, {})), \
+                 patch("runtime.restore_handlers") as restore, \
+                 patch("biology.measure.infer_batch", side_effect=fake_batch), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
+                 patch("biology.measure.time.monotonic", clock), \
+                 patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
+                 patch("pyrosetta.init", create=True):
+                import pyrosetta  # noqa: F401
+                state = measure.run(".", request, output)
+
+            # The first batch drains; the queue stops feeding, so the last two never start.
+            self.assertEqual(len(seen), measure.AF3_BATCH_SIZE)
+            self.assertEqual(state["pending_candidates"], ["c6", "c7"])
+            restore.assert_called_once()
+
+    def test_stage_partition_must_cover_the_reward_rules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            request = self._request(tmp)
+            request["reward"]["rules"] = [rule for rule in request["reward"]["rules"]
+                                          if rule["name"] != "clashes"]
+            with self.assertRaises(ValueError):
+                measure.check_configuration(request["calculator"], request["reward"],
+                                            request["reward"]["measurement_protocol"])
 
 
 if __name__ == "__main__":

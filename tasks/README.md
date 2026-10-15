@@ -38,6 +38,8 @@
 | `expert_review.py` | 从审计缓存出专家复核包 → `outputs/expert-review-<日期>/` |
 | `tool_attribution.py` | 每个通过候选出自哪个工具 |
 | `control_check.py` | 拿真实抗体当尺子校验阈值 → `reports/threshold-evidence-*.md` |
+| `short_circuit_check.py` | 只读回放：短路不改变任何 verdict（需 `PYTHONPATH=src` + biology 解释器） |
+| `af3_batch_check.py` | 只读校验：真实 AF3 读回批量输入目录的 job 名与序列（不跑 GPU；需 `PYTHONPATH=src` + biology 解释器） |
 | `night_summary.py` | 夜批两口径对比 → `reports/report-*-night.md` |
 | `morning_refresh.sh` | 上面三个串成一条龙 |
 | `fleet-status.sh` | 全舰队 GPU / 容器巡检 |

@@ -1,8 +1,18 @@
-"""Index observable native records without rewriting or filtering raw data."""
+"""Index observable native records without rewriting or filtering raw data.
+
+A session is *complete* when its last turn was closed with `task_complete`. The
+main agent legitimately aborts an interim worker turn (`turn_aborted`) to send a
+follow-up; that is a redirect, not a truncated tail. A session only counts as
+truncated when it ends still running or on an abort with no later completion, so
+the verdict tracks the tail the SFT export actually needs.
+"""
 from collections import Counter
 from pathlib import Path
 
 from utils import file_hash, iter_jsonl
+
+
+TURN_STATES = {"task_started": "running", "task_complete": "completed", "turn_aborted": "aborted"}
 
 
 def index_sessions(directory):
@@ -11,6 +21,7 @@ def index_sessions(directory):
         meta, malformed = {}, []
         calls, outputs, events = Counter(), Counter(), Counter()
         compactions = 0
+        turn_state = None
         for number, event in iter_jsonl(path):
             if event is None:
                 malformed.append(number)
@@ -30,11 +41,13 @@ def index_sessions(directory):
                 elif kind in ("function_call_output", "custom_tool_call_output"):
                     outputs[payload["call_id"]] += 1
             elif event.get("type") == "event_msg":
-                events[payload.get("type")] += 1
+                kind = payload.get("type")
+                events[kind] += 1
+                turn_state = TURN_STATES.get(kind, turn_state)
             elif event.get("type") == "compacted":
                 compactions += 1
-        incomplete = (not meta or bool(malformed) or calls != outputs or
-                      events["task_started"] != events["task_complete"] or not events["task_complete"])
+        truncated = turn_state != "completed"
+        incomplete = (not meta or bool(malformed) or calls != outputs or truncated)
         records.append({"id": meta.get("id"), "session_id": meta.get("session_id"),
             "parent_thread_id": meta.get("parent_thread_id"), "agent_path": meta.get("agent_path", "/root"),
             "file": str(path.relative_to(directory)), "sha256": file_hash(path),
@@ -44,7 +57,8 @@ def index_sessions(directory):
             "unmatched_calls": list((calls - outputs).elements()),
             "unmatched_outputs": list((outputs - calls).elements()),
             "turns_started": events["task_started"], "turns_completed": events["task_complete"],
-            "compactions": compactions, "incomplete": incomplete})
+            "turns_aborted": events["turn_aborted"], "turn_state": turn_state or "none",
+            "truncated": truncated, "compactions": compactions, "incomplete": incomplete})
     ids = {r["id"] for r in records if r["id"]}
     for record in records:
         record["parent_missing"] = bool(record["parent_thread_id"] and record["parent_thread_id"] not in ids)
