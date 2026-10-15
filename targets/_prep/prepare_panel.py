@@ -1,6 +1,6 @@
 """Reproduce the 2026-10-02 input preparation; no prediction or reward calls.
 
-Run with assets/envs/biology/bin/python targets/prepare_panel.py.
+Run with assets/envs/biology/bin/python targets/_prep/prepare_panel.py.
 Source coordinates are downloaded only when absent, then frozen by SHA256.
 """
 from pathlib import Path
@@ -20,7 +20,7 @@ from Bio.PDB.MMCIF2Dict import MMCIF2Dict
 from scipy.spatial.distance import cdist
 from scipy.spatial import cKDTree
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PANEL = [
     # id, name, coordinate PDB/chain, interface PDB/chain/partner, scaffold
     ('egfr', 'EGFR domain III', '4KRL', 'A', '4KRL', 'A', 'B', '7D12'),

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 全舰队巡检：逐台打印容器与 GPU 占用。机器清单读 config.toml 的 [[hosts]]。
-# 用法：tasks/fleet-status.sh
+# 用法：tasks/tools/fleet-status.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 mapfile -t entries < <(python3 - <<'PY'
 import tomllib
 for h in tomllib.load(open("config.toml", "rb"))["hosts"]:

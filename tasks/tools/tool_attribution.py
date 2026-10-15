@@ -11,18 +11,18 @@ attributes per candidate, from the strongest evidence available, in this order:
   5. the worker directory name, as a last resort, reported separately as low confidence.
 
 The night batches name their workers after the routes in the task sheet
-(`tasks/panel-routes-20261013.md`): route A is pose-anchored generation, route B is
+(`tasks/sheets/panel-routes-20261013.md`): route A is pose-anchored generation, route B is
 conservative ProteinMPNN/Rosetta optimisation. Those names are still weak evidence, but
 they are stronger than "unknown", so they get their own rule. A run dated before the first
 generative tool landed can only have used the built-in stack, which is the last rule.
 
-Usage: python3 tasks/tool_attribution.py [--json]
+Usage: python3 tasks/tools/tool_attribution.py [--json]
 """
 from pathlib import Path
 import argparse, csv, json, re, collections
 
-ROOT = Path(__file__).resolve().parents[1]
-AUDIT = ROOT / 'tasks/reward-audit'
+ROOT = Path(__file__).resolve().parents[2]
+AUDIT = ROOT / 'tasks/outputs/reward-audit'
 PATTERNS = (
     ('boltzgen', r'boltzgen|intermediate_designs|design-w\d|^bg[a-z]?_?|_design-'),
     ('bindcraft2', r'bindcraft|bc2[-_]|bcfbc'),

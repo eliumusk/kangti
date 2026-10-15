@@ -61,7 +61,7 @@ CSV `heavy` 列 = 信号肽 `MKYLLPTAAAGLLLLAAQPAMA` + VHH + `HHHHHH`。剥离�
 
 1. **变长骨架构建工具**：99.6% 的 AVIDa VHH 不能靠 `design` 等长嫁接。需要一条 CDR 嫁接/重塑流水线（如按 IMGT 对齐后 PyRosetta loop remodeling，或固定框架+重造 CDR3 主链），产出满足 `pdb_sequences` 严格契约的 A/B PDB。IgDesign 样本同理（Tezepelumab 体系变体恰为等长，可从 5J13 VH 嫁接，但需先建 TSLP 种子复合物）。
 2. **每个外部抗原一个 `targets/<target>/` 输入**（以 il6/pdl1 为模板）：`antigen.fasta`、`target.pdb`、`seed-complex.pdb`（单 model、A 抗原 + B 种子 binder、1 起连续编号、完整主链）、`target.json`（`chain_sequences.A`、`seed_binder_sequence`、`cdr_positions`/`cdr3_positions`、`hotspots`+`hotspot_chain`、`constraints`、`numbering_source_sha256`）、`reward_version`、`measurement_protocol`（AF3 seeds/recycles/samples/ipSAE 参数）、`provenance.json`、`numbering/`。TSLP 的抗原与热点可直接来自已备好的 5J13（抗体界面）与 `data/igdesign-tezepelumab-tslp/sources/5J11.cif`（TSLP–TSLPR–IL7Rα 受体复合物，热点映射来源）；其余 6 个 IgDesign 体系需各自找参考复合物 PDB。
-3. **MSA 策略**：现有 50 个 target 全部冻结 target-only UniRef MSA（`target.a3m`+sha256，且协议不允许静默降级 no-MSA）。hIL6 可复用 `targets/il6/target.a3m`；TSLP 等新抗原要按 `targets/prepare_panel.py` 同款流程跑 ColabFold 批次并留存 provenance。
+3. **MSA 策略**：现有 50 个 target 全部冻结 target-only UniRef MSA（`target.a3m`+sha256，且协议不允许静默降级 no-MSA）。hIL6 可复用 `targets/il6/target.a3m`；TSLP 等新抗原要按 `targets/_prep/prepare_panel.py` 同款流程跑 ColabFold 批次并留存 provenance。
 4. **抗原构建体核实**（AVIDa hIL6 vs targets/il6 的 166 aa NMR 构建体），以及每个外部抗原的构建体/突变/缺失残基逐项记录。
 5. **面板清单字段**：序列、抗原来源、标签、标签实验方法、许可分组（AVIDa 是 CC BY-NC，IgDesign 是 MIT）、所在层、开发/留出划分、抽样种子（本 spike 用 20261008）。
 6. **sc_rmsd 语义决定**：校准样本的"设计结构"是嫁接产物而非原创设计，sc_rmsd 测的是嫁接骨架的稳定性；若改用 AF3 预测结构充数会改变该规则含义，需要先做方法学决定并写进校准报告。

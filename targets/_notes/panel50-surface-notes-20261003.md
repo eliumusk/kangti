@@ -1,6 +1,6 @@
 # Panel50：surface 分支输入说明（2026-10-03）
 
-本分支新增14种不同人源抗原/构建体；每项均已真实完成 `load_context`、`inspect`、ANARCII `number`、`validate_design` 和冻结MSA的 `prediction_input` 验证。可用清单由 [原子验证记录](panel50-surface-validation-20261003.json) 发布，供研究队列读取。输入制备没有运行AF3/reward，也没有赋实验结合阳性或阴性标签。
+本分支新增14种不同人源抗原/构建体；每项均已真实完成 `load_context`、`inspect`、ANARCII `number`、`validate_design` 和冻结MSA的 `prediction_input` 验证。可用清单由 [原子验证记录](_validation/panel50-surface-validation-20261003.json) 发布，供研究队列读取。输入制备没有运行AF3/reward，也没有赋实验结合阳性或阴性标签。
 
 骨架连续只表示没有拼接内部缺失残基且主链原子/肽键齐全；**不等于所有侧链重原子完整**。下表缺失数按标准20种氨基酸侧链重原子统计，排除H、OXT、糖链与非蛋白辅因子；没有静默补原子。逐残基名单在各 `provenance.json.sidechain_completeness`，缺失侧链必须作为后续agent的显式修复过程记录。
 
@@ -51,10 +51,10 @@ TIGIT/HAVCR2的历史蛋白名称包含“poliovirus receptor”或“hepatitis 
 
 HER2没有使用旧5MY6缺口结构。本次6LBX是实验者独立表达的96-aa domain-IV片段；只保留其已经解析、连续的72 aa，5对源二硫键均在保留范围内。此范围及省略的未解析末端明确写入输入，它不是随意从完整受体选出的连续窗口，也不能代表完整domain IV或HER2功能。
 
-来源与复核：原始mmCIF及RCSB entry/polymer-entity元数据在各目录 `sources/`，原子/链编号映射和hash在 `provenance.json`。14个MSA来自同一次真实ColabFold UniRef批次，完整返回存于 [msa-panel50-surface-20261003.tar.gz](msa-panel50-surface-20261003.tar.gz)，query/ticket/polls存于 [批次记录](msa-panel50-surface-20261003.json)。独立复核逐字匹配原始MSA块，并检查全部来源/产物hash、实际完成的工具记录、序列/完整编号/主链肽键/AF3 bucket；结果在验证清单的 `independent_audit`。
+来源与复核：原始mmCIF及RCSB entry/polymer-entity元数据在各目录 `sources/`，原子/链编号映射和hash在 `provenance.json`。14个MSA来自同一次真实ColabFold UniRef批次，完整返回存于 [msa-panel50-surface-20261003.tar.gz](_msa/msa-panel50-surface-20261003.tar.gz)，query/ticket/polls存于 [批次记录](_msa/msa-panel50-surface-20261003.json)。独立复核逐字匹配原始MSA块，并检查全部来源/产物hash、实际完成的工具记录、序列/完整编号/主链肽键/AF3 bucket；结果在验证清单的 `independent_audit`。
 
 ```bash
-assets/envs/biology/bin/python targets/prepare_panel50_surface.py
+assets/envs/biology/bin/python targets/_prep/prepare_panel50_surface.py
 ```
 
 制备脚本会跳过已经发布为validated的输入，避免改写研究运行已使用的定义。可在命令末尾指定待准备target。骨架或位点可用性、侧链完整性、源实验结构证据、真实实验测量、AF3筛选结果是不同层面的事实，后续比较应分别统计。

@@ -10,11 +10,12 @@ VHH 纳米抗体设计的 agent 探索系统。主智能体在 Docker 容器里�
 |---|---|---|
 | `src/` | 启动器、工具 CLI、科学计算、测试 | `src/README.md` |
 | `prompts/` | `main.md`（主智能体）、`worker.md`（子智能体） | `prompts/README.md` |
-| `targets/` | 抗原面板：序列、结构、热点、MSA、评分协议 | `targets/README.md` |
+| `targets/` | 抗原面板：每个靶点一个目录；制备脚本、MSA 归档、验证记录在 `_prep/`、`_msa/`、`_validation/`、`_notes/` | `targets/README.md` |
+| `calibration/` | 评估校准研究线：面板方案、数据集调研、外部数据与制备证据 | `calibration/README.md` |
+| `docs/` | 跨目录活文档与文献综述（含文档地图） | `docs/README.md` |
 | `assets/` | 环境、模型、上游源码、缓存、GPU 锁 | `assets/README.md` |
-| `tasks/` | 任务书、批次目录、冒烟验证 | `tasks/README.md`、`tasks/handoff.md` |
-| `runs/` | 全部探索轨迹与 agent 工作区（只追加，不进 Git） | 见下文 |
-| `tasks/expert-review-*/` | 给生物专家的复核包（由 `tasks/expert_review.py` 生成） | `tasks/expert-review-*/README.md` |
+| `tasks/` | 任务书 `sheets/`、报告 `reports/`、工具 `tools/`、日志 `logs/`、生成产物 `outputs/`、批次 `batches/`、归档 `archive/` | `tasks/README.md`、`tasks/handoff.md` |
+| `runs/` | 全部探索轨迹与 agent 工作区（只追加，不进 Git） | `runs/README.md` |
 
 改代码前先看 `AGENTS.md`（约定与禁区）。当前进度与下一步看 `tasks/handoff.md`。
 
@@ -37,7 +38,7 @@ python src/run.py --target il20 --site il20-il20rb-site --workers 4 --gpus 2,3
 收尾按 site 汇总。同一个 `--label` 会跳过已完成的 site，要连已完成的一起重跑加 `--rerun`。
 
 ```bash
-python3 src/fleet.py --label panel10 --limit 10 --task tasks/panel-tools-20261013.md
+python3 src/fleet.py --label panel10 --limit 10 --task tasks/sheets/panel-tools-20261013.md
 python3 src/fleet.py --label panel10 --summary-only
 ```
 
@@ -65,7 +66,7 @@ python3 src/fleet.py --label panel10 --summary-only
 - **一次只跑预算内跑得完的候选**：结果里 `pending_candidates` 非空，就用同一份候选文件、同一个
   `--output` 再调一次接着跑，已算过的不重算。单候选约 155 秒（AF3 ~35s，几何 ~100s+），不要指望
   一次调用跑完整个面板。
-- **分数是结构筛选，不是实验结合证据**：阈值未逐靶点实验校准，适用范围见 `targets/calibration-plan.md`。
+- **分数是结构筛选，不是实验结合证据**：阈值未逐靶点实验校准，适用范围见 `calibration/plan-20261002.md`。
 
 ## 轨迹与记录
 

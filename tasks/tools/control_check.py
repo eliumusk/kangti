@@ -14,14 +14,14 @@ the frozen contract. Three conditions make a control usable:
 
 One row per target: the most reference-like usable control, i.e. fewest substitutions.
 
-Usage: python3 tasks/control_check.py   (reads tasks/reward-audit/{candidates.tsv,metrics.json})
+Usage: python3 tasks/tools/control_check.py   (reads tasks/outputs/reward-audit/{candidates.tsv,metrics.json})
 """
 from pathlib import Path
 import csv, json, re, statistics
 
-ROOT = Path(__file__).resolve().parents[1]
-AUDIT = ROOT / 'tasks/reward-audit'
-OUT = ROOT / 'tasks/threshold-evidence-20261014.md'
+ROOT = Path(__file__).resolve().parents[2]
+AUDIT = ROOT / 'tasks/outputs/reward-audit'
+OUT = ROOT / 'tasks/reports/threshold-evidence-20261014.md'
 POSE_TOLERANCE = 6.0
 REFERENCE = re.compile(r'seed|reference|ref[_-]|crystal|baseline|control|native|unmodified'
                        r'|^wt|pub_|known|h11-|kn035|caplacizumab|pembro', re.I)
@@ -151,7 +151,7 @@ def document():
     rows, values = load()
     found = controls(rows, values)
     lines = ['# 阈值证据：本面板自带的实验 binder 落在哪（2026-10-14）', '',
-             '复核：`python3 tasks/control_check.py`（只读 `tasks/reward-audit/` 缓存）。',
+             '复核：`python3 tasks/tools/control_check.py`（只读 `tasks/outputs/reward-audit/` 缓存）。',
              f'可用前提：AF3 真的把实验复合物建出来了（`sc_rmsd < {POSE_TOLERANCE:g} Å`、'
              '`pdockq2 > 0.23`、`ipsae ≥ 0.5`）；姿态不对的参考不能用来校准界面指标。',
              '每个靶点取"与 seed 差异最小"的那一条。', '', '## 参考 binder 的逐条判定', '',

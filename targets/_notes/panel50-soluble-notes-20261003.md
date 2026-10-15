@@ -1,6 +1,6 @@
 # 50抗原面板：可溶蛋白/独立域输入分支（2026-10-03）
 
-已发布12种新的人源抗原、12个site，状态与三个启动必需哈希见 [panel50-soluble-validation-20261003.json](panel50-soluble-validation-20261003.json)。11项保留来源晶体的对应抗原/VHH蛋白原子对，CFL1为跨结构移植起点。没有运行AF3或reward，没有分配任何实验阳性、阴性、亲和力或功能成功标签。
+已发布12种新的人源抗原、12个site，状态与三个启动必需哈希见 [panel50-soluble-validation-20261003.json](_validation/panel50-soluble-validation-20261003.json)。11项保留来源晶体的对应抗原/VHH蛋白原子对，CFL1为跨结构移植起点。没有运行AF3或reward，没有分配任何实验阳性、阴性、亲和力或功能成功标签。
 
 **这里的validated只表示当前工具可解析、序列一致、骨架连续、单域ANARCII编号及冻结MSA校验通过；不代表物理合理、全重原子完整、完整生理装配体或实验正对照。** 三项有未解析侧链原子；CFL1移植姿态有严重碰撞。这些局限不是制备时补坐标或删除内部缺口所掩盖的，也不应直接纳入未经修复的全原子参考评分。
 
@@ -19,7 +19,7 @@
 | cfl1 | 1Q8G A；9H1F B/Sybody B12移植 | 166/114 | 3727 | P23528 1–166，NMR model1；**移植构建体结合未知，需修复姿态** | 0/0 |
 | il4ra | 8K4Q A；B/HuNb103 | 198/118 | 1120 | 源Q53EP8 28–225；两胞外子域；省略源糖链、另一蛋白对与膜/信号伙伴 | 0/0 |
 
-各site完整id均为`<target>-vhh-exploration`。全部target-only UniRef MSA来自一次真实12-query ColabFold批次，原始tar包、ticket和查询序列冻结在 [msa-panel50-soluble-20261003.json](msa-panel50-soluble-20261003.json) 与相邻 `.tar.gz`。数据库实时版本未公开，因而用原始返回及逐文件SHA256固定本次证据。没有binder/paired MSA或预测模板。
+各site完整id均为`<target>-vhh-exploration`。全部target-only UniRef MSA来自一次真实12-query ColabFold批次，原始tar包、ticket和查询序列冻结在 [msa-panel50-soluble-20261003.json](_msa/msa-panel50-soluble-20261003.json) 与相邻 `.tar.gz`。数据库实时版本未公开，因而用原始返回及逐文件SHA256固定本次证据。没有binder/paired MSA或预测模板。
 
 ## 必须保留的解释边界
 
@@ -44,4 +44,4 @@ FXN的6B1删去原始观察链尾部6个非编号标签残基；ARC-H11删去观
 - PCSK9 7ANQ抗原、MAGEB1 6R7T抗原、TRIB2 7UPM VHH存在内部坐标缺口；不删除缺口后拼链。多个PAI-1/VHH候选也有内部缺口，未纳入。
 - β2M 2X89的源biological assemblies将截短抗原列为二聚体、VHH列为单独单体；虽然晶体存在接触，其关系不适合直接登记为明确单链cognate对，改用6Z1V中已单独结晶的CD9 EC2域。没有发布b2m输入。
 
-复现准备：`assets/envs/biology/bin/python targets/prepare_panel50_soluble.py`。脚本默认不改写已经发布的输入；`--msa`只用于取得/解析这次固定查询批次。运行研究另存runs，输入准备不包含预测或reward计算。
+复现准备：`assets/envs/biology/bin/python targets/_prep/prepare_panel50_soluble.py`。脚本默认不改写已经发布的输入；`--msa`只用于取得/解析这次固定查询批次。运行研究另存runs，输入准备不包含预测或reward计算。

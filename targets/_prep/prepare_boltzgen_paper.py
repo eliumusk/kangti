@@ -6,7 +6,7 @@ Two waves, each with its own frozen MSA batch and validation record:
   wave 3 (2026-10-13): PHYH (six unobserved gaps, all declared and kept open)
 Adding a wave never rewrites an earlier wave's manifest, archive or validation record.
 
-Run with assets/envs/biology/bin/python targets/prepare_boltzgen_paper.py [target ...].
+Run with assets/envs/biology/bin/python targets/_prep/prepare_boltzgen_paper.py [target ...].
 Use --msa [wave] once to retrieve/freeze that wave's target-only UniRef batch (default: all).
 Never predicts/scores.
 Published targets are immutable; incomplete inputs are not queue eligible.
@@ -30,17 +30,17 @@ from prepare_panel50_soluble import heavy_atom_completeness
 
 STAGING = ROOT / 'tasks/boltzgen-paper-targets'
 WAVES = {
-    1: dict(state=ROOT / 'targets/boltzgen-paper-validation-20261012.json',
-            batch=ROOT / 'targets/msa-boltzgen-paper-20261012.json',
-            archive=ROOT / 'targets/msa-boltzgen-paper-20261012.tar.gz',
+    1: dict(state=ROOT / 'targets/_validation/boltzgen-paper-validation-20261012.json',
+            batch=ROOT / 'targets/_msa/msa-boltzgen-paper-20261012.json',
+            archive=ROOT / 'targets/_msa/msa-boltzgen-paper-20261012.tar.gz',
             date='20261012'),
-    2: dict(state=ROOT / 'targets/boltzgen-paper-validation-2-20261013.json',
-            batch=ROOT / 'targets/msa-boltzgen-paper-2-20261013.json',
-            archive=ROOT / 'targets/msa-boltzgen-paper-2-20261013.tar.gz',
+    2: dict(state=ROOT / 'targets/_validation/boltzgen-paper-validation-2-20261013.json',
+            batch=ROOT / 'targets/_msa/msa-boltzgen-paper-2-20261013.json',
+            archive=ROOT / 'targets/_msa/msa-boltzgen-paper-2-20261013.tar.gz',
             date='20261013'),
-    3: dict(state=ROOT / 'targets/boltzgen-paper-validation-3-20261013.json',
-            batch=ROOT / 'targets/msa-boltzgen-paper-3-20261013.json',
-            archive=ROOT / 'targets/msa-boltzgen-paper-3-20261013.tar.gz',
+    3: dict(state=ROOT / 'targets/_validation/boltzgen-paper-validation-3-20261013.json',
+            batch=ROOT / 'targets/_msa/msa-boltzgen-paper-3-20261013.json',
+            archive=ROOT / 'targets/_msa/msa-boltzgen-paper-3-20261013.tar.gz',
             date='20261013'),
 }
 

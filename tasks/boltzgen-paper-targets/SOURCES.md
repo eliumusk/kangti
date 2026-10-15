@@ -100,11 +100,11 @@ catalog numbers, tags, UniProt IDs in paper Table 11.
 
 ### Promotion status (which of these became runnable targets)
 
-Promoted, one wave at a time, by `targets/prepare_boltzgen_paper.py` (`WAVES` in that file):
+Promoted, one wave at a time, by `targets/_prep/prepare_boltzgen_paper.py` (`WAVES` in that file):
 
-- wave 1 (2026-10-12): PMVK, RFK, IDI2 — `targets/boltzgen-paper-validation-20261012.json`.
+- wave 1 (2026-10-12): PMVK, RFK, IDI2 — `targets/_validation/boltzgen-paper-validation-20261012.json`.
 - wave 2 (2026-10-13): HNMT (1JQD, one declared internal gap 9→12), MZB1 (7AAH, continuous) —
-  `targets/boltzgen-paper-validation-2-20261013.json`, own frozen MSA batch.
+  `targets/_validation/boltzgen-paper-validation-2-20261013.json`, own frozen MSA batch.
 - wave 3 (2026-10-13): PHYH (2A1X) — six unobserved gaps (43 missing residues) plus one leading
   residue with no modelled N; `construct_continuity()` now accepts a declared list of breaks, and
   the leading residue is declared and omitted on both the crystal and the predicted complex.

@@ -11,7 +11,7 @@ reward is worth wet-lab time. So the package answers exactly three questions and
 Answers are quoted from disk. Where a design step left no separate record, the card says so
 instead of narrating a route that cannot be checked.
 
-Usage: python3 tasks/expert_review.py [--cards 60]
+Usage: python3 tasks/tools/expert_review.py [--cards 60]
 """
 from pathlib import Path
 import argparse, collections, csv, json, re, shutil
@@ -22,8 +22,8 @@ import expert_common as common
 import tool_attribution
 
 ROOT = common.ROOT
-AUDIT = ROOT / 'tasks/reward-audit'
-OUT = ROOT / 'tasks/expert-review-20261014'
+AUDIT = ROOT / 'tasks/outputs/reward-audit'
+OUT = ROOT / 'tasks/outputs/expert-review-20261014'
 TOOL_CALL = re.compile(r'(tools\.py\s+(inspect|number|design|sample|predict|reward|doctor)'
                        r'|generate\.py\b|\bboltzgen\b|\bbindcraft2?\b|\brfantibody\b'
                        r'|\bgerminal\b|\bigg?m\b|\bproteinmpnn\b|\bmber\b)', re.I)
@@ -571,7 +571,7 @@ def write_near_miss(rows, metrics, rules):
                                             for name, count in sorted(by_rule.items(), key=lambda x: -x[1]))
                                         or '—'),
               '', '（明细同样在 `results.tsv` 里没有收录——这份文件只列 14/15；要全量请看审计报告'
-              '`tasks/reward-audit/reward-audit-<日期>.md`。）']
+              '`tasks/outputs/reward-audit/reward-audit-<日期>.md`。）']
     (OUT / 'near-miss.md').write_text('\n'.join(lines) + '\n')
 
 
@@ -579,7 +579,7 @@ def write_controls():
     """The same 15 rules applied to the panel's own experimental/published binders."""
     lines = control_check.document()
     lines[0] = '# 对照：同一套 15 项规则用在真实/已发表抗体上'
-    lines.insert(2, '（生成脚本：`tasks/control_check.py`；下面每个靶点取与 seed 差异最小的可用参考。）')
+    lines.insert(2, '（生成脚本：`tasks/tools/control_check.py`；下面每个靶点取与 seed 差异最小的可用参考。）')
     (OUT / 'controls' / 'README.md').write_text('\n'.join(lines) + '\n')
 
 
@@ -628,7 +628,7 @@ def write_attribution(passing):
             strong[item['tool']] = strong.get(item['tool'], 0) + 1
     lines = [
         '# 这些抗体分别出自哪个工具', '',
-        '数据来源 `tasks/tool_attribution.py`（随本包一起重新生成）。判定顺序：',
+        '数据来源 `tasks/tools/tool_attribution.py`（随本包一起重新生成）。判定顺序：',
         'worker 自己写在候选文件里的 `generator` 字段 → 生成步的 provenance 记录 → 候选批次文件名 →',
         'worker 目录名。**只有前两种算一手证据**，靠目录名判出来的在表里单独标出，请打折看。', '',
         '## 全部 %d 条通过候选' % len(attributed), '',
@@ -717,7 +717,7 @@ def write_readme(passing, rules, details):
         '  `results.tsv` 的 `identity_to_seed` 一列是逐条的实测相似度。', '',
         '## 复核方式', '',
         '```bash',
-        'python3 tasks/expert_review.py     # 重新生成整个包（只读 runs/）',
+        'python3 tasks/tools/expert_review.py     # 重新生成整个包（只读 runs/）',
         '```', '',
         '## 贴线通过的情况（这是最需要专家看的一节）', '',
         '在 %d 条通过候选里，有 **%d 条（%.0f%%）是贴着阈值过的**（余量 < 1%%，也就是恰好压在门槛上）。'

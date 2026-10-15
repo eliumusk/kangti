@@ -1,36 +1,58 @@
-# 交接：当前状态（2026-10-14 09:15 UTC）
+# 交接：当前状态（2026-10-14 10:10 UTC）
 
 项目是什么、怎么跑，见 `README.md`。这份只记**现在在哪、下一步做什么**；历史快照看 Git。
 
 ## 正在跑
 
-| 批次 | 内容 | 状态 |
-|---|---|---|
-| `night-r1a` | 13 个证据最好的 site × 16 lane（node001/003/004/005），新任务书 | **已收**（08:09 UTC）：985 条评完 / 132 条 15/15；1 个 site GIVEUP、4 个 `incomplete` |
-| `night-r1b` | 同 13 个 site × 6 lane（node006） | **仍在跑**：每 run 3 小时上限，最晚 ~11:40 UTC；它一退出，`tasks/night-rerun.sh` 会自动跑 `tasks/morning_refresh.sh` |
+**没有。** 2026-10-14 09:40 UTC 起全部停掉：`night-r1b`（node006 上的 fxn/pdl1/phhy 三个 run）、
+`night-rerun.sh` 的自动链路、本地 `fleet.py` 驱动，六台机器已确认无容器、无 `run.py`、GPU 全空。
+停之前 `night-r1b` 的进度是 3 个 site 仍未收尾，所以它的数字没有进审计——要算进去就重跑
+`tasks/tools/reward_audit.py`（它扫 `runs/` 原始记录，不依赖批次是否跑完）。
 
-最新数字（09:09 UTC 全库审计）：**11920 条候选 / 538 条 15/15**。逐 site 见
-`tasks/reward-audit/reward-audit-20261014.md`：`arc-nl` 205、`cep164-ntd` 146、`cfl1` 37、
-`idi2` 37、`egfr` 30、`ctla4` 29、`pdl1` 29，其余 6 题合计 25。
+## 目录重构（2026-10-14）
 
-夜批的两个口径对比（`tasks/report-20261014-night.md`）：新任务书 **1927 条评完 / 208 条通过（10.79%）**，
+文档与目录收敛成分层结构，脚本路径与 `AGENTS.md`/`README.md` 同步改过：
+
+- `targets/` 根只留靶点目录；制备脚本 `_prep/`、MSA 归档 `_msa/`、验证记录 `_validation/`、
+  面板说明 `_notes/`。
+- `tasks/`：`sheets/`（任务书）、`reports/`（带日期的结论快照）、`tools/`（脚本）、`logs/`（现场日志）、
+  `outputs/`（生成产物）、`batches/`（在跑批次）、`archive/`（已结束批次）。
+- 新增 `docs/`（活文档地图 + 文献综述）与 `calibration/README.md`；原 `targets/calibration-plan.md`
+  作为历史快照移入 `calibration/plan-20261002.md`。
+- `tasks/boltzgen-paper-targets/` **留在原地**：`targets/*/provenance.json` 按路径引用它。
+
+## Benchmark 筹备排查（2026-10-14）
+
+应"为 Benchmark 定规范"做了一次只读摸底，报告在 `tasks/reports/benchmark-audit-20261014.md`：
+判卷 15 条硬 AND 的完整阈值与代码位置、无短路（每条候选无条件跑满 AF3+几何）、
+缺序列层成药性门、五个生成工具的入参与历史通过率、靶点清洗状态与本地带标签数据集、
+Eval-Only 入口缺口、以及"无预算停止条件 + 无防抄袭"这两条现状。
+结论性数字：538 条 15/15 去重后 365 条唯一全长序列 / 247 条唯一 CDR3；
+统一入口调用次数 boltzgen 488 / rfantibody 1022 / bindcraft2 148 / germinal 98 / iggm 6（次）。
+
+## 最新数字（2026-10-14 09:09 UTC 全库审计）
+
+**11920 条候选 / 538 条 15/15**。逐 site 见 `tasks/outputs/reward-audit/reward-audit-20261014.md`：
+`arc-nl` 205、`cep164-ntd` 146、`cfl1` 37、`idi2` 37、`egfr` 30、`ctla4` 29、`pdl1` 29，其余 6 题合计 25。
+
+夜批的两个口径对比（`tasks/reports/report-20261014-night.md`）：新任务书 **1927 条评完 / 208 条通过（10.79%）**，
 旧任务书 3.26%，早期数据 3.35%。**把通过率抬起来的是"姿态锚定 + 保守优化"这个口径，不是工具数量。**
 
-给专家的东西：`tasks/expert-review-20261014.zip`（= `tasks/expert-review-20261014/` 的打包：538 条
+给专家的东西：`tasks/outputs/expert-review-20261014.zip`（= `tasks/outputs/expert-review-20261014/` 的打包：538 条
 15/15 全量表、60 张卡片、14/15 近通过、真实抗体对照、提示词原文、105 份路线原文，外加
-`tool-attribution.md`）。叙述与阈值决策表在 `tasks/report-20261014.md`，阈值证据在
-`tasks/threshold-evidence-20261014.md`（复核脚本 `python3 tasks/control_check.py`）。
+`tool-attribution.md`）。叙述与阈值决策表在 `tasks/reports/report-20261014.md`，阈值证据在
+`tasks/reports/threshold-evidence-20261014.md`（复核脚本 `python3 tasks/tools/control_check.py`）。
 **阈值至今没有改动，等专家定。**
 
 ```bash
-python3 tasks/reward_audit.py            # 重扫 runs/ 出审计（约 10 分钟，NFS 慢）；--cached 秒级
-python3 tasks/expert_review.py           # 从审计缓存出专家复核包（约 4 分钟）
-python3 tasks/tool_attribution.py        # 每个通过候选出自哪个工具
-bash tasks/morning_refresh.sh            # 上面三个 + 夜批对比，一条龙
-python3 src/fleet.py --label night-r1b --summary-only   # 看批次进度
+python3 tasks/tools/reward_audit.py            # 重扫 runs/ 出审计（约 10 分钟，NFS 慢）；--cached 秒级
+python3 tasks/tools/expert_review.py           # 从审计缓存出专家复核包（约 4 分钟）
+python3 tasks/tools/tool_attribution.py        # 每个通过候选出自哪个工具
+bash tasks/tools/morning_refresh.sh            # 上面三个 + 夜批对比，一条龙
+python3 src/fleet.py --label <批次> --summary-only      # 看批次进度
 ```
 
-同一个 `--label` 只能有一个 fleet 在跑：日志目录默认 `tasks/fleet-<label>-<date>`，第二个进程会撞
+同一个 `--label` 只能有一个 fleet 在跑：日志目录默认 `tasks/batches/fleet-<label>-<日期>`，第二个进程会撞
 `single_writer` 锁。要并行再加 `--log-dir`。
 
 ## 工具现状
@@ -59,9 +81,9 @@ iggm → `assets/envs/iggm/_python310/`（uv standalone cpython-3.10.20），mbe
 新增 `test_entries_resolve_without_leaving_the_mounted_tree` 拦这类回归，AGENTS.md 禁区第 7 条
 记下"解释器只能落镜像 `/usr/bin`、venv 自带 `_pythonNNN/`、或项目内路径"。
 
-**夜批调度空等（2026-10-14 修）**。`tasks/night-panel.sh` 第一轮的门是
+**夜批调度空等（2026-10-14 修）**。`tasks/archive/night-20261013/night-panel.sh` 第一轮的门是
 `pgrep -f "fleet.py --label panel2"`，但 `panel2` 与 `panel2b` 共用这个 label，且 `panel2b`
-卡在最后一个 unit，于是驱动从 15:53 一直空等到早上。换成 `tasks/night-rerun.sh`：不共用 label、
+卡在最后一个 unit，于是驱动从 15:53 一直空等到早上。换成 `tasks/archive/night-20261013/night-rerun.sh`：不共用 label、
 跳过 GPU-node002，02:07 起在空出来的 lane 上跑。教训：`wait_for` 这类探针不要用共享 label 当身份。
 
 **子智能体时有时无（2026-10-13 修）**。原 panel10 批跑在 `glm-5.3` 上，10 题里只有 0–2 题真正派出
@@ -86,10 +108,12 @@ iggm → `assets/envs/iggm/_python310/`（uv standalone cpython-3.10.20），mbe
 ## 已知的坑
 
 1. **GPU 锁** `gpu-<主机名>-<N>.lock`；容器内 `socket.gethostname()` 是容器 ID，host 必须由宿主机写进 context。
+   `assets/locks/` 里积了 1020 个历史锁文件（含大量按容器 ID 命名的，违反命名约定）；已确认全部无人持有，
+   清理时逐个用 `flock -n` 探测后再删，别按文件名猜。
 2. 容器强制 `HF_HUB_OFFLINE=1`；权重只在宿主下载（hf-mirror.com）。
 3. node001–004 宿主只有 **Python 3.10**：`src/` 不得用 3.11+ 语法（`tomli` 已 vendored）。
 4. 改被 sha256 钉住的 `assets/sources/` 文件，必须同步 `assets/manifests/*.json` 并加 patch 记录。
-5. 不要自己调 reward 阈值——证据见 `tasks/threshold-evidence-20261014.md` 与复核包里的 `controls/`。
+5. 不要自己调 reward 阈值——证据见 `tasks/reports/threshold-evidence-20261014.md` 与复核包里的 `controls/`。
 6. `runs/` 只追加；`tasks/boltzgen-paper-targets/` 被 `targets/*/provenance.json` 按路径引用，不能动。
 7. 工具拒 `rm -f`；删除用 `python3 -c "import shutil; shutil.rmtree('<path>')"`。
 8. **`incomplete` 的主因是"子会话的最后一个 turn 没结束"**（`src/recording.py`：`turns_started > turns_completed`）：
@@ -99,8 +123,9 @@ iggm → `assets/envs/iggm/_python310/`（uv standalone cpython-3.10.20），mbe
 
 ## 待办（按优先级）
 
-1. **等 `night-r1b` 收尾**（最晚 ~11:40 UTC），核对自动刷新的审计、复核包与 `tool-attribution.md`，
-   把新数字补进 `tasks/report-20261014.md` 的 banner。
+1. **核对夜批数字并补 banner**：`night-r1b` 被杀时还剩 3 个 site 未收尾，重跑
+   `tasks/tools/reward_audit.py` 后把全库数字补进 `tasks/reports/report-20261014.md` 的 banner；
+   顺带确认 `tasks/outputs/` 里的复核包与 `tool-attribution.md` 与审计一致。
 2. **等专家对 `interface_hydrophobicity ≥45` 的判断**，再决定阈值动不动（**不要自己动**）。
    这个判断的前置是给每个靶点补"未改动 seed/实验复合物"的界面指标对照——`targets/*/seed-complex.pdb`
    已经在了，算 4 条界面指标只用 PyRosetta、不需要 AF3，很便宜。
@@ -114,11 +139,11 @@ iggm → `assets/envs/iggm/_python310/`（uv standalone cpython-3.10.20），mbe
 
 ```bash
 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests   # 72 项
-tasks/fleet-status.sh                                                             # 全舰队 GPU / 容器巡检
+tasks/tools/fleet-status.sh                                                       # 全舰队 GPU / 容器巡检
 ```
 
 ## 环境
 
 六台 4090（48 卡）共享 `/data` NFS：`GPU-node001–004`（宿主 Python 3.10）、`GPU-node005-2404`（本机，
 3.12）、`GPU-node006-2404`。注册表与 IP 见 `config.toml` 的 `[[hosts]]`；远程开 run 见
-`tasks/multi-node-gpu-20261012.md`。
+`tasks/reports/multi-node-gpu-20261012.md`。

@@ -1,6 +1,6 @@
 """Prepare 12 soluble/domain antigen inputs for the 50-antigen panel.
 
-Run with assets/envs/biology/bin/python targets/prepare_panel50_soluble.py [target ...].
+Run with assets/envs/biology/bin/python targets/_prep/prepare_panel50_soluble.py [target ...].
 Use --msa once to retrieve/freeze the target-only UniRef batch. Never predicts/scores.
 Published targets are immutable; incomplete inputs are not queue eligible.
 """
@@ -149,9 +149,9 @@ PANEL = json.loads(r'''[
     "note": "198-aa continuous observed soluble IL4Ralpha extracellular construct and cognate HuNb103. Both extracellular subdomains retained, unresolved terminal residues omitted. Source N-linked sugars, membrane anchor and receptor signaling partners omitted; glycan-free AF3 protein-pair representation is not identical to native glycosylated receptor and is not a functional inhibition measurement. The deposited biological assembly contains two antigen/VHH pairs (tetramer); this input retains protein pair A/B only, with no cross-chain protein disulfide, so assembly-dependent avidity is not represented."
   }
 ]''')
-STATE = ROOT/'targets/panel50-soluble-validation-20261003.json'
-BATCH = ROOT/'targets/msa-panel50-soluble-20261003.json'
-ARCHIVE = ROOT/'targets/msa-panel50-soluble-20261003.tar.gz'
+STATE = ROOT/'targets/_validation/panel50-soluble-validation-20261003.json'
+BATCH = ROOT/'targets/_msa/msa-panel50-soluble-20261003.json'
+ARCHIVE = ROOT/'targets/_msa/msa-panel50-soluble-20261003.tar.gz'
 
 
 def source(folder, pdb):

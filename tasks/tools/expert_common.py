@@ -2,14 +2,14 @@
 
 One place that knows how to turn a reward directory into what a reviewer needs: the
 submitted sequence and structure, the site's seed binder, the rule set, and the audit
-cache. The package itself is built by `tasks/expert_review.py`; this module only reads.
+cache. The package itself is built by `tasks/tools/expert_review.py`; this module only reads.
 """
 from pathlib import Path
 from difflib import SequenceMatcher
 import csv, json
 
-ROOT = Path(__file__).resolve().parents[1]
-AUDIT = ROOT / 'tasks/reward-audit'
+ROOT = Path(__file__).resolve().parents[2]
+AUDIT = ROOT / 'tasks/outputs/reward-audit'
 
 
 def reward_rules():

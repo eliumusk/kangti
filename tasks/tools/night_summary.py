@@ -1,16 +1,16 @@
 """Summarise the overnight batches and compare the two task sheets.
 
-Reads the refreshed audit cache (tasks/reward-audit/candidates.tsv) plus each run's
-label, and writes tasks/report-20261014-night.md: per-site outcome for the `night-*`
+Reads the refreshed audit cache (tasks/outputs/reward-audit/candidates.tsv) plus each run's
+label, and writes tasks/reports/report-20261014-night.md: per-site outcome for the `night-*`
 batches, and the same numbers for the older task sheet for comparison.
 
-Run after tasks/reward_audit.py: python3 tasks/night_summary.py
+Run after tasks/tools/reward_audit.py: python3 tasks/tools/night_summary.py
 """
 from pathlib import Path
 import collections, csv, json, time
 
-ROOT = Path(__file__).resolve().parents[1]
-AUDIT = ROOT / 'tasks/reward-audit/candidates.tsv'
+ROOT = Path(__file__).resolve().parents[2]
+AUDIT = ROOT / 'tasks/outputs/reward-audit/candidates.tsv'
 
 OLD_SHEET = {'panel2', 'panel10', 'panel2b'}
 
@@ -64,9 +64,9 @@ def main():
     lines += ['', f"夜批合计：**{totals['candidates']} 条已评分 / {totals['pass']} 条 15/15**。",
               '',
               '注意：旧口径的通过候选几乎全部集中在 `arc-nl` 一个 site，比较通过率时请把 site 拆开看。',
-              '', '数字来源：`tasks/reward-audit/candidates.tsv`（由 `tasks/reward_audit.py` 重扫 runs/ 得到）。',
-              '阈值未改动；逐规则分布见 `tasks/reward-audit/reward-audit-*.md`。', '']
-    (ROOT / 'tasks/report-20261014-night.md').write_text('\n'.join(lines))
+              '', '数字来源：`tasks/outputs/reward-audit/candidates.tsv`（由 `tasks/tools/reward_audit.py` 重扫 runs/ 得到）。',
+              '阈值未改动；逐规则分布见 `tasks/outputs/reward-audit/reward-audit-*.md`。', '']
+    (ROOT / 'tasks/reports/report-20261014-night.md').write_text('\n'.join(lines))
     print('\n'.join(lines))
     return 0
 

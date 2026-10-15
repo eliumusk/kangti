@@ -1,6 +1,6 @@
 """Prepare the second 2026-10-02 human-antigen input panel; never predict/reward.
 
-Run: assets/envs/biology/bin/python targets/prepare_extension.py [target ...]
+Run: assets/envs/biology/bin/python targets/_prep/prepare_extension.py [target ...]
 Existing frozen MSA/provenance are required. Completed entries are published
 atomically in extension-validation-20261002.json only after real tool validation.
 """
@@ -65,7 +65,7 @@ def continuity(residues):
 
 
 def publish(value):
-    path=ROOT/'targets/extension-validation-20261002.json'
+    path=ROOT/'targets/_validation/extension-validation-20261002.json'
     state=json.loads(path.read_text()) if path.exists() else {'status':'in_progress','targets':[]}
     state['targets']=[x for x in state['targets'] if x['target']!=value['target']]+[value]
     state['status']='completed' if len(state['targets'])==len(PANEL) and all(x['validated'] for x in state['targets']) else 'in_progress'
@@ -76,7 +76,7 @@ def publish(value):
 
 def prepare(cfg):
     name=cfg['id'];folder=ROOT/'targets'/name
-    existing=ROOT/'targets/extension-validation-20261002.json'
+    existing=ROOT/'targets/_validation/extension-validation-20261002.json'
     if existing.exists() and any(x['target']==name and x.get('validated') for x in json.loads(existing.read_text())['targets']):
         print(name,'already published; frozen inputs unchanged',flush=True);return
     path=source(folder,cfg['pdb']);source_rs=canonical(chain(path,cfg['antigen']))

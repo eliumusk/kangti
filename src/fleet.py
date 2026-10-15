@@ -240,7 +240,7 @@ def parser():
     p.add_argument("--rerun", action="store_true", help="Also redo units this label already completed")
     p.add_argument("--dry-run", action="store_true", help="Print the commands that would run, then stop")
     p.add_argument("--summary-only", action="store_true", help="Print the summary table and stop")
-    p.add_argument("--log-dir", type=Path, help="Defaults to tasks/fleet-<label>-<date>")
+    p.add_argument("--log-dir", type=Path, help="Defaults to tasks/batches/fleet-<label>-<date>")
     return p
 
 
@@ -249,7 +249,7 @@ def main():
     if not args.hours:
         args.hours = None
     root = ROOT
-    log_directory = args.log_dir or root / "tasks" / f"fleet-{args.label}-{time.strftime('%Y%m%d', time.gmtime())}"
+    log_directory = args.log_dir or root / "tasks/batches" / f"fleet-{args.label}-{time.strftime('%Y%m%d', time.gmtime())}"
     selected = panel(root, args.only.split(",") if args.only else None, args.limit)
     units = selected if args.rerun else [u for u in selected if u[1] not in completed_sites(root, args.label)]
     lanes = lanes_for(load_config(), args, socket.gethostname())

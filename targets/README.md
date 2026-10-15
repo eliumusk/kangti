@@ -1,10 +1,10 @@
 # 抗原输入清单
 
-当前 **56 种不同人源抗原、57 个 site**：2026-10-02 分两批新增 12 种和 8 种，2026-10-03 再新增 26 种，2026-10-12 为 BoltzGen 论文基准再加入 pmvk／rfk／idi2 三种（见 [验证记录](boltzgen-paper-validation-20261012.json)），2026-10-13 再加 hnmt／mzb1 两种（见 [第二批验证记录](boltzgen-paper-validation-2-20261013.json)）和 phhy 一种（见 [第三批验证记录](boltzgen-paper-validation-3-20261013.json)）。IL20 的两个受体位点不能当作两种抗原。site id 不都等于 `<target>-vhh-exploration`（il3、il4、il20 共 4 个例外），批量派发一律以各目录 `target.json` 为准，不要按名字猜。所有输入已经准备为当前工具支持的抗原 A / 单域抗体 B；没有拼接内部缺口（hnmt 的 unobserved 缺口保留为显式断裂）。选取的单链或独立域不代表完整生理装配体，省略的膜、糖链、伙伴和辅因子逐项记录，hnmt／mzb1 的种子 binder 只有论文的外部实测亲和力、没有实验复合物结构。CD40 的 binder 是人源单重链域 dAb，不能归为 camelid VHH。
+当前 **56 种不同人源抗原、57 个 site**：2026-10-02 分两批新增 12 种和 8 种，2026-10-03 再新增 26 种，2026-10-12 为 BoltzGen 论文基准再加入 pmvk／rfk／idi2 三种（见 [验证记录](_validation/boltzgen-paper-validation-20261012.json)），2026-10-13 再加 hnmt／mzb1 两种（见 [第二批验证记录](_validation/boltzgen-paper-validation-2-20261013.json)）和 phhy 一种（见 [第三批验证记录](_validation/boltzgen-paper-validation-3-20261013.json)）。IL20 的两个受体位点不能当作两种抗原。site id 不都等于 `<target>-vhh-exploration`（il3、il4、il20 共 4 个例外），批量派发一律以各目录 `target.json` 为准，不要按名字猜。所有输入已经准备为当前工具支持的抗原 A / 单域抗体 B；没有拼接内部缺口（hnmt 的 unobserved 缺口保留为显式断裂）。选取的单链或独立域不代表完整生理装配体，省略的膜、糖链、伙伴和辅因子逐项记录，hnmt／mzb1 的种子 binder 只有论文的外部实测亲和力、没有实验复合物结构。CD40 的 binder 是人源单重链域 dAb，不能归为 camelid VHH。
 
-[验证记录](panel-validation-20261002.json)包含 12 组真实 inspect / ANARCII 调用，以及全部 16 种抗原、17 个位点的独立序列、几何、热点、MSA 和来源哈希核对。[第二批验证记录](extension-validation-20261002.json)包含另 8 组实际编号/inspect调用及逐项 `validated` 状态；记录通过临时文件替换原子发布，供夜间队列读取。这里验证的是输入制备；准备脚本不运行AF3或reward，后续研究运行另存于runs。
+[验证记录](_validation/panel-validation-20261002.json)包含 12 组真实 inspect / ANARCII 调用，以及全部 16 种抗原、17 个位点的独立序列、几何、热点、MSA 和来源哈希核对。[第二批验证记录](_validation/extension-validation-20261002.json)包含另 8 组实际编号/inspect调用及逐项 `validated` 状态；记录通过临时文件替换原子发布，供夜间队列读取。这里验证的是输入制备；准备脚本不运行AF3或reward，后续研究运行另存于runs。
 
-新增 26 项分为 [表面受体/域 14 项](panel50-surface-notes-20261003.md) 和 [可溶蛋白/域 12 项](panel50-soluble-notes-20261003.md)，分别附完整来源表、构建体局限、缺失原子和替换原因。发布记录为 [surface](panel50-surface-validation-20261003.json) 与 [soluble](panel50-soluble-validation-20261003.json)；跨分支复核见 [input-audit.json](../runs/archive/studies/20261003-panel50-study/input-audit.json)。**validated 表示工具兼容、序列/编号/骨架/MSA和来源检查通过，不代表全原子完整、姿态合理或实验结合阳性。** 输入准备没有运行AF3/reward。
+新增 26 项分为 [表面受体/域 14 项](_notes/panel50-surface-notes-20261003.md) 和 [可溶蛋白/域 12 项](_notes/panel50-soluble-notes-20261003.md)，分别附完整来源表、构建体局限、缺失原子和替换原因。发布记录为 [surface](_validation/panel50-surface-validation-20261003.json) 与 [soluble](_validation/panel50-soluble-validation-20261003.json)；跨分支复核见 [input-audit.json](../runs/archive/studies/20261003-panel50-study/input-audit.json)。**validated 表示工具兼容、序列/编号/骨架/MSA和来源检查通过，不代表全原子完整、姿态合理或实验结合阳性。** 输入准备没有运行AF3/reward。
 
 `--target` 使用目录名；完整 site id、固定构建体、序列、协议和热点位于各自 `target.json`。所有50种均使用各自冻结的真实 target-only UniRef MSA；没有 binder MSA、配对 MSA或模板。MSA行数含query，只表示alignment规模。下表保留前24种输入，新增26种的逐项表见上述分支说明。
 
@@ -46,12 +46,12 @@
 复现第一批12种输入准备（不运行预测或reward）：
 
 ```bash
-assets/envs/biology/bin/python targets/prepare_panel.py
+assets/envs/biology/bin/python targets/_prep/prepare_panel.py
 ```
 
-可在命令末尾附target名字，只重建指定输入。脚本保留已存在的冻结MSA，校验MSA hash和query；不会把target-MSA协议静默降成no-MSA。若从未提供MSA，会使用明确独立版本的no-MSA协议。原始12-query ColabFold批次保存于 [msa-panel-20261002.tar.gz](msa-panel-20261002.tar.gz) 与 [msa-panel-20261002.json](msa-panel-20261002.json)，各输入的MSA provenance记录对应query和原始archive hash。当前全部12个新增输入都已得到真实MSA。
+可在命令末尾附target名字，只重建指定输入。脚本保留已存在的冻结MSA，校验MSA hash和query；不会把target-MSA协议静默降成no-MSA。若从未提供MSA，会使用明确独立版本的no-MSA协议。原始12-query ColabFold批次保存于 [msa-panel-20261002.tar.gz](_msa/msa-panel-20261002.tar.gz) 与 [msa-panel-20261002.json](_msa/msa-panel-20261002.json)，各输入的MSA provenance记录对应query和原始archive hash。当前全部12个新增输入都已得到真实MSA。
 
-第二批8项使用 [prepare_extension.py](prepare_extension.py)，仅准备尚未发布为validated的输入；它不会改写已发布的输入。真实8-query MSA原始返回保存于 [msa-extension-20261002.tar.gz](msa-extension-20261002.tar.gz) 和 [批次记录](msa-extension-20261002.json)。每项保存 `structural_evidence` 与 `measurement_evidence`，没有凭晶体结构编造亲和力/功能测量，也没有赋实验阳性或阴性标签。
+第二批8项使用 [prepare_extension.py](_prep/prepare_extension.py)，仅准备尚未发布为validated的输入；它不会改写已发布的输入。真实8-query MSA原始返回保存于 [msa-extension-20261002.tar.gz](_msa/msa-extension-20261002.tar.gz) 和 [批次记录](_msa/msa-extension-20261002.json)。每项保存 `structural_evidence` 与 `measurement_evidence`，没有凭晶体结构编造亲和力/功能测量，也没有赋实验阳性或阴性标签。
 
 CD38采用1YH3连续抗原与5F1K MU1053做243个相同残基Cα刚性对齐，RMSD为1.0970 Å；移植起点有6对小于2.3 Å的原子接触，最短1.1382 Å。它需要探索agent先诊断、重排或修正姿态，不能当成原实验复合物或成熟设计。vWF-A1的一对2.2871 Å短接触来自原晶体坐标，与移植引入的碰撞分开记录。HSA域裁截、CD38跨结构移植、三个无关支架的结合状态均为未知。
 

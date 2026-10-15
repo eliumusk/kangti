@@ -1,6 +1,6 @@
 """Prepare the 2026-10-03 surface/receptor panel of 14 human antigens; never predict/reward.
 
-Run: assets/envs/biology/bin/python targets/prepare_panel50_surface.py [target ...]
+Run: assets/envs/biology/bin/python targets/_prep/prepare_panel50_surface.py [target ...]
 Existing frozen MSA/provenance are required. Completed entries are published
 atomically in panel50-surface-validation-20261003.json only after real tool validation.
 """
@@ -209,7 +209,7 @@ def continuity(residues):
 
 
 def publish(value):
-    path=ROOT/'targets/panel50-surface-validation-20261003.json'
+    path=ROOT/'targets/_validation/panel50-surface-validation-20261003.json'
     state=json.loads(path.read_text()) if path.exists() else {'status':'in_progress','targets':[]}
     state['targets']=[x for x in state['targets'] if x['target']!=value['target']]+[value]
     state['status']='completed' if len(state['targets'])==len(PANEL) and all(x['validated'] for x in state['targets']) else 'in_progress'
@@ -250,7 +250,7 @@ def sidechain_audit(c):
 
 def prepare(cfg):
     name=cfg['id'];folder=ROOT/'targets'/name
-    existing=ROOT/'targets/panel50-surface-validation-20261003.json'
+    existing=ROOT/'targets/_validation/panel50-surface-validation-20261003.json'
     if existing.exists() and any(x['target']==name and x.get('validated') for x in json.loads(existing.read_text())['targets']):
         print(name,'already published; frozen inputs unchanged',flush=True);return
     path=source(folder,cfg['pdb']);source_rs=canonical(chain(path,cfg['antigen']))

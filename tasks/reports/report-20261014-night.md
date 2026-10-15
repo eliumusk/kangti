@@ -1,4 +1,4 @@
-# 夜批结果（2026-10-14T09:12Z 刷新）
+# 夜批结果（2026-10-14T09:50Z 刷新）
 
 ## 两个任务书口径对比
 
@@ -31,5 +31,5 @@
 
 注意：旧口径的通过候选几乎全部集中在 `arc-nl` 一个 site，比较通过率时请把 site 拆开看。
 
-数字来源：`tasks/reward-audit/candidates.tsv`（由 `tasks/reward_audit.py` 重扫 runs/ 得到）。
-阈值未改动；逐规则分布见 `tasks/reward-audit/reward-audit-*.md`。
+数字来源：`tasks/outputs/reward-audit/candidates.tsv`（由 `tasks/tools/reward_audit.py` 重扫 runs/ 得到）。
+阈值未改动；逐规则分布见 `tasks/outputs/reward-audit/reward-audit-*.md`。

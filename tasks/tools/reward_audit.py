@@ -5,14 +5,14 @@ reports (a) per-rule pass rates, (b) per-site pass counts, (c) the near-miss
 leaderboard. It never edits a threshold: the question this answers is which rules
 the current designs can actually reach, so the experts can decide.
 
-Usage: python3 tasks/reward_audit.py [--cached|--collect-only]
-Writes tasks/reward-audit/{candidates.tsv,reward-audit-<date>.md}.
+Usage: python3 tasks/tools/reward_audit.py [--cached|--collect-only]
+Writes tasks/outputs/reward-audit/{candidates.tsv,reward-audit-<date>.md}.
 """
 from pathlib import Path
 import argparse, json, statistics, time
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'tasks/reward-audit'
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / 'tasks/outputs/reward-audit'
 CACHE = OUT / 'candidates.tsv'
 COLUMNS = ('run', 'target', 'site', 'label', 'reward_version', 'report', 'id', 'status',
            'rules_passed', 'rules_total', 'failed_rules', 'unavailable_rules')
@@ -232,7 +232,7 @@ def near_misses(rows, limit=25):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--cached', action='store_true',
-                        help='reuse tasks/reward-audit/candidates.tsv instead of walking runs/ again')
+                        help='reuse tasks/outputs/reward-audit/candidates.tsv instead of walking runs/ again')
     parser.add_argument('--collect-only', action='store_true', help='refresh the cache only')
     args = parser.parse_args()
     rows, metrics = (load_cache(), load_metrics()) if args.cached else collect()

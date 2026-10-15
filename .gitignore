@@ -23,9 +23,9 @@ assets/sources/**/checkpoints/
 tasks/boltzgen-paper-targets/adaptyv_data.zip
 tasks/boltzgen-paper-targets/adaptyv_data/
 tasks/boltzgen-paper-targets/seed-check-20261012/
-tasks/*/results/
-tasks/*/output/
-tasks/*/tmp/
+tasks/**/results/
+tasks/**/output/
+tasks/**/tmp/
 
 # 下列工具是上游 git 仓库的本地克隆（含我们的补丁），由 assets/manifests/<tool>.json
 # 钉住 commit 与逐文件 sha256，不纳入本仓库（避免嵌套仓库）；安装方式见各 README.kangti.md。
@@ -36,15 +36,14 @@ assets/sources/rfantibody/
 
 # 批次/冒烟日志是现场证据，留在磁盘不进 Git：它们会被持续追加，
 # 纳入版本库只会让每次提交带上无意义的 diff。
+tasks/logs/
 tasks/**/logs/
 tasks/**/*-logs/
 tasks/**/*.log
 tasks/**/nohup*.out
-# fleet 批次目录（queue.log、逐次尝试日志、summary.tsv）是现场证据，留在磁盘不进 Git
-tasks/fleet-*/
+# 在跑批次目录（queue.log、逐次尝试日志、summary.tsv）是现场证据，留在磁盘不进 Git
+tasks/batches/fleet-*/
+tasks/archive/**/fleet-*/
 
-# 审计与复核包是从 runs/ 重新生成的产物（脚本：tasks/reward_audit.py、tasks/expert_review.py）
-tasks/reward-audit/
-tasks/expert-review-*/
-tasks/expert-review-*.zip
-tasks/night-driver.n006
+# 审计与复核包是从 runs/ 重新生成的产物（脚本：tasks/tools/reward_audit.py、tasks/tools/expert_review.py）
+tasks/outputs/
