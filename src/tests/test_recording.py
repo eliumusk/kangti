@@ -63,3 +63,24 @@ class RecordingTests(unittest.TestCase):
             self.assertTrue(record["incomplete"])
             self.assertEqual(record["malformed_lines"], [3])
             self.assertEqual(path.read_bytes(), original)
+
+    def test_a_turn_the_endpoint_refused_is_a_failed_truncated_tail(self):
+        # 2026-10-15: the gateway refused a request mid-session and the run ended with
+        # the session still open. That is a failed tail, not a completion, so the
+        # record has to say so without anyone reading the console log.
+        events = [
+            {"type": "session_meta", "payload": {"id": "child", "parent_thread_id": "parent"}},
+            {"type": "event_msg", "payload": {"type": "task_started"}},
+            {"type": "response_item", "payload": {"type": "function_call", "call_id": "one"}},
+            {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "one"}},
+            {"type": "event_msg", "payload": {"type": "turn.failed"}}]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "child.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+            (root / "parent.jsonl").write_text(json.dumps({"type": "session_meta",
+                                                           "payload": {"id": "parent"}}))
+            record, = [r for r in index_sessions(root) if r["id"] == "child"]
+            self.assertEqual(record["turns_failed"], 1)
+            self.assertEqual(record["turn_state"], "failed")
+            self.assertTrue(record["truncated"])
+            self.assertTrue(record["incomplete"])

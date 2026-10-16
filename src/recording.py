@@ -5,6 +5,11 @@ main agent legitimately aborts an interim worker turn (`turn_aborted`) to send a
 follow-up; that is a redirect, not a truncated tail. A session only counts as
 truncated when it ends still running or on an abort with no later completion, so
 the verdict tracks the tail the SFT export actually needs.
+
+A `turn.failed` counts as a failed tail too: on 2026-10-15 the endpoint refused a
+request mid-session (`reasoning_text` not passed back) and 41 of the batch's runs
+ended that way with the session still open. Counting it separately keeps that
+failure readable in `run.json` instead of having to grep the console log.
 """
 from collections import Counter
 from pathlib import Path
@@ -12,7 +17,8 @@ from pathlib import Path
 from utils import file_hash, iter_jsonl
 
 
-TURN_STATES = {"task_started": "running", "task_complete": "completed", "turn_aborted": "aborted"}
+TURN_STATES = {"task_started": "running", "task_complete": "completed", "turn_aborted": "aborted",
+               "turn.failed": "failed"}
 
 
 def index_sessions(directory):
@@ -57,7 +63,8 @@ def index_sessions(directory):
             "unmatched_calls": list((calls - outputs).elements()),
             "unmatched_outputs": list((outputs - calls).elements()),
             "turns_started": events["task_started"], "turns_completed": events["task_complete"],
-            "turns_aborted": events["turn_aborted"], "turn_state": turn_state or "none",
+            "turns_aborted": events["turn_aborted"], "turns_failed": events["turn.failed"],
+            "turn_state": turn_state or "none",
             "truncated": truncated, "compactions": compactions, "incomplete": incomplete})
     ids = {r["id"] for r in records if r["id"]}
     for record in records:

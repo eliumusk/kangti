@@ -7,6 +7,8 @@ assets/*
 __pycache__/
 *.py[cod]
 *.egg-info/
+# SFT 导出产物（samples.jsonl 可达上百 MB）：从 runs/ 重新生成即可，不进 Git
+dataset/
 
 # 模型权重与二进制不进 Git（见 README「依赖环境和模型不提交到 Git」）
 assets/sources/**/weights/

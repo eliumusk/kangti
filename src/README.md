@@ -17,8 +17,32 @@
 | `sft_export.py` | 从子智能体会话导出 SFT 样本（`{id,messages,tools}`），按 site×任务方向去重；只读 `runs/`，产物落 `dataset/` |
 | `settings.py` | 读 `config.toml` 与 `targets/<靶点>/target.json`，拼出本次 context |
 | `utils.py` | JSON 原子写、哈希、路径越界检查、序列差异、jsonl 迭代 |
+| `env/` | 连接层：把一次 `run.py` 启动包成 episode，按 RSI 任务契约给出 `plan(config)` / `results(run_root)`；只读 `runs/`，不碰跑路径 |
 | `biology/` | 科学计算，不含任何 agent 决策 |
 | `tests/` | 单元测试，改 `src/` 后必跑 |
+
+## env/
+
+给递归自我改进（RSI）那类驱动层用的连接层。**不在任何在跑 run 的依赖路径上**：它只
+spawn `src/run.py`、只读启动器与工具已经写下的东西，永远不写 run 目录（`runs/` 只追加）。
+
+| 文件 | 职责 |
+|---|---|
+| `env/types.py` | `Stage` / `Plan`（RSI-Anything runner 的契约形状）与 `Observation`（一次 episode 的可比数字） |
+| `env/episode.py` | 一次 episode = 一次 `run.py`：argv 渲染、进程执行、从 `run.json` + `reward-report.json` 读回 |
+| `env/adapter.py` | 纳米抗体面板作为 RSI 任务：`plan(config)` / `results(run_root)`，site 现读 `targets/*/target.json` |
+| `env/__main__.py` | `python -m env plan\|run\|results` |
+
+```bash
+# run_root 只放驱动层自己的状态（config.json/state.json/logs），episode 仍然是 runs/ 下的真 run
+PYTHONPATH=src python3 -m env plan    --sites pdl1-vhh-exploration --hours 0.5 --workers 1 --gpus 7 --run-root tasks/outputs/rsi/demo
+PYTHONPATH=src python3 -m env run     --run-root tasks/outputs/rsi/demo --resume
+PYTHONPATH=src python3 -m env results --run-root tasks/outputs/rsi/demo
+```
+
+`score` 就是十五关全过、去重后的候选数（`fleet.summarize` 的口径）；`unfinished` /
+`truncated` / `failed_rules` 用来区分"没找到"和"跑坏了"。默认 `--history none`：分臂
+之间不能互相读到对方的答案。
 
 ## biology/
 
