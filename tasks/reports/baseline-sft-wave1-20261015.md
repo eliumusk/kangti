@@ -1,0 +1,149 @@
+# 2026-10-15 批次基线（sft-wave1 / sft-wave1b）
+
+这份文件固定一个数：**后续任何 arm（harness 改造、连接层、提示词改动）都要和它对表**。
+口径是 `fleet.summarize` 的计数规则（未完成的 reward panel 跳过不短算，候选按
+`sequence` 去重、无 `sequence` 时按 `id`），所以 episode 的 `submitted/evaluated/passed`
+和这里的数字可以直接比。
+
+## 计数对象
+
+- 标签 `sft-wave1` 与 `sft-wave1b`，`run.json.status == completed`。
+- **55 个 run / 55 个 site**（`sft-wave1` 23 个 + `sft-wave1b` 32 个），逐站点见表末。
+- 合计：**submitted 14063 / evaluated 12831 / passed 891（6.34%）**。
+
+## 批次配置（对表时必须一致）
+
+| 项 | 值 |
+|---|---|
+| 派发 | wave1 57 unit、6 主机 × 2 lane；wave1b 复跑未完成站点 |
+| 每个 run | `--workers 2 --hours 3.0`，`--gpus 0..7`（同机两 lane 共享 8 卡） |
+| backend / 模型 | `codex` / `deepseek-v4.1-flash`（codex 0.158.0） |
+| `history_mode` | **`all`**（容器内可见 `runs/`，agent 可读历史候选） |
+
+## 状态账
+
+| 标签 | run 总数 | completed | failed | incomplete | timeout |
+|---|---:|---:|---:|---:|---:|
+| `sft-wave1` | 104 | 23 | 77 | 2 | 2 |
+| `sft-wave1b` | 35 | 32 | 3 | 0 | 0 |
+
+## 三条必须一起读的口径警告
+
+1. **端点故障（当时最大的混淆项）**：10-15 有 **59 个 run** 在
+   `deepseek-v4.1-flash` 上撞到 `invalid_request: The reasoning_text in the thinking mode
+   must be passed back to the API`，其中 41 个直接判 failed。`stderr.log` 同时出现
+   `failed to record rollout items: thread … not found`。这解释了 wave1 里 77 个 failed
+   的绝大部分——是网关/协议问题，不是科学或工具失败。跨批次比 `failed` 数之前先看这个。
+2. **`history_mode=all`，基线的一部分分是"复测历史候选"挣来的**：按 worker 产物里
+   带 `reuse*` 命名的文件/目录数做存在性信号，55 个 run 里 38 个有该痕迹；`arc-nl` 最极端
+   （2896），其 summary 自述 **189 条 15/15 中 132 条是历史候选复测**、本 run 新建 93 条。
+   因此 `passed` 不等于"三轮 3 小时能从头设计出多少"：真要和冷启动 arm（`--history none`）
+   比，必须把复用部分拆出来（`rfk`、`cfl1`、`bcma`、`cep164-ntd` 等 reuse 信号为 0 的站点
+   才是干净对照）。
+3. **基线跑在 10-15 的代码上**：`d4015cd` 的两段式 funnel（Stage I 短路）之后，"Stage I 未过"
+   且"PyRosetta 指标缺失"的候选由 `incomplete` 变成 `fail`，`evaluated` 可能略微上升；
+   **`passed` 语义没变**（15 条硬 AND，短路只跳过不可能翻盘的阶段）。`run.json` 里
+   `source_sha256` 记录了基线当时的 src 指纹，需要严格复现时可对照。
+
+## 另一条值得记住的观测：completed ≠ 有产出
+
+55 个 completed run 里有 9 个 `submitted` 接近 0（`il22`、`il4-il4ra` 完全为 0；`hnmt` 1、
+`mphosph8-cd` 1、`il3-germinal` 15、`her2-d4-fragment` 14、`il6` 41、`pdl1` 55、
+`lag3-d34` 49）。抽查 `il22`：3 个 session 全部 `turn_state=completed`、无 truncation，
+但 `workers/` 下**一个 reward-report 都没有**——agent 探索满 3 小时却没把候选送进评分。
+这类 run 的 GPU 时间没有换成任何可评证据，是"过程是否 make sense"要盯的一类。
+
+## 对表用的站点
+
+首个 arm（`tasks/outputs/rsi/wave1-repro-a|b/`，label `repro-wave1`）选了 4 个站点，
+覆盖"重度复用 / 干净高信号 / 干净中信号 / 零通过对照"四档：
+
+| 站点 | 基线 passed | 基线提交 | reuse 信号 | 为什么选它 |
+|---|---:|---:|---:|---|
+| `arc-nl-vhh-exploration` | 189 | 318 | 2896 | 全批最高通过率，且复用路径最重 |
+| `cfl1-vhh-exploration` | 117 | 444 | 0 | 干净、通过条数多 |
+| `rfk-vhh-exploration` | 85 | 228 | 0 | 干净，通过率 37% |
+| `lyz-vhh-exploration` | 0 | 148 | 4 | 零通过对照：若突然大量通过说明评分链出问题 |
+
+## 对表可信度：arm 和基线到底差哪些代码
+
+比 `run.json.source_sha256` 逐文件指纹（arm 用 2026-10-16 的工作树，即 commit `584a272` + 未提交的文档改动）：
+
+| 站点 | 基线 commit | prompt 模板 | `src/` 差异 | 其它差异 |
+|---|---|---|---|---|
+| `arc-nl` | `d4015cd` | `fd5590eb`（同 arm） | 仅 `src/README.md`、`src/recording.py`、`src/tests/test_recording.py` | 无 |
+| `cfl1` | `d4015cd` | `fd5590eb`（同 arm） | 同上 | 无 |
+| `rfk` | `d4015cd` | `fd5590eb`（同 arm） | 同上 | 无 |
+| `lyz` | `e30cd6b` | `9c791f00`（**旧模板**） | 同上 | `prompts/main.md` 也不同 |
+
+读法：**四个基线里三个（arc-nl / cfl1 / rfk）与 arm 的 reward 链、工具注册表、提示词模板完全一致**，
+唯一差异是 `src/recording.py`（会话截断判定，跑在 episode 结束之后，改不了候选数）与两份文档/单测。
+所以这三个站点的对表是同口径的；`lyz` 是旧模板，只能当趋势参考。
+
+另有一处环境差异要记住：arm 看到的是 **207 个 site 的面板**（基线当时 57 个），
+`targets/` 下多出 4263 个文件。它抬高的是"主智能体读到无关靶点材料"的概率，不是评分口径。
+
+提示词模板在 10-15 当天改过一次：135 个 wave1/wave1b run 里 **103 个用旧模板 `9c791f00`、
+36 个用新模板 `fd5590eb`**（wave1b 全部 + wave1 里少数）。跨两个 wave 汇总数字时，
+这不是同一个提示词条件下的两组样本。
+
+## 逐站点基线（按 passed 排序）
+
+| site | wave | submitted | evaluated | passed | pass rate | open panels | reuse artifacts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `arc-nl-vhh-exploration` | a1b | 318 | 315 | **189** | 59.4% | 0 | 2896 |
+| `cfl1-vhh-exploration` | a1b | 444 | 373 | **117** | 26.4% | 1 | 0 |
+| `cep164-ntd-vhh-exploration` | a1b | 291 | 256 | **89** | 30.6% | 2 | 0 |
+| `rfk-vhh-exploration` | a1 | 228 | 218 | **85** | 37.3% | 0 | 0 |
+| `bcma-vhh-exploration` | a1b | 390 | 390 | **68** | 17.4% | 1 | 0 |
+| `egfr-vhh-exploration` | a1b | 334 | 303 | **66** | 19.8% | 0 | 88 |
+| `idi2-vhh-exploration` | a1b | 127 | 119 | **48** | 37.8% | 0 | 4 |
+| `ctla4-vhh-exploration` | a1b | 412 | 367 | **36** | 8.7% | 0 | 0 |
+| `hsa-d2-vhh-exploration` | a1b | 104 | 98 | **31** | 29.8% | 0 | 113 |
+| `il20-il20ra-site` | a1 | 146 | 118 | **26** | 17.8% | 1 | 0 |
+| `phhy-vhh-exploration` | a1 | 170 | 165 | **21** | 12.4% | 0 | 73 |
+| `cd28-vhh-exploration` | a1b | 330 | 313 | **18** | 5.5% | 0 | 2 |
+| `epo-vhh-exploration` | a1b | 138 | 133 | **17** | 12.3% | 0 | 1 |
+| `il4ra-vhh-exploration` | a1 | 399 | 383 | **17** | 4.3% | 0 | 0 |
+| `isg15-vhh-exploration` | a1 | 157 | 139 | **16** | 10.2% | 0 | 55 |
+| `il20-il20rb-site` | a1 | 255 | 251 | **10** | 3.9% | 1 | 1 |
+| `gsn-vhh-exploration` | a1b | 145 | 129 | **7** | 4.8% | 1 | 364 |
+| `ox40-vhh-exploration` | a1 | 466 | 397 | **7** | 1.5% | 1 | 509 |
+| `pmvk-vhh-exploration` | a1 | 125 | 125 | **6** | 4.8% | 0 | 0 |
+| `cd86-vhh-exploration` | a1 | 77 | 76 | **4** | 5.2% | 0 | 0 |
+| `cd9-ec2-vhh-exploration` | a1b | 234 | 234 | **4** | 1.7% | 0 | 0 |
+| `il2-vhh-exploration` | a1b | 628 | 499 | **4** | 0.6% | 0 | 419 |
+| `cfh-vhh-exploration` | a1b | 433 | 323 | **3** | 0.7% | 1 | 4 |
+| `il15-vhh-exploration` | a1b | 462 | 421 | **2** | 0.4% | 7 | 0 |
+| `4-1bb-vhh-exploration` | a1 | 458 | 442 | **0** | 0.0% | 1 | 0 |
+| `bace1-vhh-exploration` | a1b | 62 | 61 | **0** | 0.0% | 0 | 304 |
+| `caix-catalytic-vhh-exploration` | a1b | 125 | 125 | **0** | 0.0% | 0 | 463 |
+| `cd16a-vhh-exploration` | a1 | 592 | 592 | **0** | 0.0% | 4 | 0 |
+| `cd38-vhh-exploration` | a1 | 224 | 224 | **0** | 0.0% | 0 | 67 |
+| `cd40-vhh-exploration` | a1 | 95 | 95 | **0** | 0.0% | 0 | 154 |
+| `cd47-vhh-exploration` | a1b | 533 | 508 | **0** | 0.0% | 0 | 0 |
+| `cdkn2a-vhh-exploration` | a1b | 547 | 525 | **0** | 0.0% | 0 | 115 |
+| `fgf2-vhh-exploration` | a1b | 215 | 214 | **0** | 0.0% | 0 | 8 |
+| `fxn-vhh-exploration` | a1b | 221 | 203 | **0** | 0.0% | 0 | 4 |
+| `gmcsf-vhh-exploration` | a1b | 184 | 183 | **0** | 0.0% | 1 | 2 |
+| `her2-d4-fragment-vhh-exploration` | a1 | 14 | 0 | **0** | 0.0% | 0 | 9 |
+| `hnmt-vhh-exploration` | a1 | 1 | 0 | **0** | 0.0% | 0 | 0 |
+| `il13-vhh-exploration` | a1b | 252 | 217 | **0** | 0.0% | 0 | 0 |
+| `il18-vhh-exploration` | a1b | 199 | 190 | **0** | 0.0% | 0 | 1 |
+| `il1b-vhh-exploration` | a1 | 308 | 298 | **0** | 0.0% | 0 | 3 |
+| `il21-vhh-exploration` | a1 | 102 | 97 | **0** | 0.0% | 0 | 1 |
+| `il22-vhh-exploration` | a1b | 0 | 0 | **0** | - | 0 | 9 |
+| `il3-germinal-site` | a1b | 15 | 0 | **0** | 0.0% | 0 | 6 |
+| `il33-vhh-exploration` | a1 | 419 | 373 | **0** | 0.0% | 0 | 3 |
+| `il4-il4ra-site` | a1b | 0 | 0 | **0** | - | 0 | 0 |
+| `il6-vhh-exploration` | a1b | 41 | 0 | **0** | 0.0% | 0 | 1 |
+| `lag3-d34-vhh-exploration` | a1 | 49 | 0 | **0** | 0.0% | 0 | 0 |
+| `lif-vhh-exploration` | a1 | 0 | 0 | **0** | - | 7 | 0 |
+| `lyz-vhh-exploration` | a1 | 148 | 148 | **0** | 0.0% | 0 | 4 |
+| `mphosph8-cd-vhh-exploration` | a1b | 1 | 0 | **0** | 0.0% | 0 | 5 |
+| `pd1-vhh-exploration` | a1 | 521 | 471 | **0** | 0.0% | 2 | 0 |
+| `pdl1-vhh-exploration` | a1b | 55 | 0 | **0** | 0.0% | 0 | 0 |
+| `tigit-vhh-exploration` | a1b | 269 | 252 | **0** | 0.0% | 1 | 127 |
+| `tim3-vhh-exploration` | a1 | 659 | 527 | **0** | 0.0% | 1 | 0 |
+| `vwf-a1-vhh-exploration` | a1b | 941 | 941 | **0** | 0.0% | 5 | 7 |
+| **total (55 sites)** | | **14063** | **12831** | **891** | **6.34%** | **38** | |
