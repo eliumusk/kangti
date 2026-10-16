@@ -47,6 +47,8 @@ def episodes(config, root=ROOT):
         # `next_name` is the launcher's own naming rule (date, slug, label, index) and
         # it already skips names in use, including the archived runs.
         entry.setdefault("name", run.next_name(entry["target"], {"id": entry["site"]}, label))
+        # The label belongs to the entry: an episode has to be renderable from itself.
+        entry.setdefault("label", label)
         for option in EPISODE_OPTIONS:
             entry.setdefault(option, config.get(option))
         # Arms must not read each other's answers; a recipe has to ask for history.
@@ -62,8 +64,8 @@ def stage(entry, config, root=ROOT):
                  command=tuple(episode_command(root, python,
                                                **{key: entry.get(key) for key in
                                                   ("name", "target", "site", "workers", "gpus",
-                                                   "hours", "task", "main_prompt", "history")},
-                                               label=config.get("label", "rsi"))),
+                                                   "hours", "label", "task", "main_prompt",
+                                                   "history")})),
                  cwd=Path(root),
                  expected=(Path(root) / "runs" / entry["name"] / "run.json",))
 
@@ -73,10 +75,26 @@ def plan(config, root=ROOT):
     return Plan(tuple(stage(entry, config, root) for entry in episodes(config, root)))
 
 
+def reconcile(state, root=ROOT):
+    """Fold what is on disk back into the driver's state, and return the observations.
+
+    The episodes are real runs, so the run record -- not the driver's state file -- is
+    the truth. A driver that was killed mid-episode, or a machine that rebooted, still
+    reports the right answer, and `results` never depends on the driver having stayed
+    alive to write it down.
+    """
+    observations = []
+    for entry in state.get("episodes") or []:
+        observation = read_episode(Path(root) / "runs" / entry["name"])
+        entry.update(status=observation.status, observation=observation.as_dict())
+        observations.append(observation)
+    return observations
+
+
 def results(run_root, root=ROOT):
     """Every episode this run root launched, with the totals a driver compares on."""
     state = read_json(Path(run_root) / "state.json")
-    observations = [read_episode(Path(root) / "runs" / entry["name"]) for entry in state["episodes"]]
+    observations = reconcile(state, root)
     totals = {"episodes": len(observations), "submitted": 0, "evaluated": 0, "passed": 0,
               "seconds": 0.0}
     for observation in observations:

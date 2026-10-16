@@ -16,7 +16,7 @@ from pathlib import Path
 from settings import ROOT
 from utils import now, read_json, write_json
 
-from env.adapter import episodes, plan, results
+from env.adapter import episodes, plan, reconcile, results
 from env.episode import run_episode
 
 
@@ -81,28 +81,31 @@ def execute(config, root, args):
 
     The state file is rewritten after every episode, so a driver or a machine that
     dies mid-batch still shows exactly which episodes ran and what they produced.
+    A resumed run root continues the episode list it recorded rather than resolving
+    the recipe again -- re-resolving would name the next episodes -002, -003 and
+    silently launch a second copy of work that is already finished.
     """
-    resolved = episodes(config)
     state_path = root / "state.json"
+    root.mkdir(parents=True, exist_ok=True)
     if args.resume and state_path.is_file():
         state = read_json(state_path)
-        finished = {entry["name"] for entry in state["episodes"]
-                    if (entry.get("observation") or {}).get("status") in FINISHED}
-        resolved = [entry for entry in resolved if entry["name"] not in finished]
     else:
         state = {"label": config.get("label", "rsi"), "started_at": now(), "episodes": []}
-    root.mkdir(parents=True, exist_ok=True)
+        state["episodes"] = [dict(entry, status="pending") for entry in episodes(config)]
     write_json(root / "config.json", config)
-    known = {entry["name"] for entry in state["episodes"]}
-    state["episodes"] += [dict(entry, status="pending") for entry in resolved
-                          if entry["name"] not in known]
-    write_json(state_path, state)
+    # Disk is the truth: an episode that ran while this driver was gone is already done.
+    reconcile(state, ROOT)
     by_name = {entry["name"]: entry for entry in state["episodes"]}
+    resolved = [entry for entry in state["episodes"] if entry["status"] not in FINISHED] \
+        if args.resume else state["episodes"]
+    write_json(state_path, state)
     python = config.get("python") or "python3"
     for entry in resolved:
         observation, result = run_episode(ROOT, python, root / "logs", entry)
-        by_name[entry["name"]].update(status=result["status"], observation=observation.as_dict(),
-                                      finished_at=now())
+        # `status` is the run's own verdict (what a later reconcile would read back);
+        # the launcher's process status is kept beside it so a launch failure stays visible.
+        by_name[entry["name"]].update(status=observation.status, observation=observation.as_dict(),
+                                      launcher_status=result["status"], finished_at=now())
         write_json(state_path, state)
         print(json.dumps({"episode": observation.episode, "status": observation.status,
                           "passed": observation.passed, "evaluated": observation.evaluated,

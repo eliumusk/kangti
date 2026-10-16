@@ -88,7 +88,7 @@ def read_episode(directory, record=None):
 
 
 def episode_command(root, python, name, target, site, workers=None, gpus=None, hours=None,
-                    label="rsi", task=None, main_prompt=None, history="none"):
+                    label=None, task=None, main_prompt=None, history="none"):
     """The `src/run.py` argv for one episode.
 
     `--name` is always explicit so the driver knows the run directory before the
@@ -96,7 +96,7 @@ def episode_command(root, python, name, target, site, workers=None, gpus=None, h
     other's answers, and an omitted option is omitted rather than sent as a default.
     """
     argv = [python, str(Path(root) / "src/run.py"), "--target", target, "--site", site,
-            "--name", name, "--label", label, "--history", history]
+            "--name", name, "--label", label or "rsi", "--history", history or "none"]
     for flag, value in (("--workers", workers), ("--gpus", gpus), ("--hours", hours),
                         ("--task", task), ("--main-prompt", main_prompt)):
         if value is not None:
@@ -112,7 +112,11 @@ def run_episode(root, python, log_dir, entry, timeout=None):
     """
     if timeout is None and entry.get("hours"):
         timeout = float(entry["hours"]) * 3600 + CLEANUP_SECONDS
-    argv = episode_command(root, python, **{key: entry.get(key) for key in COMMAND_KEYS})
+    values = {key: entry.get(key) for key in COMMAND_KEYS}
+    missing = [key for key in ("name", "target", "site") if not values.get(key)]
+    if missing:
+        raise ValueError("Episode is missing " + ", ".join(missing))
+    argv = episode_command(root, python, **values)
     result = run_process(argv, Path(root), Path(log_dir), timeout,
                          stdout_name=f"{entry['name']}.jsonl")
     observation = read_episode(Path(root) / "runs" / entry["name"])

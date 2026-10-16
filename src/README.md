@@ -44,6 +44,13 @@ PYTHONPATH=src python3 -m env results --run-root tasks/outputs/rsi/demo
 `truncated` / `failed_rules` 用来区分"没找到"和"跑坏了"。默认 `--history none`：分臂
 之间不能互相读到对方的答案。
 
+**磁盘是唯一事实源。** `state.json` 只是缓存：`results` 与 `run --resume` 都会先按
+`runs/<episode>/run.json` 重新对账，所以驱动进程被杀掉、机器重启都不会丢结论（episode
+本身是 `run.py` 起的，它会自己收尾）。`--resume` 续的是 state 里记下的那份 episode 列表，
+不是重新解析配方——重新解析会生成 -002 这样的新名字，把已经做完的工作又跑一遍。
+另外驱动要用 `setsid nohup … &` 之类真正脱离终端的方式起：驱动被回收时 episode 照跑，
+但 state 会停在 pending，直到下次对账。
+
 ## biology/
 
 | 文件 | 职责 |

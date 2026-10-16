@@ -11,7 +11,7 @@ import time
 import unittest
 
 import env.adapter as adapter
-from env.episode import episode_command, read_episode, reward_totals
+from env.episode import COMMAND_KEYS, episode_command, read_episode, reward_totals
 from fleet import summarize
 from settings import ROOT
 
@@ -137,8 +137,29 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(stage.expected, (ROOT / "runs" / entry["name"] / "run.json",))
         self.assertIn("--site", stage.command)
 
+    def test_an_episode_renders_a_command_of_strings_on_its_own(self):
+        # A smoke run died on exactly this: the recipe's label never reached the entry,
+        # so the argv carried a None and Popen refused it after the state was written.
+        entry, = adapter.episodes({"sites": ["pdl1-vhh-exploration"], "label": "rsi"})
+        argv = episode_command(ROOT, "python3", **{key: entry.get(key) for key in COMMAND_KEYS})
+        self.assertTrue(all(isinstance(argument, str) for argument in argv), argv)
+        self.assertEqual(argv[argv.index("--label") + 1], "rsi")
+
 
 class ResultsTests(unittest.TestCase):
+    def test_reconcile_takes_a_finished_episode_from_disk_not_from_memory(self):
+        # A driver that is killed mid-episode leaves its state at `pending`; run.py keeps
+        # going and writes the record itself, so resuming has to believe the disk.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            episode_tree(root, "20261016-pdl1-rsi-001", "rsi", "pdl1-vhh-exploration", [panel()])
+            state = {"label": "rsi", "episodes": [{"name": "20261016-pdl1-rsi-001",
+                                                  "status": "pending"}]}
+            observation, = adapter.reconcile(state, root=root)
+            self.assertEqual(observation.status, "completed")
+            self.assertEqual(state["episodes"][0]["status"], "completed")
+            self.assertEqual(state["episodes"][0]["observation"]["passed"], 1)
+
     def test_results_add_up_the_episodes_the_run_root_recorded(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
