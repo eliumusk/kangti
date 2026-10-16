@@ -148,12 +148,39 @@ def dispatch(units, lanes, args, root, log_directory, journal):
     return outcomes
 
 
-def summarize(root, label):
-    """Count candidates per site: submitted, fully evaluated, and all 15 gates passed.
+# A candidate the reward chain measured more than once inside one run settles on its most
+# informative verdict: `pass` beats `fail` beats `incomplete`, because `incomplete` means
+# "no verdict" rather than a fifth outcome. Without a rule the count would depend on the
+# order `rglob` happens to walk the panels, and the same run would report two different
+# pass totals for one disk.
+VERDICT_RANK = {"pass": 2, "fail": 1, "incomplete": 0}
 
-    A reward directory is rewritten in place while a panel is still being measured,
-    so a report that says it is unfinished is skipped rather than counted short.
+
+def tally(directory):
+    """One run's reward panels as candidate verdicts plus the rule histograms.
+
+    A reward directory is rewritten in place while a panel is still being measured, so a
+    report that says it is unfinished is skipped rather than counted short.
     """
+    totals = {"candidates": {}, "unfinished_panels": 0, "failed_rules": {}, "short_circuit": {}}
+    for report_path in sorted(Path(directory).rglob("reward-report.json")):
+        report = read_json(report_path)
+        if report.get("measurement_complete") is False or "candidates" not in report:
+            totals["unfinished_panels"] += 1
+            continue
+        for rule, count in (report.get("failed_rule_counts") or {}).items():
+            totals["failed_rules"][rule] = totals["failed_rules"].get(rule, 0) + count
+        for stage, count in (report.get("short_circuit_counts") or {}).items():
+            totals["short_circuit"][stage] = totals["short_circuit"].get(stage, 0) + count
+        for candidate in report["candidates"]:
+            key, status = candidate.get("sequence") or candidate["id"], candidate["status"]
+            if key not in totals["candidates"] or VERDICT_RANK[status] > VERDICT_RANK[totals["candidates"][key]]:
+                totals["candidates"][key] = status
+    return totals
+
+
+def summarize(root, label):
+    """Count candidates per site: submitted, fully evaluated, and all 15 gates passed."""
     rows = {}
     for run in sorted((Path(root) / "runs").glob("*/")):
         record_path = run / "run.json"
@@ -165,20 +192,12 @@ def summarize(root, label):
         counters = rows.setdefault(record.get("site"), {
             "runs": 0, "submitted": 0, "evaluated": 0, "passed": 0, "unfinished_panels": 0})
         counters["runs"] += 1
-        seen = set()
-        for report_path in (run / "workers").rglob("reward-report.json"):
-            report = read_json(report_path)
-            if report.get("measurement_complete") is False or "candidates" not in report:
-                counters["unfinished_panels"] += 1
-                continue
-            for candidate in report["candidates"]:
-                key = candidate.get("sequence") or candidate["id"]
-                if key in seen:
-                    continue
-                seen.add(key)
-                counters["submitted"] += 1
-                counters["evaluated"] += candidate["status"] != "incomplete"
-                counters["passed"] += candidate["status"] == "pass"
+        totals = tally(run)
+        counters["unfinished_panels"] += totals["unfinished_panels"]
+        for status in totals["candidates"].values():
+            counters["submitted"] += 1
+            counters["evaluated"] += status != "incomplete"
+            counters["passed"] += status == "pass"
     return rows
 
 

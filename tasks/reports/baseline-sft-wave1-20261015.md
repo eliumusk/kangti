@@ -9,7 +9,7 @@
 
 - 标签 `sft-wave1` 与 `sft-wave1b`，`run.json.status == completed`。
 - **55 个 run / 55 个 site**（`sft-wave1` 23 个 + `sft-wave1b` 32 个），逐站点见表末。
-- 合计：**submitted 14063 / evaluated 12831 / passed 891（6.34%）**。
+- 合计：**submitted 14063 / evaluated 13002 / passed 905（6.44%）**，口径见下节「计数规则修正」。
 
 ## 批次配置（对表时必须一致）
 
@@ -28,6 +28,18 @@
 | `sft-wave1b` | 35 | 32 | 3 | 0 | 0 |
 
 ## 三条必须一起读的口径警告
+
+### 计数规则修正（2026-10-16，`fleet.tally`）
+
+原 `fleet.summarize` 按 `rglob` 的目录遍历顺序去重：一个 run 里**同一个候选 id 被多个 panel
+测过、且判定不同**时，留下的是文件系统先列出的那一个。实测 `20261015-rfk-vhh-sft-wave1-002`
+有 **13/228** 个 id 属于这种情况，同一个 run 因此可以报出 82 / 85 / 86 三种通过数。
+现改为**取最有信息量的判定**（`pass` > `fail` > `incomplete`，`incomplete` 只表示"没判定"），
+计数与遍历顺序无关，`fleet.summarize` 与 `src/env/episode.py` 共用同一个 `fleet.tally`。
+修正后本表合计由 891 变为 **905**，移动的 5 个站点：`rfk` 82→86、`il20-il20ra` 24→28、
+`cep164-ntd` 87→90、`hsa-d2` 31→32、`phhy` 20→21；`evaluated` 由 12831 变为 13002
+（原本"先看到 incomplete"的 id 现在按另一 panel 的 `fail` 计入已评）。
+**本表与 arm 的 `python -m env results` 现在同口径。**
 
 1. **端点故障（当时最大的混淆项）**：10-15 有 **59 个 run** 在
    `deepseek-v4.1-flash` 上撞到 `invalid_request: The reasoning_text in the thinking mode
@@ -92,58 +104,58 @@
 | site | wave | submitted | evaluated | passed | pass rate | open panels | reuse artifacts |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `arc-nl-vhh-exploration` | a1b | 318 | 315 | **189** | 59.4% | 0 | 2896 |
-| `cfl1-vhh-exploration` | a1b | 444 | 373 | **117** | 26.4% | 1 | 0 |
-| `cep164-ntd-vhh-exploration` | a1b | 291 | 256 | **89** | 30.6% | 2 | 0 |
-| `rfk-vhh-exploration` | a1 | 228 | 218 | **85** | 37.3% | 0 | 0 |
+| `cfl1-vhh-exploration` | a1b | 444 | 383 | **122** | 27.5% | 1 | 0 |
+| `cep164-ntd-vhh-exploration` | a1b | 291 | 257 | **90** | 30.9% | 2 | 0 |
+| `rfk-vhh-exploration` | a1 | 228 | 221 | **86** | 37.7% | 0 | 0 |
+| `egfr-vhh-exploration` | a1b | 334 | 311 | **69** | 20.7% | 0 | 88 |
 | `bcma-vhh-exploration` | a1b | 390 | 390 | **68** | 17.4% | 1 | 0 |
-| `egfr-vhh-exploration` | a1b | 334 | 303 | **66** | 19.8% | 0 | 88 |
 | `idi2-vhh-exploration` | a1b | 127 | 119 | **48** | 37.8% | 0 | 4 |
-| `ctla4-vhh-exploration` | a1b | 412 | 367 | **36** | 8.7% | 0 | 0 |
-| `hsa-d2-vhh-exploration` | a1b | 104 | 98 | **31** | 29.8% | 0 | 113 |
-| `il20-il20ra-site` | a1 | 146 | 118 | **26** | 17.8% | 1 | 0 |
+| `ctla4-vhh-exploration` | a1b | 412 | 369 | **36** | 8.7% | 0 | 0 |
+| `hsa-d2-vhh-exploration` | a1b | 104 | 104 | **32** | 30.8% | 0 | 113 |
+| `il20-il20ra-site` | a1 | 146 | 124 | **28** | 19.2% | 1 | 0 |
 | `phhy-vhh-exploration` | a1 | 170 | 165 | **21** | 12.4% | 0 | 73 |
 | `cd28-vhh-exploration` | a1b | 330 | 313 | **18** | 5.5% | 0 | 2 |
 | `epo-vhh-exploration` | a1b | 138 | 133 | **17** | 12.3% | 0 | 1 |
-| `il4ra-vhh-exploration` | a1 | 399 | 383 | **17** | 4.3% | 0 | 0 |
+| `il4ra-vhh-exploration` | a1 | 399 | 389 | **17** | 4.3% | 0 | 0 |
 | `isg15-vhh-exploration` | a1 | 157 | 139 | **16** | 10.2% | 0 | 55 |
 | `il20-il20rb-site` | a1 | 255 | 251 | **10** | 3.9% | 1 | 1 |
-| `gsn-vhh-exploration` | a1b | 145 | 129 | **7** | 4.8% | 1 | 364 |
-| `ox40-vhh-exploration` | a1 | 466 | 397 | **7** | 1.5% | 1 | 509 |
+| `gsn-vhh-exploration` | a1b | 145 | 143 | **8** | 5.5% | 1 | 364 |
+| `ox40-vhh-exploration` | a1 | 466 | 403 | **7** | 1.5% | 1 | 509 |
 | `pmvk-vhh-exploration` | a1 | 125 | 125 | **6** | 4.8% | 0 | 0 |
 | `cd86-vhh-exploration` | a1 | 77 | 76 | **4** | 5.2% | 0 | 0 |
 | `cd9-ec2-vhh-exploration` | a1b | 234 | 234 | **4** | 1.7% | 0 | 0 |
-| `il2-vhh-exploration` | a1b | 628 | 499 | **4** | 0.6% | 0 | 419 |
+| `il2-vhh-exploration` | a1b | 628 | 536 | **4** | 0.6% | 0 | 419 |
 | `cfh-vhh-exploration` | a1b | 433 | 323 | **3** | 0.7% | 1 | 4 |
-| `il15-vhh-exploration` | a1b | 462 | 421 | **2** | 0.4% | 7 | 0 |
+| `il15-vhh-exploration` | a1b | 462 | 433 | **2** | 0.4% | 7 | 0 |
 | `4-1bb-vhh-exploration` | a1 | 458 | 442 | **0** | 0.0% | 1 | 0 |
 | `bace1-vhh-exploration` | a1b | 62 | 61 | **0** | 0.0% | 0 | 304 |
 | `caix-catalytic-vhh-exploration` | a1b | 125 | 125 | **0** | 0.0% | 0 | 463 |
 | `cd16a-vhh-exploration` | a1 | 592 | 592 | **0** | 0.0% | 4 | 0 |
 | `cd38-vhh-exploration` | a1 | 224 | 224 | **0** | 0.0% | 0 | 67 |
 | `cd40-vhh-exploration` | a1 | 95 | 95 | **0** | 0.0% | 0 | 154 |
-| `cd47-vhh-exploration` | a1b | 533 | 508 | **0** | 0.0% | 0 | 0 |
+| `cd47-vhh-exploration` | a1b | 533 | 520 | **0** | 0.0% | 0 | 0 |
 | `cdkn2a-vhh-exploration` | a1b | 547 | 525 | **0** | 0.0% | 0 | 115 |
 | `fgf2-vhh-exploration` | a1b | 215 | 214 | **0** | 0.0% | 0 | 8 |
-| `fxn-vhh-exploration` | a1b | 221 | 203 | **0** | 0.0% | 0 | 4 |
+| `fxn-vhh-exploration` | a1b | 221 | 209 | **0** | 0.0% | 0 | 4 |
 | `gmcsf-vhh-exploration` | a1b | 184 | 183 | **0** | 0.0% | 1 | 2 |
 | `her2-d4-fragment-vhh-exploration` | a1 | 14 | 0 | **0** | 0.0% | 0 | 9 |
 | `hnmt-vhh-exploration` | a1 | 1 | 0 | **0** | 0.0% | 0 | 0 |
-| `il13-vhh-exploration` | a1b | 252 | 217 | **0** | 0.0% | 0 | 0 |
+| `il13-vhh-exploration` | a1b | 252 | 234 | **0** | 0.0% | 0 | 0 |
 | `il18-vhh-exploration` | a1b | 199 | 190 | **0** | 0.0% | 0 | 1 |
 | `il1b-vhh-exploration` | a1 | 308 | 298 | **0** | 0.0% | 0 | 3 |
-| `il21-vhh-exploration` | a1 | 102 | 97 | **0** | 0.0% | 0 | 1 |
+| `il21-vhh-exploration` | a1 | 102 | 102 | **0** | 0.0% | 0 | 1 |
 | `il22-vhh-exploration` | a1b | 0 | 0 | **0** | - | 0 | 9 |
 | `il3-germinal-site` | a1b | 15 | 0 | **0** | 0.0% | 0 | 6 |
-| `il33-vhh-exploration` | a1 | 419 | 373 | **0** | 0.0% | 0 | 3 |
+| `il33-vhh-exploration` | a1 | 419 | 376 | **0** | 0.0% | 0 | 3 |
 | `il4-il4ra-site` | a1b | 0 | 0 | **0** | - | 0 | 0 |
 | `il6-vhh-exploration` | a1b | 41 | 0 | **0** | 0.0% | 0 | 1 |
 | `lag3-d34-vhh-exploration` | a1 | 49 | 0 | **0** | 0.0% | 0 | 0 |
 | `lif-vhh-exploration` | a1 | 0 | 0 | **0** | - | 7 | 0 |
 | `lyz-vhh-exploration` | a1 | 148 | 148 | **0** | 0.0% | 0 | 4 |
 | `mphosph8-cd-vhh-exploration` | a1b | 1 | 0 | **0** | 0.0% | 0 | 5 |
-| `pd1-vhh-exploration` | a1 | 521 | 471 | **0** | 0.0% | 2 | 0 |
+| `pd1-vhh-exploration` | a1 | 521 | 483 | **0** | 0.0% | 2 | 0 |
 | `pdl1-vhh-exploration` | a1b | 55 | 0 | **0** | 0.0% | 0 | 0 |
 | `tigit-vhh-exploration` | a1b | 269 | 252 | **0** | 0.0% | 1 | 127 |
-| `tim3-vhh-exploration` | a1 | 659 | 527 | **0** | 0.0% | 1 | 0 |
+| `tim3-vhh-exploration` | a1 | 659 | 532 | **0** | 0.0% | 1 | 0 |
 | `vwf-a1-vhh-exploration` | a1b | 941 | 941 | **0** | 0.0% | 5 | 7 |
-| **total (55 sites)** | | **14063** | **12831** | **891** | **6.34%** | **38** | |
+| **total (55 sites)** | | **14063** | **13002** | **905** | **6.44%** | **38** | |

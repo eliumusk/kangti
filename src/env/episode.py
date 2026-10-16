@@ -10,6 +10,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
+from fleet import tally
 from runtime import run_process
 from utils import read_json
 
@@ -37,30 +38,16 @@ def _seconds(started, finished):
 def reward_totals(directory):
     """Candidate tally over every reward panel the run's workers produced.
 
-    Counting follows `fleet.summarize` exactly -- a panel a call is still extending is
-    skipped rather than counted short, and a repeated sequence counts once -- so an
-    episode's numbers and the batch table can never disagree about the same run.
+    The counting itself is `fleet.tally`'s rather than a second copy of the same rules, so
+    an episode's numbers and the batch table cannot disagree about the same run.
     """
-    totals = {"submitted": 0, "evaluated": 0, "passed": 0, "unfinished": 0,
-              "failed_rules": {}, "short_circuit": {}}
-    seen = set()
-    for path in sorted((Path(directory) / "workers").rglob("reward-report.json")):
-        report = read_json(path)
-        if report.get("measurement_complete") is False or "candidates" not in report:
-            totals["unfinished"] += 1
-            continue
-        for rule, count in (report.get("failed_rule_counts") or {}).items():
-            totals["failed_rules"][rule] = totals["failed_rules"].get(rule, 0) + count
-        for stage, count in (report.get("short_circuit_counts") or {}).items():
-            totals["short_circuit"][stage] = totals["short_circuit"].get(stage, 0) + count
-        for candidate in report["candidates"]:
-            key = candidate.get("sequence") or candidate["id"]
-            if key in seen:
-                continue
-            seen.add(key)
-            totals["submitted"] += 1
-            totals["evaluated"] += candidate["status"] != "incomplete"
-            totals["passed"] += candidate["status"] == "pass"
+    report = tally(directory)
+    totals = {"submitted": 0, "evaluated": 0, "passed": 0, "unfinished": report["unfinished_panels"],
+              "failed_rules": report["failed_rules"], "short_circuit": report["short_circuit"]}
+    for status in report["candidates"].values():
+        totals["submitted"] += 1
+        totals["evaluated"] += status != "incomplete"
+        totals["passed"] += status == "pass"
     return totals
 
 

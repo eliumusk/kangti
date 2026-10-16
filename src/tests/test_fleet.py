@@ -105,6 +105,32 @@ class SummaryTests(unittest.TestCase):
             self.assertEqual(summarize(tmp, "otherlabel"), {
                 "pdl1-vhh-exploration": {"runs": 1, "submitted": 0, "evaluated": 0, "passed": 0, "unfinished_panels": 0}})
 
+    def build_repeat(self, tmp, order):
+        """One run whose single candidate the reward chain measured twice, disagreeing."""
+        run = Path(tmp) / "runs" / "20261015-pdl1-vhh-panel10-001"
+        (run / "workers").mkdir(parents=True)
+        (run / "run.json").write_text(json.dumps({"label": "panel10", "site": "pdl1-vhh-exploration"}))
+        verdicts = {"reward-a": "incomplete", "reward-b": "pass"}
+        for name in order:
+            panel = run / "workers" / "task" / name
+            panel.mkdir(parents=True)
+            # No `sequence` field, which is what a reward report actually looks like, so
+            # the candidate is keyed by id and both panels describe the same candidate.
+            (panel / "reward-report.json").write_text(json.dumps(self.report(
+                [{"id": "r1", "status": verdicts[name], "failed_rules": [], "unavailable_rules": []}])))
+        return run
+
+    def test_a_candidate_measured_twice_settles_on_its_most_informative_verdict(self):
+        # `incomplete` means "no verdict", not a fifth outcome, so the run's answer is
+        # `pass` however the walk reaches the two panels -- the count must not depend on
+        # the order the directories were created or listed in.
+        for order in (("reward-a", "reward-b"), ("reward-b", "reward-a")):
+            with self.subTest(order=order):
+                with tempfile.TemporaryDirectory() as tmp:
+                    self.build_repeat(tmp, order)
+                    rows = summarize(tmp, "panel10")["pdl1-vhh-exploration"]
+                self.assertEqual((rows["submitted"], rows["evaluated"], rows["passed"]), (1, 1, 1))
+
     def test_completed_sites_are_scoped_to_the_label(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = self.build(tmp)
