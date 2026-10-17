@@ -15,8 +15,13 @@ Usage:
 import argparse
 import json
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from fleet import VERDICT_RANK  # noqa: E402  (the counter's own ranking, not a copy)
+
 PANEL_DEPTH = 6
 
 
@@ -61,7 +66,7 @@ def candidates(run):
     the AF3 sequence instead would merge two differently-named copies of one design and
     make `submitted` disagree with the batch table.
     """
-    rows, seen = [], set()
+    merged = {}
     for panel in panels(run):
         report = json.loads((panel / "reward-report.json").read_text())
         if report.get("measurement_complete") is False or "candidates" not in report:
@@ -69,11 +74,11 @@ def candidates(run):
         sequences = submitted_sequences(panel)
         for candidate in report["candidates"]:
             sequence = sequences.get(candidate["id"])
-            if candidate["id"] in seen:
-                continue
-            seen.add(candidate["id"])
-            rows.append((candidate["id"], candidate["status"], sequence))
-    return rows
+            previous = merged.get(candidate["id"])
+            if previous is None or VERDICT_RANK[candidate["status"]] > VERDICT_RANK[previous[1]]:
+                merged[candidate["id"]] = (candidate["id"], candidate["status"],
+                                           sequence or (previous or (None, None, None))[2])
+    return list(merged.values())
 
 
 def runs_for_site(site):
@@ -96,8 +101,10 @@ def split(site):
         counters = {"run": run.name, "label": record.get("label"),
                     "status": record.get("status"), "submitted": 0, "passed": 0,
                     "reused_submitted": 0, "reused_passed": 0, "unknown_sequence": 0,
-                    "fresh_passed": 0}
+                    "fresh_passed": 0, "unique_submitted": 0, "unique_passed": 0,
+                    "fresh_unique_passed": 0}
         run_sequences = []
+        pass_sequences = set()
         for candidate_id, status, sequence in candidates(run):
             counters["submitted"] += 1
             passed = status == "pass"
@@ -111,6 +118,13 @@ def split(site):
                 counters["reused_passed"] += passed
             elif passed:
                 counters["fresh_passed"] += 1
+            if passed:
+                pass_sequences.add(sequence)
+        # The id counts above are what the batch table reports; these are the designs,
+        # which is smaller whenever one sequence was re-submitted under a new id.
+        counters["unique_submitted"] = len(set(run_sequences))
+        counters["unique_passed"] = len(pass_sequences)
+        counters["fresh_unique_passed"] = len({s for s in pass_sequences if s not in seen})
         for sequence in run_sequences:
             seen.setdefault(sequence, run.name)
         rows.append(counters)
@@ -121,6 +135,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--site", action="append", required=True, help="Site id, repeatable")
     p.add_argument("--json", action="store_true", help="Emit the per-run rows as JSON")
+    p.add_argument("--distinct", action="store_true",
+                   help="One row per run in unique sequences instead of submissions")
     args = p.parse_args(argv)
     table = {site: split(site) for site in args.site}
     if args.json:
@@ -128,6 +144,12 @@ def main(argv=None):
         return 0
     for site, rows in table.items():
         print(f"=== {site}")
+        if args.distinct:
+            print(f"{'run':<46}{'sub_seq':>9}{'pass_seq':>9}{'fresh_pass_seq':>15}")
+            for row in rows:
+                print(f"{row['run']:<46}{row['unique_submitted']:>9}{row['unique_passed']:>9}"
+                      f"{row['fresh_unique_passed']:>15}")
+            continue
         print(f"{'run':<46}{'label':>11}{'sub':>6}{'pass':>6}{'reuse_sub':>11}"
               f"{'reuse_pass':>11}{'fresh_pass':>11}{'unknown':>9}")
         for row in rows:
