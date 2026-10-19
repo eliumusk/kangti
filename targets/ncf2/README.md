@@ -1,0 +1,5 @@
+# Neutrophil cytosol factor 2
+
+219-residue observed construct of Neutrophil cytosol factor 2 (UniProt P19878) from PDB 8WEJ auth chain D; continuous observed chain. No antibody in this entry contacts NCF2: the deposited 7D5 Fab (chains H/L) contacts the Cytochrome b-245 heavy chain (CYBB) only, with zero contacts to NCF2. The interface reference used here is therefore the experimentally observed NCF2/CYBB (phagocyte oxidase) interface, auth chain B, 569 aa, 226 heavy-atom contacts <4 A; this is a real protein-protein interface, NOT an antibody epitope, and the trimerised membrane subunit is not used as chain B. The initial seed is the unrelated scaffold 7D12 placed geometrically on that patch; its binding to this antigen is unknown and is not claimed.
+
+Seed kind: `unrelated_scaffold_unknown_binding`. Antigen 219 aa / binder 115 aa; 2 binder cysteines. Hotspots are new A-chain positions [214, 203, 205], basis `experimental_partner_interface_not_antibody_epitope`. The scaffold is unrelated to this antigen and its binding is unmeasured. No experimental binary outcome is assigned and no AF3/reward was run in preparation.

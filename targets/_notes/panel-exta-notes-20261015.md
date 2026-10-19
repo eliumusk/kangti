@@ -1,0 +1,51 @@
+# Panel 扩增 wave-a 输入说明（2026-10-15）
+
+本 wave 新增 **13 种人源抗原** target，全部是**真实实验单域抗体复合物**：抗原 A 链 + 该抗原的实验单域抗体（VHH/dAb）B 链，取自同一 PDB entry 的沉积坐标（`seed_kind=experimental_cognate_single_domain_complex`）。每项已真实完成 `load_context`、`inspect`、ANARCII `number`、`validate_design` 与 `prediction_input`（MSA hash/query）验证；验证结果由 [原子记录](_validation/panel-exta-validation-20261015.json) 发布。输入制备**没有运行 AF3/reward**，也没有赋实验阳性/阴性标签。
+
+| target | 抗原 | 基因 | 源 PDB/源链 | A 长度 | B 长度 | 位点依据 | 接触对数 | 抗原内部断裂 | MSA行数 | 缺失侧链重原子 A/B |
+|---|---|---|---|---:|---:|---|---:|---|---:|---:|
+| [tnf](tnf/target.json) | Tumor necrosis factor | TNF | 5M2M A链 → F链 | 150 | 127 | 真实单域抗体（VHH/dAb）复合物 | 132 | 1 处 | 1962 | 22/0 |
+| [il23r](il23r/target.json) | Interleukin-23 receptor | IL23R | 9MFG A链 → G链 | 284 | 120 | 真实单域抗体（VHH/dAb）复合物 | 175 | 1 处 | 934 | 87/16 |
+| [clc](clc/target.json) | Galectin-10 | CLC | 9UBR M链 → G链 | 140 | 118 | 真实单域抗体（VHH/dAb）复合物 | 73 | 0 处 | 3475 | 0/0 |
+| [rhob](rhob/target.json) | Rho-related GTP-binding protein RhoB | RHOB | 6SGE A链 → D链 | 178 | 125 | 真实单域抗体（VHH/dAb）复合物 | 127 | 0 处 | 7830 | 4/0 |
+| [il12b](il12b/target.json) | Interleukin-12 subunit beta | IL12B | 4GRW B链 → H链 | 293 | 123 | 真实单域抗体（VHH/dAb）复合物 | 115 | 3 处 | 1655 | 9/4 |
+| [gp6](gp6/target.json) | Platelet glycoprotein VI | GP6 | 7NMU AAA链 → CCC链 | 174 | 126 | 真实单域抗体（VHH/dAb）复合物 | 131 | 1 处 | 7722 | 0/0 |
+| [tmprss2](tmprss2/target.json) | Transmembrane protease serine 2 | TMPRSS2 | 9JD0 C链 → E链 | 238 | 122 | 真实单域抗体（VHH/dAb）复合物 | 129 | 0 处 | 7751 | 12/15 |
+| [itgam](itgam/target.json) | Integrin alpha-M | ITGAM | 9GMU A链 → D链 | 184 | 122 | 真实单域抗体（VHH/dAb）复合物 | 123 | 0 处 | 4541 | 0/0 |
+| [c1qb](c1qb/target.json) | Complement C1q subcomponent subunit B | C1QB | 6Z6V B链 → G链 | 133 | 122 | 真实单域抗体（VHH/dAb）复合物 | 118 | 0 处 | 4241 | 0/0 |
+| [plau](plau/target.json) | Urokinase-type plasminogen activator | PLAU | 5HGG B链 → S链 | 246 | 127 | 真实单域抗体（VHH/dAb）复合物 | 84 | 0 处 | 7204 | 0/0 |
+| [tcn2](tcn2/target.json) | Transcobalamin-2 | TCN2 | 7QBE A链 → E链 | 394 | 122 | 真实单域抗体（VHH/dAb）复合物 | 120 | 2 处 | 1233 | 29/0 |
+| [tor1aip1](tor1aip1/target.json) | Torsin-1A-interacting protein 1 | TOR1AIP1 | 4TVS A链 → a链 | 224 | 127 | 真实单域抗体（VHH/dAb）复合物 | 101 | 0 处 | 1402 | 0/0 |
+| [cdk7](cdk7/target.json) | Cyclin-dependent kinase 7 | CDK7 | 8PYR A链 → D链 | 264 | 114 | 真实单域抗体（VHH/dAb）复合物 | 114 | 2 处 | 8063 | 16/0 |
+
+每项来源、链选择、真实接触与限制：
+
+- **tnf**：150-residue observed construct of Tumor necrosis factor (UniProt P01375) from PDB 5M2M auth chain A; 1 unobserved internal gap(s) kept as explicit physical break(s), never re-joined or filled. The experimentally deposited single-domain binder (auth chain F, 127 aa, 132 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **il23r**：284-residue observed construct of Interleukin-23 receptor (UniProt Q5VWK5) from PDB 9MFG auth chain A; 1 unobserved internal gap(s) kept as explicit physical break(s), never re-joined or filled. The experimentally deposited single-domain binder (auth chain G, 120 aa, 175 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **clc**：140-residue observed construct of Galectin-10 (UniProt Q05315) from PDB 9UBR auth chain M; continuous observed chain. The experimentally deposited single-domain binder (auth chain G, 118 aa, 73 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **rhob**：178-residue observed construct of Rho-related GTP-binding protein RhoB (UniProt P62745) from PDB 6SGE auth chain A; continuous observed chain. The experimentally deposited single-domain binder (auth chain D, 134 aa, 127 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **il12b**：293-residue observed construct of Interleukin-12 subunit beta (UniProt P29460) from PDB 4GRW auth chain B; 3 unobserved internal gap(s) kept as explicit physical break(s), never re-joined or filled. The experimentally deposited single-domain binder (auth chain H, 123 aa, 115 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **gp6**：174-residue observed construct of Platelet glycoprotein VI (UniProt Q9HCN6) from PDB 7NMU auth chain AAA; 1 unobserved internal gap(s) kept as explicit physical break(s), never re-joined or filled. The experimentally deposited single-domain binder (auth chain CCC, 128 aa, 131 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **tmprss2**：238-residue observed construct of Transmembrane protease serine 2 (UniProt O15393) from PDB 9JD0 auth chain C; continuous observed chain. The experimentally deposited single-domain binder (auth chain E, 122 aa, 129 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **itgam**：184-residue observed construct of Integrin alpha-M (UniProt P11215) from PDB 9GMU auth chain A; continuous observed chain. The experimentally deposited single-domain binder (auth chain D, 122 aa, 123 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **c1qb**：133-residue observed construct of Complement C1q subcomponent subunit B (UniProt P02746) from PDB 6Z6V auth chain B; continuous observed chain. The experimentally deposited single-domain binder (auth chain G, 122 aa, 118 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **plau**：246-residue observed construct of Urokinase-type plasminogen activator (UniProt P00749) from PDB 5HGG auth chain B; continuous observed chain, the catalytic serine-protease region observed in this entry. The experimentally deposited single-domain binder (auth chain S, 128 aa llama VHH Nb4; 84 heavy-atom contacts <4 A with the antigen, minimum heavy-atom distance 2.58 A) is retained in its deposited pose and defines the real contact hotspot patch. Chains A and T are a second copy of the same uPA/Nb4 pair in the asymmetric unit (79 contacts) and are not used; the cross pairs A-S and B-T have only 19 and 23 contacts. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **tcn2**：394-residue observed construct of Transcobalamin-2 (UniProt P20062) from PDB 7QBE auth chain A; 2 unobserved internal gap(s) kept as explicit physical break(s), never re-joined or filled. The experimentally deposited single-domain binder (auth chain E, 123 aa, 120 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **tor1aip1**：224-residue observed construct of Torsin-1A-interacting protein 1 (UniProt Q5JTV8) from PDB 4TVS auth chain A; continuous observed chain. The experimentally deposited single-domain binder (auth chain a, 128 aa, 101 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+- **cdk7**：264-residue observed construct of Cyclin-dependent kinase 7 (UniProt P50613) from PDB 8PYR auth chain A; 2 unobserved internal gap(s) kept as explicit physical break(s), never re-joined or filled. The experimentally deposited single-domain binder (auth chain D, 114 aa, 114 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+
+**本 wave 未制备/处置说明**
+
+| 候选 | 说明 |
+|---|---|
+| `jun`（原 8SOS 条目） | **身份核对发现是错标**：8SOS 的 A 链实体是 CD1d（不是 JUN，JUN 无可用复合物源），而 CD1d 已作为 wave-b 的 `cd1d`（6V7Y）在面板内，属同蛋白重复；该条目**已撤下**，位子由 `plau` 补上（见下）。 |
+| `plau`（新补位） | **新补位**：5HGG，抗原 = uPA 催化丝氨酸蛋白酶区（UniProt P00749，B 链 246 aa，连续链），binder = 沉积的 llama VHH Nb4（S 链沉积 128 aa，按单域边界裁去 C 端 1 个残基后 127 aa），84 对 <4 Å 重原子接触、最近重原子距离 2.58 Å，保留沉积姿态。 |
+
+**说明与局限**
+
+- 本 wave 全部使用**真实 A/B 实验姿态**，不是几何摆放、不是预测姿态。
+- 抗原按沉积观测残基取用；未观测的内部缺口保留为**显式物理断裂**，不填补、不重连。
+- B 链按单域（IMGT VHH）边界裁去该边界外的表达标签/多余末端；wave-a 脚本不单列被裁残基，但 `provenance.json` 的 `binder_residue_mapping` 给出制备 B 链每个残基到源链 auth 序号的逐残基对应（例如 `plau` 裁去 C 端 1 个残基）。
+- 复合物所在 entry 的整体装配体（膜、糖链、额外亚基、辅因子）**未**包含。
+- `validated` 只代表工具兼容、输入检查通过，**不代表全原子完整、姿态合理或实验结合阳性**。
+- 因条目发生更替，本 wave 的 MSA 批次**整体重新冻结**（ColabFold 公共 API，`mode=all`，target-only UniRef）：[归档](_msa/msa-panel-exta-20261015.tar.gz)／[批次记录](_msa/msa-panel-exta-20261015.json)；更替前的旧批次保存在 `_msa/*.superseded-20261016`。

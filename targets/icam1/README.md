@@ -1,0 +1,5 @@
+# Intercellular adhesion molecule 1
+
+265-residue observed construct of Intercellular adhesion molecule 1 (UniProt P05362) from PDB 2OZ4 auth chain A; continuous observed chain. The deposited partner (auth chain H, 208 aa, Fab/Fv; 107 heavy-atom contacts <4 A with the antigen) defines the real contact patch. That partner is not a single-domain VHH and is not used as chain B. The initial seed is the unrelated scaffold VHH2 placed geometrically on the patch; its binding to this antigen is unknown and is not claimed.
+
+Seed kind: `unrelated_scaffold_unknown_binding`. Antigen 265 aa / binder 115 aa; 2 binder cysteines. Hotspots are new A-chain positions [189, 190, 208], basis `experimental_antibody_complex`. The declared patch was reselected from the same experimental interface because the closest-three-contacts triplet admitted no clash-free scaffold placement, so an equally real more compact contact triple was declared; see hotspot_selection in provenance.json. The scaffold is unrelated to this antigen and its binding is unmeasured. No experimental binary outcome is assigned and no AF3/reward was run in preparation.

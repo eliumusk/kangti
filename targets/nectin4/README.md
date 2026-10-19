@@ -1,0 +1,5 @@
+# Nectin-4
+
+116-residue observed construct of Nectin-4 (UniProt Q96NY8) from PDB 9UCL auth chain H; continuous observed chain. The deposited partner (auth chain E, 242 aa) is a 'Trimbody': the single-domain nanobody N4 fused C-terminally to a 117-residue trimerisation tail. Only the nanobody domain (auth residues 3-127 = 125 aa, the longest prefix that ANARCII numbers completely as a single IMGT heavy domain, ending at its framework-4 ...WGQGTLVAVVK) is kept as chain B in its deposited pose; the trimerisation tail is trimmed off and never used. 144 heavy-atom contacts <4 A with the antigen, all from the kept nanobody domain. Chains D/E/F are copies of the same entity, so one copy (E) on the same assembly as antigen chain H is used. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+
+Seed kind: `experimental_cognate_single_domain_complex`. Antigen 116 aa / binder 125 aa; 2 binder cysteines. Hotspots are new A-chain positions [47, 49, 36], basis `experimental_cognate_single_domain_complex`. No experimental binary outcome is assigned and no AF3/reward was run in preparation.

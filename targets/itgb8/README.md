@@ -1,0 +1,5 @@
+# Integrin beta-8
+
+347-residue observed construct of Integrin beta-8 (UniProt P26012) from PDB 9IND auth chain B; 1 unobserved internal gap kept as an explicit physical break, never re-joined or filled. The deposited partner is the 130H2 Fab: heavy chain H (119 aa, 85 heavy-atom contacts <4 A with the antigen) and light chain L (104 aa, 91 contacts) both contact beta-8 between residues 52 and 134; chain H is used as the interface reference. The obligate integrin alpha-V subunit (auth chain A, 440 aa, 208 contacts) is the physiological heterodimer partner and is not used. The initial seed is the unrelated scaffold VHH2 placed geometrically on the Fab contact patch; its binding to this antigen is unknown and is not claimed.
+
+Seed kind: `unrelated_scaffold_unknown_binding`. Antigen 347 aa / binder 115 aa; 2 binder cysteines. Hotspots are new A-chain positions [106, 56, 53], basis `experimental_antibody_complex`. The scaffold is unrelated to this antigen and its binding is unmeasured. No experimental binary outcome is assigned and no AF3/reward was run in preparation.

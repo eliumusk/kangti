@@ -1,0 +1,5 @@
+# C-reactive protein
+
+206-residue observed construct of C-reactive protein (UniProt P02741) from PDB 9JO7 auth chain B; continuous observed chain. The deposited partner (auth chain C, 115 aa, CRP-specific heavy-chain-only antibody HCAb4, i.e. a single-domain VHH-like binder; 70 heavy-atom contacts <4 A with the antigen and 14 contacting antigen residues) is a single-domain antibody and is retained as chain B in its deposited pose. Chains C, E, G, I and J are copies of the same entity in this pentameric assembly; only the copy contacting antigen chain B (C) is used, and the neighbouring copies are not. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+
+Seed kind: `experimental_cognate_single_domain_complex`. Antigen 206 aa / binder 115 aa; 2 binder cysteines. Hotspots are new A-chain positions [70, 81, 86], basis `experimental_cognate_single_domain_complex`. No experimental binary outcome is assigned and no AF3/reward was run in preparation.

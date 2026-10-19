@@ -1,0 +1,5 @@
+# Proprotein convertase subtilisin/kexin type 9 (C-terminal domain)
+
+222-residue observed construct of Proprotein convertase subtilisin/kexin type 9 (UniProt Q8NBP7) from PDB 7ANQ auth chain A; the complete C-terminal domain of PCSK9 as observed in this entry, with 2 unobserved internal gaps kept as explicit physical breaks, never re-joined or filled. The prodomain and the catalytic domain of the 692-residue protease are not part of this construct and are NOT included. The experimentally deposited single-domain binder (auth chain B, 127 aa llama VHH P1.40; 74 heavy-atom contacts <4 A with the antigen, minimum heavy-atom distance 2.62 A) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement.
+
+Seed kind: `experimental_cognate_single_domain_complex`. Antigen 222 aa / binder 127 aa; 2 binder cysteines. Hotspots are new A-chain positions [30, 194, 25], basis `experimental_cognate_single_domain_complex`. No experimental binary outcome is assigned and no AF3/reward was run in preparation.

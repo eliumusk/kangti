@@ -1,0 +1,5 @@
+# Fractalkine
+
+73-residue observed construct of CX3CL1/fractalkine (UniProt P78423) from PDB 5WB2 auth chain B; continuous observed chain. The only chain contacting CX3CL1 is the HCMV chemokine receptor US28 deposited as a US28/nanobody-7 fusion (auth chain A, 419 aa, 3 unobserved internal gaps, 169 heavy-atom contacts <4 A). The separately deposited nanobody B1 (auth chain D) does NOT contact CX3CL1 (0 contacts) and is not used. The interface reference is thus an experimentally observed receptor/chemokine interface, NOT an antibody epitope. The initial seed is the unrelated scaffold 7D12 placed geometrically on that patch; its binding to this antigen is unknown and is not claimed.
+
+Seed kind: `unrelated_scaffold_unknown_binding`. Antigen 73 aa / binder 115 aa; 2 binder cysteines. Hotspots are new A-chain positions [8, 2, 30], basis `experimental_partner_interface_not_antibody_epitope`. The scaffold is unrelated to this antigen and its binding is unmeasured. No experimental binary outcome is assigned and no AF3/reward was run in preparation.

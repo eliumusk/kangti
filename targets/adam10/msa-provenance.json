@@ -1,0 +1,29 @@
+{
+  "endpoint": "https://api.colabfold.com/result/download/eIRjwgmWN76BOMlS9PhDPDdAxxDHg6KNq6Jphg",
+  "service": "ColabFold MMseqs2 public API",
+  "mode": "all",
+  "paired": false,
+  "templates": false,
+  "query_length": 421,
+  "rows": 2950,
+  "unique_aligned_rows": 2941,
+  "sha256": "9a6aec0a27ddb560c3aac3858e115115c56e16eb51491c766d2508c3f4988ff1",
+  "archive_sha256": "7448a107dd9392d8fb7998730f5eeb5f42c424e716cba9035ca5fabc09c721dc",
+  "query_sha256": "6c0836063ea55b60fb955951a562fa955d4aa9ff1a301125a722996aa290c222",
+  "source_query": 107,
+  "transformation": "select matching NUL-delimited UniRef A3M record; preserve lowercase insertions",
+  "database_release": "not exposed; alignment frozen by hash",
+  "retrieved_at": "2026-10-16T10:05:43.052849+00:00",
+  "archive_file": "targets/_msa/msa-panel-extj-20261016.tar.gz",
+  "batch_manifest": "targets/_msa/msa-panel-extj-20261016.json",
+  "refresh_history": [
+    {
+      "reason": "same-wave MSA batch re-frozen after a panel edit; the A3M content is byte-identical, only the batch container was re-downloaded under a new ticket",
+      "previous_archive_file": "targets/_msa/msa-panel-extj-20261016.tar.gz",
+      "previous_archive_sha256": "7efd0dd40e8614b9ad74df8aaed9423baf24cf2e100002661bd0c5672dabadec",
+      "previous_endpoint": "https://api.colabfold.com/result/download/494e3gfuleC3uPp4Yix6ye1XngfWvN3d7NQshg",
+      "previous_retrieved_at": "2026-10-16T09:24:41.438593+00:00",
+      "refreshed_at": "2026-10-16T10:05:43.052849+00:00"
+    }
+  ]
+}

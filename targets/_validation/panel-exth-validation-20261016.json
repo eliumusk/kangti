@@ -1,0 +1,631 @@
+{
+  "status": "completed",
+  "wave": "h",
+  "targets": [
+    {
+      "target": "hars1",
+      "site": "hars1-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T08:42:19.416115+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 40,
+      "binder_length": 122,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "7D12 (targets/egfr/sources/4KRL.cif auth chain B)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-hars1-target-msa-screening-20261016",
+      "target_json_sha256": "14a004079025f65e3803a9f81c22a3c7d0dfef16747e1e1f67f80936936a10ef",
+      "seed_sha256": "b137fb8c739028268b0b1e43524b5365d36191d7e440a977beec038110216b96",
+      "msa_sha256": "8a233821d2c1139cacece72612a16b46e452d30a0d0aa18a5929eed23239626f",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.3914,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 36
+      }
+    },
+    {
+      "target": "tslp",
+      "site": "tslp-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T08:42:23.696724+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": "declared_internal_breaks_2"
+      },
+      "antigen_length": 109,
+      "binder_length": 115,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-tslp-target-msa-screening-20261016",
+      "target_json_sha256": "14c1834a2ae01852db36eab21db4ada5ba576c94c675a97aeb89725e320e60d2",
+      "seed_sha256": "40c1263010b18d688d81b6f1c29e07268fd2debb0654805d97242ade957491f3",
+      "msa_sha256": "0c1de544d1fa08e0d379e9354d4a93c28e0e513365e9b416e7aa0013cb658745",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.5421,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 37,
+        "B": 0
+      }
+    },
+    {
+      "target": "fas",
+      "site": "fas-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T08:42:27.984251+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": "declared_internal_breaks_2"
+      },
+      "antigen_length": 77,
+      "binder_length": 122,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "7D12 (targets/egfr/sources/4KRL.cif auth chain B)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-fas-target-msa-screening-20261016",
+      "target_json_sha256": "66477fef84f86227016c234c5102903afbcc2f26f1985ddb2c04369a5a30ff2b",
+      "seed_sha256": "5306c353c1b485d583831c00ad12e9ef6a949b6a128f05113784f1051607a59d",
+      "msa_sha256": "63c528edd7298ee46b88bf08af27776410ab6bd4a509994d494f0661fedc8348",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.7152,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 36
+      }
+    },
+    {
+      "target": "tnfrsf8",
+      "site": "tnfrsf8-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T08:42:32.099591+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 84,
+      "binder_length": 115,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-tnfrsf8-target-msa-screening-20261016",
+      "target_json_sha256": "c3cad43b500fd1ae28edce06a38c0cec1f153197e4f62714d165d50f05d5d824",
+      "seed_sha256": "e5c669baf78abd5a88507cac7930f9a7963418e17ef40f9415542e58b1d8b38f",
+      "msa_sha256": "f5724828dfb43f3911604f5e9eb582eeb2dcc008990028afd24273edcb8bd264",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.6299,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 11,
+        "B": 0
+      }
+    },
+    {
+      "target": "il17rc",
+      "site": "il17rc-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T08:42:36.762246+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 263,
+      "binder_length": 122,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "7D12 (targets/egfr/sources/4KRL.cif auth chain B)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_partner_interface_not_antibody_epitope",
+      "partner_is_antibody": false,
+      "reward_version": "germinal-af3-il17rc-target-msa-screening-20261016",
+      "target_json_sha256": "b564f8e3ac68d10b29962582ef96d267bf404aeda36c70dddcab47b833c49984",
+      "seed_sha256": "0dae790b34526110b058cf6bf06ca99aa6a81777c22573dc7f6697d36bf9c766",
+      "msa_sha256": "af6c38722a66751f893eae6b8fa351439aa30582af05e523dd3a6795e4925a9c",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.3937,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 36
+      }
+    },
+    {
+      "target": "icam1",
+      "site": "icam1-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T09:07:00.299311+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 265,
+      "binder_length": 115,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-icam1-target-msa-screening-20261016",
+      "target_json_sha256": "545e4093a72a0d8f661889db31840015cffa6f0efe1a78c5ddd12ef8b98b2835",
+      "seed_sha256": "f1e8539d96cc0da18e145288943097ce4f2c718f02be4725a4598d3dcb42bfcf",
+      "msa_sha256": "c1790063704b226717966fdc3530333a2d4d0e9e601bf325366265852cf32db6",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.5418,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 0
+      }
+    },
+    {
+      "target": "igf2",
+      "site": "igf2-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T09:10:34.386654+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 60,
+      "binder_length": 122,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "7D12 (targets/egfr/sources/4KRL.cif auth chain B)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-igf2-target-msa-screening-20261016",
+      "target_json_sha256": "a180109faf40ab0ec6939ed4eba1ecd47db90ebe5b8a9502abe781d832854629",
+      "seed_sha256": "361fece1f955a784ab3dcc453ac772786cafc9e01bb0d741668492d018b8327e",
+      "msa_sha256": "676c972be3601a03effd953fc11fedab8ed866d8ee9c090777acfdbc15d8df3a",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.3556,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 36
+      }
+    },
+    {
+      "target": "pcsk9",
+      "site": "pcsk9-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:22.711911+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": "declared_internal_breaks_2"
+      },
+      "antigen_length": 222,
+      "binder_length": 127,
+      "seed_kind": "experimental_cognate_single_domain_complex",
+      "seed_scaffold": null,
+      "prepared_seed_is_known_binder": true,
+      "hotspot_basis": "experimental_cognate_single_domain_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-pcsk9-target-msa-screening-20261016",
+      "target_json_sha256": "8aed1bf08f84751ba2a99ea051cf3bac947832b52aa49007fc614c5d3ebfc50b",
+      "seed_sha256": "31631d42ba916f760201fc5a8d9cb4a147daa8052b65e260d220dfa02a36b75c",
+      "msa_sha256": "7fc195d0a881d1ea515f2c8b6d12ce4af83a348d0ab51974f9fc650e00158832",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "structurally_observed_pair"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.6218,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 0
+      }
+    },
+    {
+      "target": "cftr-nbd1",
+      "site": "cftr-nbd1-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:29.823289+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 216,
+      "binder_length": 123,
+      "seed_kind": "experimental_cognate_single_domain_complex",
+      "seed_scaffold": null,
+      "prepared_seed_is_known_binder": true,
+      "hotspot_basis": "experimental_cognate_single_domain_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-cftr-nbd1-target-msa-screening-20261016",
+      "target_json_sha256": "5615e6ccdffe4287a7fcfdeba3e55a808c5cc84739b582ba15acb6c4abe3352f",
+      "seed_sha256": "2739bcd84a0aa4e3d068eca89c5c6230334f4df912b4512bf1c51ff193b4d4c1",
+      "msa_sha256": "82a3c3008b8a487605d8b28056b2925b4a684f93661c6e06c6bacdbf5032040f",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "structurally_observed_pair"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.7654,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 98,
+        "B": 32
+      }
+    },
+    {
+      "target": "cd22",
+      "site": "cd22-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:33.807062+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": "declared_internal_breaks_2"
+      },
+      "antigen_length": 162,
+      "binder_length": 115,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-cd22-target-msa-screening-20261016",
+      "target_json_sha256": "5bf75da99183be47ee267c4d2115dfcf38d17a9f18177fc5d5eea01d09d189ca",
+      "seed_sha256": "c6acd594a9cac3e125dedd083e73dd7a23b46936a4f72fd3e08b36dfcfb9c4ed",
+      "msa_sha256": "4f6bbb7caa9c34c0796a824f566a5eb109a9aa76ba733b5efe61dc89980646a2",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.4846,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 0
+      }
+    },
+    {
+      "target": "rbp4",
+      "site": "rbp4-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:38.606682+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 174,
+      "binder_length": 122,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "7D12 (targets/egfr/sources/4KRL.cif auth chain B)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-rbp4-target-msa-screening-20261016",
+      "target_json_sha256": "2902efb398263e882aa0a3aa1795cf8fa6c1d0abd9b9d027edaf02f30079bbc9",
+      "seed_sha256": "bfbe4f7a1e97c305845deb9ce2cf3261e4de626bab28e74d33354910cd4634ef",
+      "msa_sha256": "339a8aa4a760c4f7105f1d75fe04de17ba5f36b92ba0d5661f599f3b5aae1603",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.589,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 36
+      }
+    },
+    {
+      "target": "cdh3",
+      "site": "cdh3-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:43.962893+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 213,
+      "binder_length": 115,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-cdh3-target-msa-screening-20261016",
+      "target_json_sha256": "a915a96e0732d48a57d9034de619b75598be4b9759eafec31233f6adde2dfc0f",
+      "seed_sha256": "db25366cb53f7da54df9f6cc57fb65ccb39ffa6c8cd7e715b2454f68db881192",
+      "msa_sha256": "d2f01012738325a8fbcfe735ac5d75771911450e6696dae10440f030818f8f37",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.5256,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 0
+      }
+    },
+    {
+      "target": "asgr1",
+      "site": "asgr1-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:48.950794+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 129,
+      "binder_length": 122,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "7D12 (targets/egfr/sources/4KRL.cif auth chain B)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-asgr1-target-msa-screening-20261016",
+      "target_json_sha256": "8ce1d1bacf318b4247b1c742a6ad851e881511ce5896b20df5d3b16fdbcf1876",
+      "seed_sha256": "b323a78cce3ea1b2820ac3329f0b821a34b301af6e151a259c305cfb1c4bcdcd",
+      "msa_sha256": "2cc47cda030573cfef7cbee821d04331996adf6dc48cdd219951889656fb800e",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.8386,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 0,
+        "B": 36
+      }
+    },
+    {
+      "target": "icos",
+      "site": "icos-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:52.717711+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 109,
+      "binder_length": 115,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-icos-target-msa-screening-20261016",
+      "target_json_sha256": "60c335dba9da3d03a06a8be14fa0fd6e0cc9fa627e0d5f60ceec55d62216514b",
+      "seed_sha256": "baf2812e02b9ed132a293c02e41ffb178c8c54be2ade28bc68c6e94c7db39997",
+      "msa_sha256": "3833e53fb086fbc5880f86c11495c3ba6fb870ed4417298a680be1547169dc60",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.4634,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 11,
+        "B": 0
+      }
+    },
+    {
+      "target": "qsox1",
+      "site": "qsox1-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:07:56.940622+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": true
+      },
+      "antigen_length": 237,
+      "binder_length": 122,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "7D12 (targets/egfr/sources/4KRL.cif auth chain B)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-qsox1-target-msa-screening-20261016",
+      "target_json_sha256": "8ff0424388c40617e5dd3c993c9816acb18e280321aa39cd2e53751edbe0306d",
+      "seed_sha256": "8f18261744d20de0320830f548a88b7ab5443bcb92a4b4a002537320884a9920",
+      "msa_sha256": "f8fd87a693bc1d02e739178c5c5201c8c062f05b9400d72a2443c632adaa1853",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.557,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 6,
+        "B": 36
+      }
+    },
+    {
+      "target": "bax",
+      "site": "bax-vhh-exploration",
+      "validated": true,
+      "validated_at": "2026-10-16T10:08:00.997469+00:00",
+      "checks": {
+        "load_context": true,
+        "inspect": true,
+        "number_complete_IMGT_VHH": true,
+        "validate_design": true,
+        "prediction_input_MSA_hash_query": true,
+        "continuous_backbones": "declared_internal_breaks_3"
+      },
+      "antigen_length": 109,
+      "binder_length": 115,
+      "seed_kind": "unrelated_scaffold_unknown_binding",
+      "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+      "prepared_seed_is_known_binder": false,
+      "hotspot_basis": "experimental_antibody_complex",
+      "partner_is_antibody": true,
+      "reward_version": "germinal-af3-bax-target-msa-screening-20261016",
+      "target_json_sha256": "3864a630e009222a229dbb23954c7f46f4236d6ab8dd29707ef2ed3e7902e7e9",
+      "seed_sha256": "6352513304f82b5f91cea78c224b8574418e8dfa53eeca509d9e2a8d5a4dfdb5",
+      "msa_sha256": "131524f87bfb2fc0afb3cb59d99c72d86600a2ad3435276ad617cf5e9f6edaaf",
+      "measurement_evidence": {
+        "affinity_or_function_assay_performed": false,
+        "experimental_positive_or_negative_label_assigned": false,
+        "prepared_construct_binding_status": "unknown"
+      },
+      "prepared_cross_chain_geometry": {
+        "minimum_heavy_atom_distance_angstrom": 2.4263,
+        "atom_pairs_under_2_3_angstrom": 0,
+        "is_scoring_gate": false
+      },
+      "missing_sidechain_heavy_atoms": {
+        "A": 36,
+        "B": 0
+      }
+    }
+  ],
+  "updated_at": "2026-10-16T10:08:00.999841+00:00"
+}

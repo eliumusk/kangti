@@ -1,0 +1,369 @@
+"""Prepare panel-expansion wave C (8 human antigens with experimental single-domain binders).
+
+Run with assets/envs/biology/bin/python targets/_prep/prepare_extc.py [target ...].
+Use --msa once to retrieve/freeze this wave's target-only UniRef batch (default: all).
+Never predicts/scores. Published targets are immutable; incomplete inputs are not queue eligible.
+
+Every antigen is a real experimental single-domain-antibody (VHH/dAb) complex whose binder
+contacts the antigen in the deposited coordinates (verified heavy-atom contacts <4A). Chain A
+keeps the deposited antigen coordinates (observed residues only; unobserved internal gaps are
+kept as explicit physical breaks and never re-joined). Chain B is the experimental single-domain
+binder in its deposited pose. This project performs no assay and assigns no new label.
+"""
+from pathlib import Path
+import copy, hashlib, json, re, subprocess, sys, tarfile, time, urllib.request, urllib.parse
+from datetime import datetime, timezone
+import numpy as np
+from prepare_panel import (ROOT, sha, save, chain, canonical, seq, normalized, write_pdb,
+                           align_mapping, choose_hotspots, coords, cdist, MMCIF2Dict, AA)
+from prepare_extension import continuity, residue_map
+from prepare_panel50_soluble import heavy_atom_completeness
+
+WAVE = 'c'
+DATE = '20261016'
+STATE = ROOT / 'targets/_validation/panel-extc-validation-20261016.json'
+BATCH = ROOT / 'targets/_msa/msa-panel-extc-20261016.json'
+ARCHIVE = ROOT / 'targets/_msa/msa-panel-extc-20261016.tar.gz'
+
+PANEL = json.loads(r'''
+[
+ {
+  "id": "il2rg",
+  "name": "Cytokine receptor common subunit gamma",
+  "pdb": "7S2R",
+  "antigen": "A",
+  "binder": "B",
+  "ag_id": "7S2R_1",
+  "bd_ent": "7S2R_2",
+  "note": "197-residue observed construct of Cytokine receptor common subunit gamma (UniProt P31785) from PDB 7S2R auth chain A; continuous observed chain. The experimentally deposited single-domain binder (auth chain B, 136 aa, 101 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement."
+ },
+ {
+  "id": "ptch1",
+  "name": "Protein patched homolog 1 (ectodomain)",
+  "pdb": "6RTW",
+  "antigen": "A",
+  "binder": "B",
+  "ag_id": "6RTW_1",
+  "bd_ent": "6RTW_2",
+  "contacts": 85,
+  "note": "277-residue observed construct of Protein patched homolog 1 (UniProt Q13635) from PDB 6RTW auth chain A; continuous observed chain, the PTCH1 ectodomain observed in this entry. The transmembrane helices and the intracellular domains of the 1447-residue receptor are not part of this construct and are NOT included (no membrane segment, no lipid, no cofactor); the cholesterol hemisuccinate molecule present in the entry is also omitted. The experimentally deposited single-domain binder (auth chain B, 124 aa llama nanobody NB64; 85 heavy-atom contacts <4 A with the antigen, minimum heavy-atom distance 2.50 A) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement."
+ },
+ {
+  "id": "tp53",
+  "name": "Cellular tumor antigen p53",
+  "pdb": "4QO1",
+  "antigen": "B",
+  "binder": "A",
+  "ag_id": "4QO1_2",
+  "bd_ent": "4QO1_1",
+  "note": "199-residue observed construct of Cellular tumor antigen p53 (UniProt P04637) from PDB 4QO1 auth chain B; continuous observed chain. The experimentally deposited single-domain binder (auth chain A, 127 aa, 88 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement."
+ },
+ {
+  "id": "sod1",
+  "name": "Superoxide dismutase [Cu-Zn]",
+  "pdb": "7NXX",
+  "antigen": "A",
+  "binder": "B",
+  "ag_id": "7NXX_1",
+  "bd_ent": "7NXX_2",
+  "note": "153-residue observed construct of Superoxide dismutase [Cu-Zn] (UniProt P00441) from PDB 7NXX auth chain A; continuous observed chain. The experimentally deposited single-domain binder (auth chain B, 136 aa, 86 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement. The deposited binder construct has a two-residue cloning leader (MA) and ends in HHHH, and its FWR4 is WGPG rather than the usual WGQG; the domain boundary was taken with an explicit motif override and the two N-terminal residues removed (recorded in provenance).",
+  "fwr4_re": "WGPGTQVTVS[S]?",
+  "trim_n": 2
+ },
+ {
+  "id": "tor1a",
+  "name": "Torsin-1A",
+  "pdb": "5J1T",
+  "antigen": "A",
+  "binder": "C",
+  "ag_id": "5J1T_1",
+  "bd_ent": "5J1T_3",
+  "note": "277-residue observed construct of Torsin-1A (UniProt O14656) from PDB 5J1T auth chain A; continuous observed chain. The experimentally deposited single-domain binder (auth chain C, 121 aa, 69 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement."
+ },
+ {
+  "id": "cavin1",
+  "name": "Caveolae-associated protein 1",
+  "pdb": "9EGN",
+  "antigen": "A",
+  "binder": "B",
+  "ag_id": "9EGN_1",
+  "bd_ent": "9EGN_2",
+  "note": "42-residue observed construct of Caveolae-associated protein 1 (UniProt Q6NZI2) from PDB 9EGN auth chain A; continuous observed chain. The experimentally deposited single-domain binder (auth chain B, 115 aa, 64 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement."
+ },
+ {
+  "id": "cfp",
+  "name": "Properdin",
+  "pdb": "7NOZ",
+  "antigen": "D",
+  "binder": "R",
+  "ag_id": "7NOZ_4",
+  "bd_ent": "7NOZ_6",
+  "note": "207-residue observed construct of Properdin (UniProt P27918) from PDB 7NOZ auth chain D; continuous observed chain. The experimentally deposited single-domain binder (auth chain R, 124 aa, 56 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement."
+ },
+ {
+  "id": "nudt16l1",
+  "name": "Tudor-interacting repair regulator protein",
+  "pdb": "8U3S",
+  "antigen": "A",
+  "binder": "B",
+  "ag_id": "8U3S_1",
+  "bd_ent": "8U3S_2",
+  "note": "196-residue observed construct of Tudor-interacting repair regulator protein (UniProt Q9BRJ7) from PDB 8U3S auth chain A; 1 unobserved internal gap(s) kept as explicit physical break(s), never re-joined or filled. The experimentally deposited single-domain binder (auth chain B, 119 aa, 56 heavy-atom contacts <4 A with the antigen) is retained in its deposited pose and defines the real contact hotspot patch. This is an experimental complex in an isolated-construct context; the prepared pair is not a recreated affinity or functional measurement."
+ }
+]
+''')
+
+
+def trim_binder(seed_rs, motif=None):
+    """Drop expression tags/extra residues outside the single IMGT VHH domain boundary."""
+    s = seq(seed_rs)
+    ends = [m.end() for m in re.finditer(motif or r'WG[QK]G[TQ]?[A-Z]VTVS[S]?', s)]
+    end = ends[-1] if ends else len(s)
+    start = 1 if (s[:1] == 'M' and re.match(r'[QEAD]VQL|QVQL|QLVE|QLQA|AVQL|VQLQ|LQLV', s[1:6])) else 0
+    return seed_rs[start:end]
+
+
+def source(folder, pdb):
+    path = folder / 'sources' / f'{pdb}.cif'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.write_bytes(urllib.request.urlopen(f'https://files.rcsb.org/download/{pdb}.cif', timeout=120).read())
+    return path
+
+
+def construct_continuity(rs):
+    """Backbone must be complete; unobserved internal gaps stay as explicit, un-joined breaks."""
+    if any(not all(a in r for a in ('N', 'CA', 'C', 'O')) for r in rs):
+        raise ValueError('Incomplete backbone')
+    ids = [r.id[1] for r in rs]
+    jumps = [(a, b) for a, b in zip(ids, ids[1:]) if b != a + 1]
+    distances = [float(np.linalg.norm(a['C'].coord - b['N'].coord)) for a, b in zip(rs, rs[1:])]
+    breaks = []
+    for after, resume in jumps:
+        i = ids.index(after)
+        breaks.append({'after_new_position': i + 1, 'source_label_seq_ids': [after, resume],
+                       'C_N_distance_angstrom': round(distances[i], 4)})
+    return {'continuous': not jumps, 'residues': len(rs),
+            'internal_missing_residues': sum(b - a - 1 for a, b in jumps),
+            'internal_break_count': len(jumps), 'breaks': breaks,
+            'min_adjacent_C_N_angstrom': round(min(distances), 4) if distances else None,
+            'max_adjacent_C_N_angstrom': round(max(distances), 4) if distances else None,
+            'note': 'Unobserved internal loops retained as explicit physical breaks in one chain; segments are not re-joined and no coordinates are invented.'}
+
+
+def freeze_msa():
+    query = {}
+    for i, cfg in enumerate(PANEL):
+        folder = ROOT / 'targets' / cfg['id']
+        path = source(folder, cfg['pdb'])
+        rs = canonical(chain(path, cfg['antigen']))
+        query[str(101 + i)] = [cfg['id'], seq(rs)]
+    state = json.loads(BATCH.read_text()) if BATCH.exists() else {'wave': WAVE, 'service': 'ColabFold public MMseqs2 API', 'mode': 'all', 'database_release': 'not exposed; raw archive frozen', 'queries': query, 'polls': []}
+    if state['queries'] != query:
+        raise ValueError('Existing MSA query definitions differ')
+    def request(url, data=None):
+        body = urllib.parse.urlencode(data).encode() if data else None
+        return urllib.request.urlopen(url, body, timeout=180).read()
+    if not state.get('ticket'):
+        fasta = ''.join(f'>{i}\n{s}\n' for i, (_, s) in query.items())
+        state['ticket'] = json.loads(request('https://api.colabfold.com/ticket/msa', {'q': fasta, 'mode': 'all'}))
+        save(BATCH, state)
+    ticket = state['ticket']['id']
+    endpoint = f'https://api.colabfold.com/result/download/{ticket}'
+    if not ARCHIVE.exists():
+        while True:
+            poll = json.loads(request(f'https://api.colabfold.com/ticket/{ticket}'))
+            poll['utc'] = datetime.now(timezone.utc).isoformat()
+            state['polls'].append(poll)
+            save(BATCH, state)
+            print('MSA', poll, flush=True)
+            if poll['status'] == 'COMPLETE':
+                break
+            if poll['status'] in ('ERROR', 'MAINTENANCE', 'UNKNOWN'):
+                raise RuntimeError(poll)
+            time.sleep(20)
+        ARCHIVE.write_bytes(request(endpoint))
+    state.update(archive_file=str(ARCHIVE.relative_to(ROOT)), archive_sha256=sha(ARCHIVE))
+    save(BATCH, state)
+    with tarfile.open(ARCHIVE, 'r:gz') as tar:
+        member = next(x for x in tar.getmembers() if x.name.endswith('uniref.a3m'))
+        records = tar.extractfile(member).read().decode().split('\x00')
+    for q, (name, sequence) in query.items():
+        hits = [r.strip() + '\n' for r in records if r.strip() and r.strip().splitlines()[0].split()[0] == '>' + q]
+        if len(hits) != 1:
+            raise ValueError(f'{name}: missing/ambiguous UniRef query record')
+        text = hits[0]
+        rows = []
+        for line in text.splitlines():
+            if line.startswith('>'):
+                rows.append('')
+            elif line.strip():
+                rows[-1] += line.strip()
+        if len(rows) < 2 or rows[0] != sequence:
+            raise ValueError(f'{name}: invalid real MSA')
+        folder = ROOT / 'targets' / name
+        folder.mkdir(parents=True, exist_ok=True)
+        msa = folder / 'target.a3m'
+        provenance = folder / 'msa-provenance.json'
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        record = {'endpoint': endpoint, 'service': 'ColabFold MMseqs2 public API', 'mode': 'all', 'paired': False,
+                  'templates': False, 'query_length': len(sequence), 'rows': len(rows),
+                  'unique_aligned_rows': len(set(rows)), 'sha256': digest, 'archive_sha256': sha(ARCHIVE),
+                  'query_sha256': hashlib.sha256(sequence.encode()).hexdigest(), 'source_query': int(q),
+                  'transformation': 'select matching NUL-delimited UniRef A3M record; preserve lowercase insertions',
+                  'database_release': 'not exposed; alignment frozen by hash',
+                  'retrieved_at': datetime.now(timezone.utc).isoformat(),
+                  'archive_file': str(ARCHIVE.relative_to(ROOT)), 'batch_manifest': str(BATCH.relative_to(ROOT))}
+        if msa.exists() and msa.read_text() != text:
+            raise ValueError(f'{name}: frozen MSA differs')
+        if msa.exists() and provenance.exists():
+            saved = json.loads(provenance.read_text())
+            if saved['sha256'] != digest:
+                raise ValueError(f'{name}: frozen MSA content differs from the previously published A3M')
+            if saved['archive_sha256'] == record['archive_sha256']:
+                continue
+            record['refresh_history'] = saved.get('refresh_history', []) + [{
+                'reason': 'same-wave MSA batch re-frozen after a panel edit; the A3M content is byte-identical, only the batch container was re-downloaded under a new ticket',
+                'previous_archive_file': saved.get('archive_file'), 'previous_archive_sha256': saved.get('archive_sha256'),
+                'previous_endpoint': saved.get('endpoint'), 'previous_retrieved_at': saved.get('retrieved_at'),
+                'refreshed_at': record['retrieved_at']}]
+        else:
+            msa.write_text(text)
+        save(provenance, record)
+
+
+def publish(value):
+    state = json.loads(STATE.read_text()) if STATE.exists() else {'status': 'in_progress', 'wave': WAVE, 'targets': []}
+    state['targets'] = [x for x in state['targets'] if x['target'] != value['target']] + [value]
+    state['status'] = 'completed' if len(state['targets']) == len(PANEL) and all(x['validated'] for x in state['targets']) else 'in_progress'
+    state['updated_at'] = datetime.now(timezone.utc).isoformat()
+    temp = STATE.with_suffix('.tmp')
+    save(temp, state)
+    temp.replace(STATE)
+
+
+def prepare(cfg):
+    name = cfg['id']
+    folder = ROOT / 'targets' / name
+    if STATE.exists() and any(x['target'] == name and x.get('validated') for x in json.loads(STATE.read_text())['targets']):
+        print(name, 'already published; frozen inputs unchanged', flush=True)
+        return
+    path = source(folder, cfg['pdb'])
+    rs = canonical(chain(path, cfg['antigen']))
+    binding = chain(path, cfg['binder'])
+    raw_binder = canonical(binding)
+    seed_rs = trim_binder(raw_binder, cfg.get('fwr4_re'))
+    if cfg.get('trim_n'):
+        seed_rs = seed_rs[cfg['trim_n']:]
+    if cfg.get('trim_c'):
+        seed_rs = seed_rs[:len(seed_rs) - cfg['trim_c']]
+    seed_trimmed_off = seq(raw_binder)[len(seq(seed_rs)):]
+    target_check = construct_continuity(rs)
+    binder_check = continuity(seed_rs)
+    target = normalized(rs, 'A')
+    binder = normalized(seed_rs, 'B')
+    sequence = seq(seed_rs)
+    hotspots, contacts = choose_hotspots(rs, rs, binding)
+    spec = copy.deepcopy(json.loads((ROOT / 'targets/pdl1/target.json').read_text()))
+    item = {'id': f'{name}-vhh-exploration', 'antigen_id': name, 'name': cfg['name'], 'pdb_id': cfg['pdb'],
+            'sequence_file': f'targets/{name}/antigen.fasta', 'structure_file': f'targets/{name}/seed-complex.pdb',
+            'chain_sequences': {'A': seq(rs)}, 'binder_chain': 'B', 'seed_binder_sequence': sequence,
+            'hotspot_chain': 'A', 'hotspots': hotspots}
+    spec['targets'] = [item]
+    protocol = spec['measurement_protocol']
+    msa = folder / 'target.a3m'
+    mp = folder / 'msa-provenance.json'
+    if not msa.exists() or not mp.exists():
+        raise ValueError(f'{name}: waiting for frozen target MSA')
+    if sha(msa) != json.loads(mp.read_text())['sha256']:
+        raise ValueError('MSA checksum mismatch')
+    protocol.update(scope=f'{cfg["name"]}: experimental single-domain-binder complex, exploratory VHH design',
+                    msa_mode='target', protocol_status='research_candidate_target_msa',
+                    target_msa={'path': str(msa.relative_to(ROOT)), 'sha256': sha(msa)},
+                    buckets=[next(n for n in (256, 384, 512, 640, 768, 1024) if n >= len(rs) + len(sequence))],
+                    note='Frozen target-only UniRef MSA, no binder/paired MSA or templates. Existing 15 structural-screening rules, not a calibrated cross-target binding classifier.')
+    spec['reward_version'] = f'germinal-af3-{name}-target-msa-screening-{DATE}'
+    save(folder / 'target.json', spec)
+    output = folder / 'numbering'
+    if not output.exists():
+        subprocess.run([sys.executable, str(ROOT / 'src/tools.py'), '--target', name, '--workspace', str(ROOT),
+                        'number', '--sequence', sequence, '--output', str(output.relative_to(ROOT))],
+                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    numbered = json.loads((output / 'numbering.json').read_text())
+    if ''.join(aa for _, aa in numbered['raw']['numbering'] if aa != '-') != sequence:
+        raise ValueError(f'{name}: saved numbering belongs to a different seed; regenerate numbering explicitly')
+    item.update({k: numbered[k] for k in ('cdr_positions', 'cdr3_positions')})
+    write_pdb(folder / 'target.pdb', target)
+    write_pdb(folder / 'seed-complex.pdb', target, binder)
+    (folder / 'antigen.fasta').write_text(f'>{name}|{cfg["pdb"]}|source_chain_{cfg["antigen"]}|observed_experimental_complex_construct\n{seq(rs)}\n')
+    distances = cdist(coords(list(target)), coords(list(binder)))
+    atom_check = heavy_atom_completeness(target, binder)
+    provenance = {'antigen': name, 'source_pdb': cfg['pdb'], 'source_chain': cfg['antigen'], 'source_binder_chain': cfg['binder'],
+                  'source_model': 1, 'source_method': MMCIF2Dict(path).get('_exptl.method'),
+                  'source_title': MMCIF2Dict(path).get('_struct.title'),
+                  'residue_mapping': residue_map(path, cfg['antigen'], rs),
+                  'binder_residue_mapping': residue_map(path, cfg['binder'], seed_rs),
+                  'antigen_continuity': target_check, 'binder_continuity': binder_check,
+                  'seed_kind': 'experimental_cognate_single_domain_complex',
+                  'seed_scaffold': f'{cfg["pdb"]} auth chain {cfg["binder"]}', 'seed_source_chain': cfg['binder'],
+                  'seed_cysteine_count': sequence.count('C'), 'binder_residues_trimmed_off': seed_trimmed_off,
+                  'seed_pose': {'method': 'deposited experimental antigen/binder coordinates retained unchanged; no rigid transfer, no sequence optimization or AF3',
+                                'binding_evidence': True, 'reward_used': False},
+                  'hotspot_source': f'{cfg["pdb"]} antigen {cfg["antigen"]} / binder {cfg["binder"]}; closest deposited interface residues',
+                  'hotspot_details': contacts,
+                  'prepared_seed_is_known_binder': True,
+                  'structural_evidence': {'original_antigen_cognate_single_domain_complex': True,
+                                          'exact_prepared_pair_retains_experimentally_observed_coordinates': True,
+                                          'note': 'A deposited complex is structural support, not a recreated affinity, functional or biological-success measurement.'},
+                  'measurement_evidence': {'affinity_or_function_assay_performed': False,
+                                           'experimental_positive_or_negative_label_assigned': False,
+                                           'prepared_construct_binding_status': 'structurally_observed_pair'},
+                  'limitations': cfg['note'],
+                  'heavy_atom_completeness': atom_check,
+                  'prepared_cross_chain_geometry': {'minimum_heavy_atom_distance_angstrom': round(float(distances.min()), 4),
+                                                    'atom_pairs_under_2_3_angstrom': int((distances < 2.3).sum()), 'is_scoring_gate': False},
+                  'coordinate_transformation': 'Selected observed canonical residues, original model 1, heavy atoms/selected altloc; renumbered consecutively from 1; no internal gap filled or re-joined.',
+                  'seed_sha256': sha(folder / 'seed-complex.pdb'), 'target_sha256': sha(folder / 'target.pdb'),
+                  'sequence_sha256': sha(folder / 'antigen.fasta'), 'numbering_sha256': sha(output / 'numbering.json'),
+                  'source_files': [{'path': str(p.relative_to(ROOT)), 'url': f'https://files.rcsb.org/download/{p.stem}.cif', 'sha256': sha(p)}
+                                   for p in sorted((folder / 'sources').glob('*.cif'))]}
+    item['input_provenance'] = provenance
+    item['constraints'] = ('Fixed antigen A sequence and hotspot patch. Submit complete canonical A/B coordinates with a single IMGT-numberable VHH B. '
+                           'The initial seed is the experimentally deposited antigen/binder pair; explore sequence, backbone and pose without a fixed mutation count. '
+                           + cfg['note'] + ' Do not optimize submitted coordinates against an AF3 output to game sc_rmsd.')
+    save(folder / 'target.json', spec)
+    save(folder / 'provenance.json', provenance)
+    from biology.measure import validate_design
+    from biology.predict import prediction_input
+    from settings import load_context
+    ctx = load_context(name, ROOT)
+    validate_design({'sequence': sequence}, ctx['target'], folder / 'seed-complex.pdb')
+    prediction_input(ROOT, protocol, item, {'sequence': sequence})
+    inspection = folder / 'inspection'
+    if not inspection.exists():
+        subprocess.run([sys.executable, str(ROOT / 'src/tools.py'), '--target', name, '--workspace', str(ROOT), 'inspect',
+                        '--structure', str((folder / 'seed-complex.pdb').relative_to(ROOT)),
+                        '--output', str(inspection.relative_to(ROOT))], check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
+    assert json.loads((inspection / 'result.json').read_text())['chain_sequences'] == {'A': seq(rs), 'B': sequence}
+    (folder / 'README.md').write_text(f'# {cfg["name"]}\n\n{cfg["note"]}\n\nSeed kind: `experimental_cognate_single_domain_complex`. Antigen {len(rs)} aa / binder {len(sequence)} aa; {sequence.count("C")} binder cysteines. Hotspots are new A-chain positions {hotspots}.\n\nSource structure, exact residue maps and hashes are preserved in `sources/` and `provenance.json`. Actual `numbering/` and `inspection/` tool calls passed. A deposited complex is not a recreated affinity/functional measurement; no experimental binary outcome is assigned and no AF3/reward was run in preparation.\n')
+    publish({'target': name, 'site': item['id'], 'validated': True, 'validated_at': datetime.now(timezone.utc).isoformat(),
+             'checks': {'load_context': True, 'inspect': True, 'number_complete_IMGT_VHH': True, 'validate_design': True,
+                        'prediction_input_MSA_hash_query': True,
+                        'continuous_backbones': True if target_check['continuous'] else ('declared_internal_break' if target_check['internal_break_count'] == 1 else f"declared_internal_breaks_{target_check['internal_break_count']}")},
+             'antigen_length': len(rs), 'binder_length': len(sequence), 'seed_kind': 'experimental_cognate_single_domain_complex',
+             'reward_version': spec['reward_version'], 'target_json_sha256': sha(folder / 'target.json'),
+             'seed_sha256': sha(folder / 'seed-complex.pdb'), 'msa_sha256': sha(msa),
+             'measurement_evidence': provenance['measurement_evidence'],
+             'prepared_cross_chain_geometry': provenance['prepared_cross_chain_geometry'],
+             'missing_sidechain_heavy_atoms': {k: v['missing_heavy_atom_count'] for k, v in atom_check['chains'].items()}})
+    print(name, 'validated and published', len(rs), len(sequence), flush=True)
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    if '--msa' in args:
+        freeze_msa()
+    else:
+        for cfg in PANEL:
+            if not args or cfg['id'] in args:
+                prepare(cfg)

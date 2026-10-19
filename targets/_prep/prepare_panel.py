@@ -7,6 +7,7 @@ from pathlib import Path
 import copy
 import hashlib
 import json
+import itertools
 import math
 import subprocess
 import sys
@@ -21,6 +22,10 @@ from scipy.spatial.distance import cdist
 from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[2]
+# A three-residue patch is only usable if a rigid unrelated scaffold docks on it without clashing while
+# still touching it; how close together the three contacts must sit is a preparation choice, not evidence.
+MIN_PATCH_SEPARATION = 3.5
+MAX_PATCH_SPAN = 20.0
 PANEL = [
     # id, name, coordinate PDB/chain, interface PDB/chain/partner, scaffold
     ('egfr', 'EGFR domain III', '4KRL', 'A', '4KRL', 'A', 'B', '7D12'),
@@ -119,7 +124,8 @@ def align_mapping(target, reference):
     return {b: a for (a0, a1), (b0, b1) in zip(*aln.aligned) for a, b in zip(range(a0, a1), range(b0, b1))}
 
 
-def choose_hotspots(rs, ref, partner):
+def interface_candidates(rs, ref, partner):
+    """Real interface contacts of the reference complex, as (distance, rs index, ref index)."""
     mapping = align_mapping(rs, ref)
     pxyz = coords(canonical(partner))
     candidates = []
@@ -128,6 +134,36 @@ def choose_hotspots(rs, ref, partner):
             d = float(cdist(coords([r]), pxyz).min())
             if d <= 4.0:
                 candidates.append((d, mapping[j], j))
+    return candidates
+
+
+def hotspot_alternatives(rs, ref, partner, exclude, min_separation=MIN_PATCH_SEPARATION, max_span=MAX_PATCH_SPAN):
+    """Other equally real contact triples, most compact first.
+
+    A declared patch is only usable if a rigid scaffold can be docked on it without clashing, and the
+    closest three contacts are not always the dockable ones. Every triple yielded here is drawn from the
+    same matched interface contacts as choose_hotspots (heavy-atom distance <= 4 A to the experimental
+    partner), so switching between them changes the geometry, never the interface evidence.
+    """
+    candidates = interface_candidates(rs, ref, partner)
+    ranked = []
+    for combo in itertools.combinations(candidates, 3):
+        ca = [rs[i[1]]['CA'].coord for i in combo]
+        spans = [float(np.linalg.norm(a - b)) for a, b in itertools.combinations(ca, 2)]
+        if min(spans) < min_separation or max(spans) > max_span:
+            continue
+        ranked.append(((round(max(spans), 3), round(sum(spans), 3), round(sum(c[0] for c in combo), 3)), combo))
+    ranked.sort(key=lambda item: (item[0], [c[1] for c in item[1]]))
+    for _, combo in ranked:
+        positions = [i + 1 for _, i, _ in combo]
+        if sorted(positions) == sorted(exclude):
+            continue
+        yield positions, [{'position': i + 1, 'amino_acid': AA[rs[i].resname], 'reference_label_seq_id': ref[j].id[1],
+                           'minimum_partner_heavy_atom_distance_angstrom': round(d, 4)} for d, i, j in combo]
+
+
+def choose_hotspots(rs, ref, partner):
+    candidates = interface_candidates(rs, ref, partner)
     candidates.sort()
     selected = []
     for item in candidates:
@@ -166,7 +202,13 @@ def rotation(a, b):
     return np.eye(3) + k + k @ k * ((1-c)/(s*s))
 
 
-def place(target, binder, hotspots, cdr3):
+def place(target, binder, hotspots, cdr3, laterals=((0.0, 0.0),)):
+    """Rigid placement of a scaffold so that its CDR3 tip sits on the declared patch.
+
+    laterals are extra (tangent, bitangent) in-plane translations of the anchor, tried on top of the
+    rotation/tilt/radial grid. The default is the original single-anchor search; wider sets let a caller
+    that has already failed concede that the CDR3 tip does not have to sit exactly on the patch centroid.
+    """
     atoms = list(binder.get_atoms()); xyz = np.array([a.coord for a in atoms])
     cxyz = coords([binder[i] for i in cdr3])
     tip = cxyz.mean(0); body = xyz.mean(0)
@@ -177,6 +219,7 @@ def place(target, binder, hotspots, cdr3):
     tree = cKDTree(tx)
     tangent = np.cross(outward, np.eye(3)[np.argmin(np.abs(outward))])
     tangent /= np.linalg.norm(tangent)
+    bitangent = np.cross(outward, tangent)
     ci = [i for i,a in enumerate(atoms) if a.get_parent().id[1] in cdr3]
     best = None
     for angle in range(0, 360, 30):
@@ -188,16 +231,17 @@ def place(target, binder, hotspots, cdr3):
             k = np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]])
             tilt_matrix = np.eye(3)*math.cos(t)+(1-math.cos(t))*np.outer(v,v)+math.sin(t)*k
             for offset in (3.5,5,7,9,11,13,15,17,19,21,23,25):
-                trial = (xyz-tip) @ (twist@tilt_matrix@base).T + patch+offset*outward
-                h = cdist(hx, trial[ci])
-                clashes = sum(len(neighbors) for neighbors in tree.query_ball_point(trial,2.3))
-                contacts = int((h < 5.3).sum())
-                rank = (clashes, -contacts, float(h.min()))
-                if best is None or rank < best[0]: best=(rank,trial,angle,offset,tilt)
+                for lateral_tangent, lateral_bitangent in laterals:
+                    trial = (xyz-tip) @ (twist@tilt_matrix@base).T + patch + offset*outward + lateral_tangent*tangent + lateral_bitangent*bitangent
+                    h = cdist(hx, trial[ci])
+                    clashes = sum(len(neighbors) for neighbors in tree.query_ball_point(trial,2.3))
+                    contacts = int((h < 5.3).sum())
+                    rank = (clashes, -contacts, float(h.min()))
+                    if best is None or rank < best[0]: best=(rank,trial,angle,offset,tilt,lateral_tangent,lateral_bitangent)
     if best[0][0]:
         raise ValueError(f'No clash-free scaffold placement found ({best[0]}); revise preparation explicitly')
     for atom, p in zip(atoms, best[1]): atom.set_coord(p)
-    return {'method':'rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3', 'anchor_positions':hotspots, 'rotation_degrees':best[2], 'tilt_degrees':best[4], 'radial_offset_angstrom':best[3], 'atom_pairs_under_2_3A':best[0][0], 'cdr3_hotspot_atom_pairs_under_5_3A':-best[0][1], 'cdr3_hotspot_minimum_distance_angstrom':round(best[0][2],4), 'binding_evidence':False, 'reward_used':False}
+    return {'method':'rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3', 'anchor_positions':hotspots, 'rotation_degrees':best[2], 'tilt_degrees':best[4], 'radial_offset_angstrom':best[3], 'lateral_offset_angstrom':[best[5], best[6]], 'atom_pairs_under_2_3A':best[0][0], 'cdr3_hotspot_atom_pairs_under_5_3A':-best[0][1], 'cdr3_hotspot_minimum_distance_angstrom':round(best[0][2],4), 'binding_evidence':False, 'reward_used':False}
 
 
 def prepare(entry):

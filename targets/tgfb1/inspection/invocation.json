@@ -1,0 +1,2113 @@
+{
+  "context": {
+    "gpu_ids": [
+      0,
+      1
+    ],
+    "minimum_free_gpu_mb": 20000,
+    "docker": {
+      "image": "sha256:44cbbee6f3037c22f04f81f2724e6f21b6cf99c5943748a766e0c35f445efc48",
+      "network": "bridge",
+      "cpus": 8,
+      "pids_limit": 2048,
+      "memory": "32g",
+      "shm_size": "8g"
+    },
+    "environment": {
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "4",
+      "JAX_PLATFORMS": "cuda",
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1"
+    },
+    "calculator": {
+      "mode": "fresh_af3_inference_and_rosetta",
+      "definition_revision": "germinal-af3-live-pdl1-v1",
+      "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+      "af3_python": "assets/envs/af3/bin/python",
+      "jax_cache": "assets/cache/jax",
+      "prediction_timeout_seconds": 3600,
+      "pyrosetta_version": "2026.29+releasequarterly.80a0635615",
+      "af3_script": {
+        "path": "assets/tools/alphafold3/run_alphafold.py",
+        "sha256": "f8aba1ff09cc34dc986a2a4533c79680d688c710c22da6b3ec727549c8cdb526"
+      },
+      "af3_weights": {
+        "path": "assets/models/af3/af3.bin.zst",
+        "sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff"
+      },
+      "af3_environment": {
+        "XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+        "OMP_NUM_THREADS": "4",
+        "LIBCIFPP_DATA_DIR": "{root}/assets/data/ccd"
+      },
+      "ipsae": {
+        "pae_cutoff": 10,
+        "distance_cutoff": 10,
+        "timeout_seconds": 60,
+        "script": {
+          "path": "assets/sources/ipsae/ipsae.py",
+          "sha256": "10cf9b08c68c91e06cb28526cf2026f47a3980c9048fd3226d13e3304eaf1c27"
+        }
+      }
+    },
+    "toolbox": {
+      "biology_python": "assets/envs/biology/bin/python",
+      "numbering_python": "assets/envs/numbering/bin/python",
+      "timeout_seconds": 3600,
+      "numbering_versions": {
+        "anarcii": "2.0.8",
+        "torch": "2.6.0+cpu"
+      },
+      "environment": {
+        "LD_LIBRARY_PATH": "{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/nvjitlink/lib:{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/cusparse/lib:{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/cublas/lib",
+        "JAX_PLATFORMS": "cuda"
+      },
+      "proteinmpnn": {
+        "commit": "8907e6671bfbfc92303b5f79c4b5e6ce47cdef57",
+        "manifest": "assets/manifests/proteinmpnn.json",
+        "python": "assets/envs/numbering/bin/python",
+        "script": "assets/tools/proteinmpnn/protein_mpnn_run.py",
+        "weights": "assets/models/proteinmpnn",
+        "model": "v_48_020",
+        "threads": 2,
+        "max_sequences": 64,
+        "timeout_seconds": 900
+      }
+    },
+    "runtime": {
+      "backend": "codex",
+      "model": "deepseek-v4.1-flash",
+      "web_search": "live",
+      "workers": 4,
+      "codex": "assets/codex/bin/codex-0.158.0",
+      "codex_version": "0.158.0"
+    },
+    "hosts": [
+      {
+        "name": "GPU-node005-2404",
+        "ip": "60.165.238.191",
+        "gpus": 8,
+        "note": "本机（主控），python 3.12，免 ssh"
+      },
+      {
+        "name": "GPU-node001",
+        "ip": "60.165.239.113",
+        "gpus": 8,
+        "note": "0/1 号卡偶有别人作业（lease 显存检查自动避开）；python 3.10"
+      },
+      {
+        "name": "GPU-node002",
+        "ip": "60.165.239.114",
+        "gpus": 8,
+        "note": "python 3.10"
+      },
+      {
+        "name": "GPU-node003",
+        "ip": "60.165.239.31",
+        "gpus": 8,
+        "note": "上有非本项目的容器在跑；python 3.10"
+      },
+      {
+        "name": "GPU-node004",
+        "ip": "60.165.239.35",
+        "gpus": 8,
+        "note": "python 3.10"
+      },
+      {
+        "name": "GPU-node006-2404",
+        "ip": "60.165.238.152",
+        "gpus": 8,
+        "note": "python 3.12"
+      }
+    ],
+    "root": "/data/fenyiliu/kangti",
+    "workspace": "/data/fenyiliu/kangti",
+    "target": {
+      "id": "tgfb1-vhh-exploration",
+      "antigen_id": "tgfb1",
+      "name": "Transforming growth factor beta-1 proprotein",
+      "pdb_id": "13FJ",
+      "sequence_file": "targets/tgfb1/antigen.fasta",
+      "structure_file": "targets/tgfb1/seed-complex.pdb",
+      "chain_sequences": {
+        "A": "ALDTNYCFSSTEKNCCVRQLYIDFRKDLGWKWIHEPKGYHANFCLGPCPYIWSLDTQYSKVLALYNQHNPGASAAPCCVPQALEPLPIVYYVGRKPKVEQLSNMIVRSCKCS"
+      },
+      "binder_chain": "B",
+      "seed_binder_sequence": "QVQLVESGGGLVQPGGSLRLSCAASGFTFSNYWMYWVRQAPGKGLEWVSEINTNGLITKYPDSVKGRFTISRDNAKNTLYLQMNSLKPEDTALYYCARSPSGFNRGQGTQVTVSS",
+      "hotspot_chain": "A",
+      "hotspots": [
+        31,
+        29,
+        93
+      ],
+      "cdr_positions": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104
+      ],
+      "cdr3_positions": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104
+      ],
+      "input_provenance": {
+        "antigen": "tgfb1",
+        "source_pdb": "13FJ",
+        "source_chain": "A",
+        "source_binder_chain": null,
+        "source_interface_reference_chain": "L",
+        "source_model": 1,
+        "source_method": [
+          "X-RAY DIFFRACTION"
+        ],
+        "source_title": [
+          "TGFB1 IN COMPLEX WITH NIS793 FAB"
+        ],
+        "residue_mapping": [
+          {
+            "position": 1,
+            "amino_acid": "A",
+            "source_label_seq_id": 1,
+            "source_auth_seq_id": "279",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 2,
+            "amino_acid": "L",
+            "source_label_seq_id": 2,
+            "source_auth_seq_id": "280",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 3,
+            "amino_acid": "D",
+            "source_label_seq_id": 3,
+            "source_auth_seq_id": "281",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 4,
+            "amino_acid": "T",
+            "source_label_seq_id": 4,
+            "source_auth_seq_id": "282",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 5,
+            "amino_acid": "N",
+            "source_label_seq_id": 5,
+            "source_auth_seq_id": "283",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 6,
+            "amino_acid": "Y",
+            "source_label_seq_id": 6,
+            "source_auth_seq_id": "284",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 7,
+            "amino_acid": "C",
+            "source_label_seq_id": 7,
+            "source_auth_seq_id": "285",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 8,
+            "amino_acid": "F",
+            "source_label_seq_id": 8,
+            "source_auth_seq_id": "286",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 9,
+            "amino_acid": "S",
+            "source_label_seq_id": 9,
+            "source_auth_seq_id": "287",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 10,
+            "amino_acid": "S",
+            "source_label_seq_id": 10,
+            "source_auth_seq_id": "288",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 11,
+            "amino_acid": "T",
+            "source_label_seq_id": 11,
+            "source_auth_seq_id": "289",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 12,
+            "amino_acid": "E",
+            "source_label_seq_id": 12,
+            "source_auth_seq_id": "290",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 13,
+            "amino_acid": "K",
+            "source_label_seq_id": 13,
+            "source_auth_seq_id": "291",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 14,
+            "amino_acid": "N",
+            "source_label_seq_id": 14,
+            "source_auth_seq_id": "292",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 15,
+            "amino_acid": "C",
+            "source_label_seq_id": 15,
+            "source_auth_seq_id": "293",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 16,
+            "amino_acid": "C",
+            "source_label_seq_id": 16,
+            "source_auth_seq_id": "294",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 17,
+            "amino_acid": "V",
+            "source_label_seq_id": 17,
+            "source_auth_seq_id": "295",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 18,
+            "amino_acid": "R",
+            "source_label_seq_id": 18,
+            "source_auth_seq_id": "296",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 19,
+            "amino_acid": "Q",
+            "source_label_seq_id": 19,
+            "source_auth_seq_id": "297",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 20,
+            "amino_acid": "L",
+            "source_label_seq_id": 20,
+            "source_auth_seq_id": "298",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 21,
+            "amino_acid": "Y",
+            "source_label_seq_id": 21,
+            "source_auth_seq_id": "299",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 22,
+            "amino_acid": "I",
+            "source_label_seq_id": 22,
+            "source_auth_seq_id": "300",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 23,
+            "amino_acid": "D",
+            "source_label_seq_id": 23,
+            "source_auth_seq_id": "301",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 24,
+            "amino_acid": "F",
+            "source_label_seq_id": 24,
+            "source_auth_seq_id": "302",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 25,
+            "amino_acid": "R",
+            "source_label_seq_id": 25,
+            "source_auth_seq_id": "303",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 26,
+            "amino_acid": "K",
+            "source_label_seq_id": 26,
+            "source_auth_seq_id": "304",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 27,
+            "amino_acid": "D",
+            "source_label_seq_id": 27,
+            "source_auth_seq_id": "305",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 28,
+            "amino_acid": "L",
+            "source_label_seq_id": 28,
+            "source_auth_seq_id": "306",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 29,
+            "amino_acid": "G",
+            "source_label_seq_id": 29,
+            "source_auth_seq_id": "307",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 30,
+            "amino_acid": "W",
+            "source_label_seq_id": 30,
+            "source_auth_seq_id": "308",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 31,
+            "amino_acid": "K",
+            "source_label_seq_id": 31,
+            "source_auth_seq_id": "309",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 32,
+            "amino_acid": "W",
+            "source_label_seq_id": 32,
+            "source_auth_seq_id": "310",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 33,
+            "amino_acid": "I",
+            "source_label_seq_id": 33,
+            "source_auth_seq_id": "311",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 34,
+            "amino_acid": "H",
+            "source_label_seq_id": 34,
+            "source_auth_seq_id": "312",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 35,
+            "amino_acid": "E",
+            "source_label_seq_id": 35,
+            "source_auth_seq_id": "313",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 36,
+            "amino_acid": "P",
+            "source_label_seq_id": 36,
+            "source_auth_seq_id": "314",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 37,
+            "amino_acid": "K",
+            "source_label_seq_id": 37,
+            "source_auth_seq_id": "315",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 38,
+            "amino_acid": "G",
+            "source_label_seq_id": 38,
+            "source_auth_seq_id": "316",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 39,
+            "amino_acid": "Y",
+            "source_label_seq_id": 39,
+            "source_auth_seq_id": "317",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 40,
+            "amino_acid": "H",
+            "source_label_seq_id": 40,
+            "source_auth_seq_id": "318",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 41,
+            "amino_acid": "A",
+            "source_label_seq_id": 41,
+            "source_auth_seq_id": "319",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 42,
+            "amino_acid": "N",
+            "source_label_seq_id": 42,
+            "source_auth_seq_id": "320",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 43,
+            "amino_acid": "F",
+            "source_label_seq_id": 43,
+            "source_auth_seq_id": "321",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 44,
+            "amino_acid": "C",
+            "source_label_seq_id": 44,
+            "source_auth_seq_id": "322",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 45,
+            "amino_acid": "L",
+            "source_label_seq_id": 45,
+            "source_auth_seq_id": "323",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 46,
+            "amino_acid": "G",
+            "source_label_seq_id": 46,
+            "source_auth_seq_id": "324",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 47,
+            "amino_acid": "P",
+            "source_label_seq_id": 47,
+            "source_auth_seq_id": "325",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 48,
+            "amino_acid": "C",
+            "source_label_seq_id": 48,
+            "source_auth_seq_id": "326",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 49,
+            "amino_acid": "P",
+            "source_label_seq_id": 49,
+            "source_auth_seq_id": "327",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 50,
+            "amino_acid": "Y",
+            "source_label_seq_id": 50,
+            "source_auth_seq_id": "328",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 51,
+            "amino_acid": "I",
+            "source_label_seq_id": 51,
+            "source_auth_seq_id": "329",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 52,
+            "amino_acid": "W",
+            "source_label_seq_id": 52,
+            "source_auth_seq_id": "330",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 53,
+            "amino_acid": "S",
+            "source_label_seq_id": 53,
+            "source_auth_seq_id": "331",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 54,
+            "amino_acid": "L",
+            "source_label_seq_id": 54,
+            "source_auth_seq_id": "332",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 55,
+            "amino_acid": "D",
+            "source_label_seq_id": 55,
+            "source_auth_seq_id": "333",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 56,
+            "amino_acid": "T",
+            "source_label_seq_id": 56,
+            "source_auth_seq_id": "334",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 57,
+            "amino_acid": "Q",
+            "source_label_seq_id": 57,
+            "source_auth_seq_id": "335",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 58,
+            "amino_acid": "Y",
+            "source_label_seq_id": 58,
+            "source_auth_seq_id": "336",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 59,
+            "amino_acid": "S",
+            "source_label_seq_id": 59,
+            "source_auth_seq_id": "337",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 60,
+            "amino_acid": "K",
+            "source_label_seq_id": 60,
+            "source_auth_seq_id": "338",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 61,
+            "amino_acid": "V",
+            "source_label_seq_id": 61,
+            "source_auth_seq_id": "339",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 62,
+            "amino_acid": "L",
+            "source_label_seq_id": 62,
+            "source_auth_seq_id": "340",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 63,
+            "amino_acid": "A",
+            "source_label_seq_id": 63,
+            "source_auth_seq_id": "341",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 64,
+            "amino_acid": "L",
+            "source_label_seq_id": 64,
+            "source_auth_seq_id": "342",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 65,
+            "amino_acid": "Y",
+            "source_label_seq_id": 65,
+            "source_auth_seq_id": "343",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 66,
+            "amino_acid": "N",
+            "source_label_seq_id": 66,
+            "source_auth_seq_id": "344",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 67,
+            "amino_acid": "Q",
+            "source_label_seq_id": 67,
+            "source_auth_seq_id": "345",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 68,
+            "amino_acid": "H",
+            "source_label_seq_id": 68,
+            "source_auth_seq_id": "346",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 69,
+            "amino_acid": "N",
+            "source_label_seq_id": 69,
+            "source_auth_seq_id": "347",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 70,
+            "amino_acid": "P",
+            "source_label_seq_id": 70,
+            "source_auth_seq_id": "348",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 71,
+            "amino_acid": "G",
+            "source_label_seq_id": 71,
+            "source_auth_seq_id": "349",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 72,
+            "amino_acid": "A",
+            "source_label_seq_id": 72,
+            "source_auth_seq_id": "350",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 73,
+            "amino_acid": "S",
+            "source_label_seq_id": 73,
+            "source_auth_seq_id": "351",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 74,
+            "amino_acid": "A",
+            "source_label_seq_id": 74,
+            "source_auth_seq_id": "352",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 75,
+            "amino_acid": "A",
+            "source_label_seq_id": 75,
+            "source_auth_seq_id": "353",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 76,
+            "amino_acid": "P",
+            "source_label_seq_id": 76,
+            "source_auth_seq_id": "354",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 77,
+            "amino_acid": "C",
+            "source_label_seq_id": 77,
+            "source_auth_seq_id": "355",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 78,
+            "amino_acid": "C",
+            "source_label_seq_id": 78,
+            "source_auth_seq_id": "356",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 79,
+            "amino_acid": "V",
+            "source_label_seq_id": 79,
+            "source_auth_seq_id": "357",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 80,
+            "amino_acid": "P",
+            "source_label_seq_id": 80,
+            "source_auth_seq_id": "358",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 81,
+            "amino_acid": "Q",
+            "source_label_seq_id": 81,
+            "source_auth_seq_id": "359",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 82,
+            "amino_acid": "A",
+            "source_label_seq_id": 82,
+            "source_auth_seq_id": "360",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 83,
+            "amino_acid": "L",
+            "source_label_seq_id": 83,
+            "source_auth_seq_id": "361",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 84,
+            "amino_acid": "E",
+            "source_label_seq_id": 84,
+            "source_auth_seq_id": "362",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 85,
+            "amino_acid": "P",
+            "source_label_seq_id": 85,
+            "source_auth_seq_id": "363",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 86,
+            "amino_acid": "L",
+            "source_label_seq_id": 86,
+            "source_auth_seq_id": "364",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 87,
+            "amino_acid": "P",
+            "source_label_seq_id": 87,
+            "source_auth_seq_id": "365",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 88,
+            "amino_acid": "I",
+            "source_label_seq_id": 88,
+            "source_auth_seq_id": "366",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 89,
+            "amino_acid": "V",
+            "source_label_seq_id": 89,
+            "source_auth_seq_id": "367",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 90,
+            "amino_acid": "Y",
+            "source_label_seq_id": 90,
+            "source_auth_seq_id": "368",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 91,
+            "amino_acid": "Y",
+            "source_label_seq_id": 91,
+            "source_auth_seq_id": "369",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 92,
+            "amino_acid": "V",
+            "source_label_seq_id": 92,
+            "source_auth_seq_id": "370",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 93,
+            "amino_acid": "G",
+            "source_label_seq_id": 93,
+            "source_auth_seq_id": "371",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 94,
+            "amino_acid": "R",
+            "source_label_seq_id": 94,
+            "source_auth_seq_id": "372",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 95,
+            "amino_acid": "K",
+            "source_label_seq_id": 95,
+            "source_auth_seq_id": "373",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 96,
+            "amino_acid": "P",
+            "source_label_seq_id": 96,
+            "source_auth_seq_id": "374",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 97,
+            "amino_acid": "K",
+            "source_label_seq_id": 97,
+            "source_auth_seq_id": "375",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 98,
+            "amino_acid": "V",
+            "source_label_seq_id": 98,
+            "source_auth_seq_id": "376",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 99,
+            "amino_acid": "E",
+            "source_label_seq_id": 99,
+            "source_auth_seq_id": "377",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 100,
+            "amino_acid": "Q",
+            "source_label_seq_id": 100,
+            "source_auth_seq_id": "378",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 101,
+            "amino_acid": "L",
+            "source_label_seq_id": 101,
+            "source_auth_seq_id": "379",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 102,
+            "amino_acid": "S",
+            "source_label_seq_id": 102,
+            "source_auth_seq_id": "380",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 103,
+            "amino_acid": "N",
+            "source_label_seq_id": 103,
+            "source_auth_seq_id": "381",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 104,
+            "amino_acid": "M",
+            "source_label_seq_id": 104,
+            "source_auth_seq_id": "382",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 105,
+            "amino_acid": "I",
+            "source_label_seq_id": 105,
+            "source_auth_seq_id": "383",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 106,
+            "amino_acid": "V",
+            "source_label_seq_id": 106,
+            "source_auth_seq_id": "384",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 107,
+            "amino_acid": "R",
+            "source_label_seq_id": 107,
+            "source_auth_seq_id": "385",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 108,
+            "amino_acid": "S",
+            "source_label_seq_id": 108,
+            "source_auth_seq_id": "386",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 109,
+            "amino_acid": "C",
+            "source_label_seq_id": 109,
+            "source_auth_seq_id": "387",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 110,
+            "amino_acid": "K",
+            "source_label_seq_id": 110,
+            "source_auth_seq_id": "388",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 111,
+            "amino_acid": "C",
+            "source_label_seq_id": 111,
+            "source_auth_seq_id": "389",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 112,
+            "amino_acid": "S",
+            "source_label_seq_id": 112,
+            "source_auth_seq_id": "390",
+            "source_insertion_code": "?"
+          }
+        ],
+        "binder_residue_mapping": [
+          {
+            "position": 1,
+            "amino_acid": "Q",
+            "source_label_seq_id": 1,
+            "source_auth_seq_id": "1",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 2,
+            "amino_acid": "V",
+            "source_label_seq_id": 2,
+            "source_auth_seq_id": "2",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 3,
+            "amino_acid": "Q",
+            "source_label_seq_id": 3,
+            "source_auth_seq_id": "3",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 4,
+            "amino_acid": "L",
+            "source_label_seq_id": 4,
+            "source_auth_seq_id": "4",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 5,
+            "amino_acid": "V",
+            "source_label_seq_id": 5,
+            "source_auth_seq_id": "5",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 6,
+            "amino_acid": "E",
+            "source_label_seq_id": 6,
+            "source_auth_seq_id": "6",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 7,
+            "amino_acid": "S",
+            "source_label_seq_id": 7,
+            "source_auth_seq_id": "7",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 8,
+            "amino_acid": "G",
+            "source_label_seq_id": 8,
+            "source_auth_seq_id": "8",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 9,
+            "amino_acid": "G",
+            "source_label_seq_id": 9,
+            "source_auth_seq_id": "9",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 10,
+            "amino_acid": "G",
+            "source_label_seq_id": 10,
+            "source_auth_seq_id": "10",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 11,
+            "amino_acid": "L",
+            "source_label_seq_id": 11,
+            "source_auth_seq_id": "11",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 12,
+            "amino_acid": "V",
+            "source_label_seq_id": 12,
+            "source_auth_seq_id": "12",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 13,
+            "amino_acid": "Q",
+            "source_label_seq_id": 13,
+            "source_auth_seq_id": "13",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 14,
+            "amino_acid": "P",
+            "source_label_seq_id": 14,
+            "source_auth_seq_id": "14",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 15,
+            "amino_acid": "G",
+            "source_label_seq_id": 15,
+            "source_auth_seq_id": "15",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 16,
+            "amino_acid": "G",
+            "source_label_seq_id": 16,
+            "source_auth_seq_id": "16",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 17,
+            "amino_acid": "S",
+            "source_label_seq_id": 17,
+            "source_auth_seq_id": "17",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 18,
+            "amino_acid": "L",
+            "source_label_seq_id": 18,
+            "source_auth_seq_id": "18",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 19,
+            "amino_acid": "R",
+            "source_label_seq_id": 19,
+            "source_auth_seq_id": "19",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 20,
+            "amino_acid": "L",
+            "source_label_seq_id": 20,
+            "source_auth_seq_id": "20",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 21,
+            "amino_acid": "S",
+            "source_label_seq_id": 21,
+            "source_auth_seq_id": "21",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 22,
+            "amino_acid": "C",
+            "source_label_seq_id": 22,
+            "source_auth_seq_id": "22",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 23,
+            "amino_acid": "A",
+            "source_label_seq_id": 23,
+            "source_auth_seq_id": "23",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 24,
+            "amino_acid": "A",
+            "source_label_seq_id": 24,
+            "source_auth_seq_id": "24",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 25,
+            "amino_acid": "S",
+            "source_label_seq_id": 25,
+            "source_auth_seq_id": "25",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 26,
+            "amino_acid": "G",
+            "source_label_seq_id": 26,
+            "source_auth_seq_id": "26",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 27,
+            "amino_acid": "F",
+            "source_label_seq_id": 27,
+            "source_auth_seq_id": "27",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 28,
+            "amino_acid": "T",
+            "source_label_seq_id": 28,
+            "source_auth_seq_id": "28",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 29,
+            "amino_acid": "F",
+            "source_label_seq_id": 29,
+            "source_auth_seq_id": "29",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 30,
+            "amino_acid": "S",
+            "source_label_seq_id": 30,
+            "source_auth_seq_id": "30",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 31,
+            "amino_acid": "N",
+            "source_label_seq_id": 31,
+            "source_auth_seq_id": "31",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 32,
+            "amino_acid": "Y",
+            "source_label_seq_id": 32,
+            "source_auth_seq_id": "32",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 33,
+            "amino_acid": "W",
+            "source_label_seq_id": 33,
+            "source_auth_seq_id": "33",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 34,
+            "amino_acid": "M",
+            "source_label_seq_id": 34,
+            "source_auth_seq_id": "34",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 35,
+            "amino_acid": "Y",
+            "source_label_seq_id": 35,
+            "source_auth_seq_id": "35",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 36,
+            "amino_acid": "W",
+            "source_label_seq_id": 36,
+            "source_auth_seq_id": "36",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 37,
+            "amino_acid": "V",
+            "source_label_seq_id": 37,
+            "source_auth_seq_id": "37",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 38,
+            "amino_acid": "R",
+            "source_label_seq_id": 38,
+            "source_auth_seq_id": "38",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 39,
+            "amino_acid": "Q",
+            "source_label_seq_id": 39,
+            "source_auth_seq_id": "39",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 40,
+            "amino_acid": "A",
+            "source_label_seq_id": 40,
+            "source_auth_seq_id": "40",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 41,
+            "amino_acid": "P",
+            "source_label_seq_id": 41,
+            "source_auth_seq_id": "41",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 42,
+            "amino_acid": "G",
+            "source_label_seq_id": 42,
+            "source_auth_seq_id": "42",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 43,
+            "amino_acid": "K",
+            "source_label_seq_id": 43,
+            "source_auth_seq_id": "43",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 44,
+            "amino_acid": "G",
+            "source_label_seq_id": 44,
+            "source_auth_seq_id": "44",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 45,
+            "amino_acid": "L",
+            "source_label_seq_id": 45,
+            "source_auth_seq_id": "45",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 46,
+            "amino_acid": "E",
+            "source_label_seq_id": 46,
+            "source_auth_seq_id": "46",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 47,
+            "amino_acid": "W",
+            "source_label_seq_id": 47,
+            "source_auth_seq_id": "47",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 48,
+            "amino_acid": "V",
+            "source_label_seq_id": 48,
+            "source_auth_seq_id": "48",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 49,
+            "amino_acid": "S",
+            "source_label_seq_id": 49,
+            "source_auth_seq_id": "49",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 50,
+            "amino_acid": "E",
+            "source_label_seq_id": 50,
+            "source_auth_seq_id": "50",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 51,
+            "amino_acid": "I",
+            "source_label_seq_id": 51,
+            "source_auth_seq_id": "51",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 52,
+            "amino_acid": "N",
+            "source_label_seq_id": 52,
+            "source_auth_seq_id": "52",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 53,
+            "amino_acid": "T",
+            "source_label_seq_id": 53,
+            "source_auth_seq_id": "53",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 54,
+            "amino_acid": "N",
+            "source_label_seq_id": 54,
+            "source_auth_seq_id": "54",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 55,
+            "amino_acid": "G",
+            "source_label_seq_id": 55,
+            "source_auth_seq_id": "55",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 56,
+            "amino_acid": "L",
+            "source_label_seq_id": 56,
+            "source_auth_seq_id": "56",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 57,
+            "amino_acid": "I",
+            "source_label_seq_id": 57,
+            "source_auth_seq_id": "57",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 58,
+            "amino_acid": "T",
+            "source_label_seq_id": 58,
+            "source_auth_seq_id": "58",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 59,
+            "amino_acid": "K",
+            "source_label_seq_id": 59,
+            "source_auth_seq_id": "59",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 60,
+            "amino_acid": "Y",
+            "source_label_seq_id": 60,
+            "source_auth_seq_id": "60",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 61,
+            "amino_acid": "P",
+            "source_label_seq_id": 61,
+            "source_auth_seq_id": "61",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 62,
+            "amino_acid": "D",
+            "source_label_seq_id": 62,
+            "source_auth_seq_id": "62",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 63,
+            "amino_acid": "S",
+            "source_label_seq_id": 63,
+            "source_auth_seq_id": "63",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 64,
+            "amino_acid": "V",
+            "source_label_seq_id": 64,
+            "source_auth_seq_id": "64",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 65,
+            "amino_acid": "K",
+            "source_label_seq_id": 65,
+            "source_auth_seq_id": "65",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 66,
+            "amino_acid": "G",
+            "source_label_seq_id": 66,
+            "source_auth_seq_id": "66",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 67,
+            "amino_acid": "R",
+            "source_label_seq_id": 67,
+            "source_auth_seq_id": "67",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 68,
+            "amino_acid": "F",
+            "source_label_seq_id": 68,
+            "source_auth_seq_id": "68",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 69,
+            "amino_acid": "T",
+            "source_label_seq_id": 69,
+            "source_auth_seq_id": "69",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 70,
+            "amino_acid": "I",
+            "source_label_seq_id": 70,
+            "source_auth_seq_id": "70",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 71,
+            "amino_acid": "S",
+            "source_label_seq_id": 71,
+            "source_auth_seq_id": "71",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 72,
+            "amino_acid": "R",
+            "source_label_seq_id": 72,
+            "source_auth_seq_id": "72",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 73,
+            "amino_acid": "D",
+            "source_label_seq_id": 73,
+            "source_auth_seq_id": "73",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 74,
+            "amino_acid": "N",
+            "source_label_seq_id": 74,
+            "source_auth_seq_id": "74",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 75,
+            "amino_acid": "A",
+            "source_label_seq_id": 75,
+            "source_auth_seq_id": "75",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 76,
+            "amino_acid": "K",
+            "source_label_seq_id": 76,
+            "source_auth_seq_id": "76",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 77,
+            "amino_acid": "N",
+            "source_label_seq_id": 77,
+            "source_auth_seq_id": "77",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 78,
+            "amino_acid": "T",
+            "source_label_seq_id": 78,
+            "source_auth_seq_id": "78",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 79,
+            "amino_acid": "L",
+            "source_label_seq_id": 79,
+            "source_auth_seq_id": "79",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 80,
+            "amino_acid": "Y",
+            "source_label_seq_id": 80,
+            "source_auth_seq_id": "80",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 81,
+            "amino_acid": "L",
+            "source_label_seq_id": 81,
+            "source_auth_seq_id": "81",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 82,
+            "amino_acid": "Q",
+            "source_label_seq_id": 82,
+            "source_auth_seq_id": "82",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 83,
+            "amino_acid": "M",
+            "source_label_seq_id": 83,
+            "source_auth_seq_id": "83",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 84,
+            "amino_acid": "N",
+            "source_label_seq_id": 84,
+            "source_auth_seq_id": "84",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 85,
+            "amino_acid": "S",
+            "source_label_seq_id": 85,
+            "source_auth_seq_id": "85",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 86,
+            "amino_acid": "L",
+            "source_label_seq_id": 86,
+            "source_auth_seq_id": "86",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 87,
+            "amino_acid": "K",
+            "source_label_seq_id": 87,
+            "source_auth_seq_id": "87",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 88,
+            "amino_acid": "P",
+            "source_label_seq_id": 88,
+            "source_auth_seq_id": "88",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 89,
+            "amino_acid": "E",
+            "source_label_seq_id": 89,
+            "source_auth_seq_id": "89",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 90,
+            "amino_acid": "D",
+            "source_label_seq_id": 90,
+            "source_auth_seq_id": "90",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 91,
+            "amino_acid": "T",
+            "source_label_seq_id": 91,
+            "source_auth_seq_id": "91",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 92,
+            "amino_acid": "A",
+            "source_label_seq_id": 92,
+            "source_auth_seq_id": "92",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 93,
+            "amino_acid": "L",
+            "source_label_seq_id": 93,
+            "source_auth_seq_id": "93",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 94,
+            "amino_acid": "Y",
+            "source_label_seq_id": 94,
+            "source_auth_seq_id": "94",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 95,
+            "amino_acid": "Y",
+            "source_label_seq_id": 95,
+            "source_auth_seq_id": "95",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 96,
+            "amino_acid": "C",
+            "source_label_seq_id": 96,
+            "source_auth_seq_id": "96",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 97,
+            "amino_acid": "A",
+            "source_label_seq_id": 97,
+            "source_auth_seq_id": "97",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 98,
+            "amino_acid": "R",
+            "source_label_seq_id": 98,
+            "source_auth_seq_id": "98",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 99,
+            "amino_acid": "S",
+            "source_label_seq_id": 99,
+            "source_auth_seq_id": "99",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 100,
+            "amino_acid": "P",
+            "source_label_seq_id": 100,
+            "source_auth_seq_id": "100",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 101,
+            "amino_acid": "S",
+            "source_label_seq_id": 101,
+            "source_auth_seq_id": "101",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 102,
+            "amino_acid": "G",
+            "source_label_seq_id": 102,
+            "source_auth_seq_id": "102",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 103,
+            "amino_acid": "F",
+            "source_label_seq_id": 103,
+            "source_auth_seq_id": "103",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 104,
+            "amino_acid": "N",
+            "source_label_seq_id": 104,
+            "source_auth_seq_id": "104",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 105,
+            "amino_acid": "R",
+            "source_label_seq_id": 105,
+            "source_auth_seq_id": "105",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 106,
+            "amino_acid": "G",
+            "source_label_seq_id": 106,
+            "source_auth_seq_id": "106",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 107,
+            "amino_acid": "Q",
+            "source_label_seq_id": 107,
+            "source_auth_seq_id": "107",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 108,
+            "amino_acid": "G",
+            "source_label_seq_id": 108,
+            "source_auth_seq_id": "108",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 109,
+            "amino_acid": "T",
+            "source_label_seq_id": 109,
+            "source_auth_seq_id": "109",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 110,
+            "amino_acid": "Q",
+            "source_label_seq_id": 110,
+            "source_auth_seq_id": "110",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 111,
+            "amino_acid": "V",
+            "source_label_seq_id": 111,
+            "source_auth_seq_id": "111",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 112,
+            "amino_acid": "T",
+            "source_label_seq_id": 112,
+            "source_auth_seq_id": "112",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 113,
+            "amino_acid": "V",
+            "source_label_seq_id": 113,
+            "source_auth_seq_id": "113",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 114,
+            "amino_acid": "S",
+            "source_label_seq_id": 114,
+            "source_auth_seq_id": "114",
+            "source_insertion_code": "?"
+          },
+          {
+            "position": 115,
+            "amino_acid": "S",
+            "source_label_seq_id": 115,
+            "source_auth_seq_id": "115",
+            "source_insertion_code": "?"
+          }
+        ],
+        "antigen_continuity": {
+          "continuous": true,
+          "residues": 112,
+          "internal_missing_residues": 0,
+          "internal_break_count": 0,
+          "breaks": [],
+          "min_adjacent_C_N_angstrom": 1.3126,
+          "max_adjacent_C_N_angstrom": 1.3637,
+          "note": "Unobserved internal loops retained as explicit physical breaks in one chain; segments are not re-joined and no coordinates are invented."
+        },
+        "binder_continuity": {
+          "residues": 115,
+          "min_adjacent_C_N_angstrom": 1.309,
+          "max_adjacent_C_N_angstrom": 1.3597,
+          "internal_missing_residues": 0
+        },
+        "seed_kind": "unrelated_scaffold_unknown_binding",
+        "seed_scaffold": "VHH2 (targets/il1b/sources/5M2J.cif auth chain D)",
+        "seed_cysteine_count": 2,
+        "binder_residues_trimmed_off": null,
+        "seed_pose": {
+          "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+          "anchor_positions": [
+            31,
+            29,
+            93
+          ],
+          "rotation_degrees": 60,
+          "tilt_degrees": 30,
+          "radial_offset_angstrom": 7,
+          "atom_pairs_under_2_3A": 0,
+          "cdr3_hotspot_atom_pairs_under_5_3A": 70,
+          "cdr3_hotspot_minimum_distance_angstrom": 2.9501,
+          "binding_evidence": false,
+          "reward_used": false
+        },
+        "hotspot_source": "13FJ antigen A / deposited antibody chain L; closest matched-residue heavy-atom contacts (Fab/Fv, not a single-domain binder)",
+        "hotspot_basis": "experimental_antibody_complex",
+        "hotspot_details": [
+          {
+            "position": 31,
+            "amino_acid": "K",
+            "reference_label_seq_id": 31,
+            "minimum_partner_heavy_atom_distance_angstrom": 2.5562
+          },
+          {
+            "position": 29,
+            "amino_acid": "G",
+            "reference_label_seq_id": 29,
+            "minimum_partner_heavy_atom_distance_angstrom": 2.9144
+          },
+          {
+            "position": 93,
+            "amino_acid": "G",
+            "reference_label_seq_id": 93,
+            "minimum_partner_heavy_atom_distance_angstrom": 2.9557
+          }
+        ],
+        "prepared_seed_is_known_binder": false,
+        "structural_evidence": {
+          "original_antigen_cognate_single_domain_complex": false,
+          "original_antigen_cognate_antibody_complex": true,
+          "original_antigen_experimental_interface_reference": true,
+          "exact_prepared_pair_retains_experimental_pose": false,
+          "note": "Chain A keeps the deposited experimental antigen coordinates, but the observed interface partner (not a single-domain VHH) is not used as chain B."
+        },
+        "measurement_evidence": {
+          "affinity_or_function_assay_performed": false,
+          "experimental_positive_or_negative_label_assigned": false,
+          "prepared_construct_binding_status": "unknown"
+        },
+        "limitations": "112-residue observed construct of Transforming growth factor beta-1 proprotein (UniProt P01137) from PDB 13FJ auth chain A; continuous observed chain. The deposited partner (auth chain L, 213 aa, Fab/Fv; 58 heavy-atom contacts <4 A with the antigen) defines the real contact patch. That partner is not a single-domain VHH and is not used as chain B. The initial seed is the unrelated scaffold VHH2 placed geometrically on the patch; its binding to this antigen is unknown and is not claimed.",
+        "heavy_atom_completeness": {
+          "definition": "Canonical backbone and side-chain heavy atoms; optional terminal OXT excluded. No atoms are reconstructed during input preparation.",
+          "chains": {
+            "A": {
+              "missing_heavy_atom_count": 0,
+              "affected_residues": []
+            },
+            "B": {
+              "missing_heavy_atom_count": 0,
+              "affected_residues": []
+            }
+          },
+          "all_required_heavy_atoms_present": true
+        },
+        "prepared_cross_chain_geometry": {
+          "minimum_heavy_atom_distance_angstrom": 2.9501,
+          "atom_pairs_under_2_3_angstrom": 0,
+          "is_scoring_gate": false
+        },
+        "coordinate_transformation": "Selected observed canonical residues, original model 1, heavy atoms/selected altloc; renumbered consecutively from 1; no internal gap filled or re-joined. See seed_pose for the explicit geometric placement.",
+        "seed_sha256": "efc59009431f668669a9a6e4499e4b18770dc8c0c5d6fbb389b1e73f991e5458",
+        "target_sha256": "d10e1b9a9d67663afbd03085183f031941889a4f76002d88242633eee0d4e43e",
+        "sequence_sha256": "15053274efeb35c6aae3ca9ef66e0c767bcb4d3216124232bb4eecd5c4fd30b4",
+        "numbering_sha256": "f2c5ea1bd9ff86ff0d435d4f1bd453677a1b143f26b1b5a513206848ad86eebd",
+        "source_files": [
+          {
+            "path": "targets/tgfb1/sources/13FJ.cif",
+            "url": "https://files.rcsb.org/download/13FJ.cif",
+            "sha256": "7c85f67cfd18e9d2fac9d965768fea2573eeef0715511126da6c16911d91d02d"
+          }
+        ]
+      },
+      "constraints": "Fixed antigen A sequence and hotspot patch. Submit complete canonical A/B coordinates with a single IMGT-numberable VHH B. The initial seed is an unrelated single-domain scaffold placed geometrically on the patch and has no measured affinity for this antigen; explore sequence, backbone and pose without a fixed mutation count. 112-residue observed construct of Transforming growth factor beta-1 proprotein (UniProt P01137) from PDB 13FJ auth chain A; continuous observed chain. The deposited partner (auth chain L, 213 aa, Fab/Fv; 58 heavy-atom contacts <4 A with the antigen) defines the real contact patch. That partner is not a single-domain VHH and is not used as chain B. The initial seed is the unrelated scaffold VHH2 placed geometrically on the patch; its binding to this antigen is unknown and is not claimed. Do not optimize submitted coordinates against an AF3 output to game sc_rmsd.",
+      "structure_path": "/data/fenyiliu/kangti/targets/tgfb1/seed-complex.pdb"
+    },
+    "reward": {
+      "contract_version": 2,
+      "candidate_kind": "antibody",
+      "status": "wet_lab_screening_reward_not_binding_classifier",
+      "source": {
+        "repository": "https://github.com/SantiagoMille/germinal",
+        "commit": "1e1c1a5b79884ae45abae030c9df90d9423a990a",
+        "filter_file": "configs/filter/final/vhh_pdl1.yaml",
+        "paper": "https://www.nature.com/articles/s41587-026-03187-0"
+      },
+      "required_provenance": {
+        "evaluator": "germinal-af3-live",
+        "definition_revision": "germinal-af3-live-pdl1-v1",
+        "prediction_executed": true
+      },
+      "rules": [
+        {
+          "name": "sc_rmsd",
+          "op": "lt",
+          "threshold": 6.0,
+          "unit": "angstrom",
+          "definition": "Align design target to unrelaxed AF3 target; compare binder all-heavy atoms with pinned PyRosetta RMSDMetric defaults, without binder superposition; round 2 decimals.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0,
+          "rounding_decimals": 2
+        },
+        {
+          "name": "clashes",
+          "op": "lt",
+          "threshold": 1,
+          "unit": "count",
+          "definition": "CA-only relaxed-complex clashes with configured distance threshold, excluding adjacent residues.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0
+        },
+        {
+          "name": "pdockq2",
+          "op": "gt",
+          "threshold": 0.23,
+          "model": "AF3",
+          "unit": "dimensionless",
+          "definition": "Pinned official ipSAE script, PAE10/distance10; explicitly select A/B Type=max row.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_plddt",
+          "op": "ge",
+          "threshold": 0.8,
+          "model": "AF3",
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Mean AF3 atom_plddts across complete complex divided by 100; not binder-only confidence.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_iptm",
+          "op": "ge",
+          "threshold": 0.75,
+          "model": "AF3",
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Selected AF3 sample summary_confidences.iptm.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_ptm",
+          "op": "ge",
+          "threshold": 0.8,
+          "model": "AF3",
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Selected AF3 sample summary_confidences.ptm.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_pae",
+          "op": "lt",
+          "threshold": 8,
+          "model": "AF3",
+          "unit": "angstrom",
+          "definition": "Mean of the complete AF3 PAE matrix in angstrom, not interface PAE.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0
+        },
+        {
+          "name": "ipsae",
+          "op": "ge",
+          "threshold": 0.6,
+          "model": "AF3",
+          "unit": "dimensionless",
+          "definition": "Pinned official ipSAE script, PAE10/distance10; explicitly select A/B Type=max row.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "name": "binder_near_hotspot",
+          "op": "eq",
+          "threshold": true,
+          "unit": "boolean",
+          "definition": "All specified hotspot-bearing target chains satisfy minimum unique contacting CDR residue requirement using run configuration.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "cdr3_hotspot_contacts",
+          "op": "ge",
+          "threshold": 1,
+          "unit": "count",
+          "definition": "Number of unique binder CDR3 contacting residues, summed across target chains; not atom-pair count.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0
+        },
+        {
+          "name": "percent_interface_cdr",
+          "op": "ge",
+          "threshold": 0.5,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Fraction of binder interface residues in configured CDR positions, 0..1.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "interface_shape_comp",
+          "op": "ge",
+          "threshold": 0.6,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "PyRosetta InterfaceAnalyzer sc_value after relaxation.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "rounding_decimals": 2
+        },
+        {
+          "name": "interface_hbonds",
+          "op": "ge",
+          "threshold": 3,
+          "unit": "count",
+          "definition": "PyRosetta InterfaceAnalyzer interface hydrogen-bond count after relaxation.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0,
+          "rounding_decimals": 2
+        },
+        {
+          "name": "surface_hydrophobicity",
+          "op": "le",
+          "threshold": 0.4,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Fraction of binder surface residues classified apolar/aromatic by PyRosetta LayerSelector, 0..1.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "rounding_decimals": 2
+        },
+        {
+          "name": "interface_hydrophobicity",
+          "op": "ge",
+          "threshold": 45,
+          "minimum": 0,
+          "maximum": 100,
+          "unit": "percent_0_100",
+          "definition": "100 * hydrophobic binder-interface residue count / interface residue count.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "rounding_decimals": 2
+        }
+      ],
+      "not_hard_gates": [
+        "lm_ll",
+        "binder_score"
+      ],
+      "version": "germinal-af3-tgfb1-target-msa-screening-20261016",
+      "measurement_protocol": {
+        "predictor": "AF3",
+        "scope": "Transforming growth factor beta-1 proprotein: unrelated-scaffold VHH design against an antibody-derived surface patch",
+        "metric_rounding_decimals": 4,
+        "upstream_config": "configs/run/vhh_pdl1.yaml",
+        "note": "Frozen target-only UniRef MSA, no binder/paired MSA or templates. Existing 15 structural-screening rules, not a calibrated cross-target binding classifier.",
+        "sample_selection": "best",
+        "relax_mode": "single",
+        "clash_ca_distance_angstrom": 2.4,
+        "hotspot_distance_angstrom": 5.3,
+        "residue_contact_distance_angstrom": 6.0,
+        "min_cdr_hotspot_contacts": 3,
+        "protocol_status": "research_candidate_target_msa",
+        "upstream_default_warning": "Pinned upstream examples use other predictor/selection defaults; only target-MSA versus no-MSA has been isolated here.",
+        "rmsd_atom_selection_status": "Pinned PyRosetta RMSDMetric default all-heavy; align target only; 2-decimal metric",
+        "msa_mode": "target",
+        "templates": "none",
+        "af3_seeds": [
+          20260929
+        ],
+        "num_recycles": 10,
+        "num_diffusion_samples": 2,
+        "buckets": [
+          256
+        ],
+        "flash_attention_implementation": "triton",
+        "rosetta_seed": 20260929,
+        "ipsae_pae_cutoff": 10,
+        "ipsae_distance_cutoff": 10,
+        "target_msa": {
+          "path": "targets/tgfb1/target.a3m",
+          "sha256": "4dc2730cc1775e15ffcfa78e241a8edea72f92632a2704da666c65ae712a7736"
+        }
+      }
+    }
+  },
+  "arguments": {
+    "context": null,
+    "target": "tgfb1",
+    "site": null,
+    "workspace": "/data/fenyiliu/kangti",
+    "tool": "inspect",
+    "output": "targets/tgfb1/inspection",
+    "structure": "targets/tgfb1/seed-complex.pdb"
+  },
+  "state_directory": "/data/fenyiliu/kangti/targets/tgfb1/inspection"
+}

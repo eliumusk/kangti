@@ -1,0 +1,366 @@
+{
+  "context": {
+    "gpu_ids": [
+      0,
+      1
+    ],
+    "minimum_free_gpu_mb": 20000,
+    "docker": {
+      "image": "sha256:44cbbee6f3037c22f04f81f2724e6f21b6cf99c5943748a766e0c35f445efc48",
+      "network": "bridge",
+      "cpus": 8,
+      "pids_limit": 2048,
+      "memory": "32g",
+      "shm_size": "8g"
+    },
+    "environment": {
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "4",
+      "JAX_PLATFORMS": "cuda",
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1"
+    },
+    "calculator": {
+      "mode": "fresh_af3_inference_and_rosetta",
+      "definition_revision": "germinal-af3-live-pdl1-v1",
+      "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+      "af3_python": "assets/envs/af3/bin/python",
+      "jax_cache": "assets/cache/jax",
+      "prediction_timeout_seconds": 3600,
+      "pyrosetta_version": "2026.29+releasequarterly.80a0635615",
+      "af3_script": {
+        "path": "assets/tools/alphafold3/run_alphafold.py",
+        "sha256": "f8aba1ff09cc34dc986a2a4533c79680d688c710c22da6b3ec727549c8cdb526"
+      },
+      "af3_weights": {
+        "path": "assets/models/af3/af3.bin.zst",
+        "sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff"
+      },
+      "af3_environment": {
+        "XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+        "OMP_NUM_THREADS": "4",
+        "LIBCIFPP_DATA_DIR": "{root}/assets/data/ccd"
+      },
+      "ipsae": {
+        "pae_cutoff": 10,
+        "distance_cutoff": 10,
+        "timeout_seconds": 60,
+        "script": {
+          "path": "assets/sources/ipsae/ipsae.py",
+          "sha256": "10cf9b08c68c91e06cb28526cf2026f47a3980c9048fd3226d13e3304eaf1c27"
+        }
+      }
+    },
+    "toolbox": {
+      "biology_python": "assets/envs/biology/bin/python",
+      "numbering_python": "assets/envs/numbering/bin/python",
+      "timeout_seconds": 3600,
+      "numbering_versions": {
+        "anarcii": "2.0.8",
+        "torch": "2.6.0+cpu"
+      },
+      "environment": {
+        "LD_LIBRARY_PATH": "{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/nvjitlink/lib:{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/cusparse/lib:{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/cublas/lib",
+        "JAX_PLATFORMS": "cuda"
+      },
+      "proteinmpnn": {
+        "commit": "8907e6671bfbfc92303b5f79c4b5e6ce47cdef57",
+        "manifest": "assets/manifests/proteinmpnn.json",
+        "python": "assets/envs/numbering/bin/python",
+        "script": "assets/tools/proteinmpnn/protein_mpnn_run.py",
+        "weights": "assets/models/proteinmpnn",
+        "model": "v_48_020",
+        "threads": 2,
+        "max_sequences": 64,
+        "timeout_seconds": 900
+      }
+    },
+    "runtime": {
+      "backend": "codex",
+      "model": "deepseek-v4.1-flash",
+      "web_search": "live",
+      "workers": 4,
+      "codex": "assets/codex/bin/codex-0.158.0",
+      "codex_version": "0.158.0"
+    },
+    "hosts": [
+      {
+        "name": "GPU-node005-2404",
+        "ip": "60.165.238.191",
+        "gpus": 8,
+        "note": "本机（主控），python 3.12，免 ssh"
+      },
+      {
+        "name": "GPU-node001",
+        "ip": "60.165.239.113",
+        "gpus": 8,
+        "note": "0/1 号卡偶有别人作业（lease 显存检查自动避开）；python 3.10"
+      },
+      {
+        "name": "GPU-node002",
+        "ip": "60.165.239.114",
+        "gpus": 8,
+        "note": "python 3.10"
+      },
+      {
+        "name": "GPU-node003",
+        "ip": "60.165.239.31",
+        "gpus": 8,
+        "note": "上有非本项目的容器在跑；python 3.10"
+      },
+      {
+        "name": "GPU-node004",
+        "ip": "60.165.239.35",
+        "gpus": 8,
+        "note": "python 3.10"
+      },
+      {
+        "name": "GPU-node006-2404",
+        "ip": "60.165.238.152",
+        "gpus": 8,
+        "note": "python 3.12"
+      }
+    ],
+    "root": "/data/fenyiliu/kangti",
+    "workspace": "/data/fenyiliu/kangti",
+    "target": {
+      "id": "itgb8-vhh-exploration",
+      "antigen_id": "itgb8",
+      "name": "Integrin beta-8",
+      "pdb_id": "9IND",
+      "sequence_file": "targets/itgb8/antigen.fasta",
+      "structure_file": "targets/itgb8/seed-complex.pdb",
+      "chain_sequences": {
+        "A": "NEINTQVTPGEVSIQLRPGAEANFMLKVHPLKKYPVDLYYLVDVSASMHNNIEKLNSVGNDLSRKMAFFSRDFRLGFGSYVDKTVSPYISIHPERIHNQCSDYNLDCMPPHGYIHVLSLTENITEFEKAVHRQKISGNIDTPEGGFDAMLQAAVCESHIGWRKEAKRLLLVMTDQTSHLALDSKLAGIVVPNDGNCHLKNNVYVKSTTMEHPSLGQLSEKLIDNNINVIFAVQGKQFHWYKDLLPLLPGTIAGEIESKAANLNNLVVEAYQKLISEVKVQVENQVQGIYFNITAICPDGSRKPGMEGCRNVTSNDEVLFNVTVTMKKCDNYAIIKPIGFNETAKIHI"
+      },
+      "binder_chain": "B",
+      "seed_binder_sequence": "QVQLVESGGGLVQPGGSLRLSCAASGFTFSNYWMYWVRQAPGKGLEWVSEINTNGLITKYPDSVKGRFTISRDNAKNTLYLQMNSLKPEDTALYYCARSPSGFNRGQGTQVTVSS",
+      "hotspot_chain": "A",
+      "hotspots": [
+        106,
+        56,
+        53
+      ],
+      "structure_path": "/data/fenyiliu/kangti/targets/itgb8/seed-complex.pdb"
+    },
+    "reward": {
+      "contract_version": 2,
+      "candidate_kind": "antibody",
+      "status": "wet_lab_screening_reward_not_binding_classifier",
+      "source": {
+        "repository": "https://github.com/SantiagoMille/germinal",
+        "commit": "1e1c1a5b79884ae45abae030c9df90d9423a990a",
+        "filter_file": "configs/filter/final/vhh_pdl1.yaml",
+        "paper": "https://www.nature.com/articles/s41587-026-03187-0"
+      },
+      "required_provenance": {
+        "evaluator": "germinal-af3-live",
+        "definition_revision": "germinal-af3-live-pdl1-v1",
+        "prediction_executed": true
+      },
+      "rules": [
+        {
+          "name": "sc_rmsd",
+          "op": "lt",
+          "threshold": 6.0,
+          "unit": "angstrom",
+          "definition": "Align design target to unrelaxed AF3 target; compare binder all-heavy atoms with pinned PyRosetta RMSDMetric defaults, without binder superposition; round 2 decimals.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0,
+          "rounding_decimals": 2
+        },
+        {
+          "name": "clashes",
+          "op": "lt",
+          "threshold": 1,
+          "unit": "count",
+          "definition": "CA-only relaxed-complex clashes with configured distance threshold, excluding adjacent residues.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0
+        },
+        {
+          "name": "pdockq2",
+          "op": "gt",
+          "threshold": 0.23,
+          "model": "AF3",
+          "unit": "dimensionless",
+          "definition": "Pinned official ipSAE script, PAE10/distance10; explicitly select A/B Type=max row.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_plddt",
+          "op": "ge",
+          "threshold": 0.8,
+          "model": "AF3",
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Mean AF3 atom_plddts across complete complex divided by 100; not binder-only confidence.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_iptm",
+          "op": "ge",
+          "threshold": 0.75,
+          "model": "AF3",
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Selected AF3 sample summary_confidences.iptm.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_ptm",
+          "op": "ge",
+          "threshold": 0.8,
+          "model": "AF3",
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Selected AF3 sample summary_confidences.ptm.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "external_pae",
+          "op": "lt",
+          "threshold": 8,
+          "model": "AF3",
+          "unit": "angstrom",
+          "definition": "Mean of the complete AF3 PAE matrix in angstrom, not interface PAE.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0
+        },
+        {
+          "name": "ipsae",
+          "op": "ge",
+          "threshold": 0.6,
+          "model": "AF3",
+          "unit": "dimensionless",
+          "definition": "Pinned official ipSAE script, PAE10/distance10; explicitly select A/B Type=max row.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "name": "binder_near_hotspot",
+          "op": "eq",
+          "threshold": true,
+          "unit": "boolean",
+          "definition": "All specified hotspot-bearing target chains satisfy minimum unique contacting CDR residue requirement using run configuration.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "cdr3_hotspot_contacts",
+          "op": "ge",
+          "threshold": 1,
+          "unit": "count",
+          "definition": "Number of unique binder CDR3 contacting residues, summed across target chains; not atom-pair count.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0
+        },
+        {
+          "name": "percent_interface_cdr",
+          "op": "ge",
+          "threshold": 0.5,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Fraction of binder interface residues in configured CDR positions, 0..1.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml"
+        },
+        {
+          "name": "interface_shape_comp",
+          "op": "ge",
+          "threshold": 0.6,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "PyRosetta InterfaceAnalyzer sc_value after relaxation.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "rounding_decimals": 2
+        },
+        {
+          "name": "interface_hbonds",
+          "op": "ge",
+          "threshold": 3,
+          "unit": "count",
+          "definition": "PyRosetta InterfaceAnalyzer interface hydrogen-bond count after relaxation.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "minimum": 0,
+          "rounding_decimals": 2
+        },
+        {
+          "name": "surface_hydrophobicity",
+          "op": "le",
+          "threshold": 0.4,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "dimensionless",
+          "definition": "Fraction of binder surface residues classified apolar/aromatic by PyRosetta LayerSelector, 0..1.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "rounding_decimals": 2
+        },
+        {
+          "name": "interface_hydrophobicity",
+          "op": "ge",
+          "threshold": 45,
+          "minimum": 0,
+          "maximum": 100,
+          "unit": "percent_0_100",
+          "definition": "100 * hydrophobic binder-interface residue count / interface residue count.",
+          "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+          "rounding_decimals": 2
+        }
+      ],
+      "not_hard_gates": [
+        "lm_ll",
+        "binder_score"
+      ],
+      "version": "germinal-af3-itgb8-target-msa-screening-20261016",
+      "measurement_protocol": {
+        "predictor": "AF3",
+        "scope": "Integrin beta-8: unrelated-scaffold VHH design against an antibody-derived surface patch",
+        "metric_rounding_decimals": 4,
+        "upstream_config": "configs/run/vhh_pdl1.yaml",
+        "note": "Frozen target-only UniRef MSA, no binder/paired MSA or templates. Existing 15 structural-screening rules, not a calibrated cross-target binding classifier.",
+        "sample_selection": "best",
+        "relax_mode": "single",
+        "clash_ca_distance_angstrom": 2.4,
+        "hotspot_distance_angstrom": 5.3,
+        "residue_contact_distance_angstrom": 6.0,
+        "min_cdr_hotspot_contacts": 3,
+        "protocol_status": "research_candidate_target_msa",
+        "upstream_default_warning": "Pinned upstream examples use other predictor/selection defaults; only target-MSA versus no-MSA has been isolated here.",
+        "rmsd_atom_selection_status": "Pinned PyRosetta RMSDMetric default all-heavy; align target only; 2-decimal metric",
+        "msa_mode": "target",
+        "templates": "none",
+        "af3_seeds": [
+          20260929
+        ],
+        "num_recycles": 10,
+        "num_diffusion_samples": 2,
+        "buckets": [
+          512
+        ],
+        "flash_attention_implementation": "triton",
+        "rosetta_seed": 20260929,
+        "ipsae_pae_cutoff": 10,
+        "ipsae_distance_cutoff": 10,
+        "target_msa": {
+          "path": "targets/itgb8/target.a3m",
+          "sha256": "3b4f0d5ee44e6e7e1220c8561c2611339a3a2ba4cac3d1c2de9b350151f9b312"
+        }
+      }
+    }
+  },
+  "arguments": {
+    "context": null,
+    "target": "itgb8",
+    "site": null,
+    "workspace": "/data/fenyiliu/kangti",
+    "tool": "number",
+    "output": "targets/itgb8/numbering",
+    "sequence": "QVQLVESGGGLVQPGGSLRLSCAASGFTFSNYWMYWVRQAPGKGLEWVSEINTNGLITKYPDSVKGRFTISRDNAKNTLYLQMNSLKPEDTALYYCARSPSGFNRGQGTQVTVSS"
+  },
+  "state_directory": "/data/fenyiliu/kangti/targets/itgb8/numbering"
+}
