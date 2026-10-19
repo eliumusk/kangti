@@ -1,0 +1,224 @@
+{
+  "target": "cpb2",
+  "scaffold": "7D12",
+  "scaffold_source_target": "egfr",
+  "scaffold_sequence": "QVKLEESGGGSVQTGGSLRLTCAASGRTSRSYGMGWFRQAPGKEREFVSGISWRGDSTGYADSVKGRFTISRDNAKNTVDLQMNSLKPEDTAIYYCAAAAGSAWYGTLYEYDYWGQGTQVTV",
+  "target_sequence": "FQSGQVLAALPRTSRQVQVLQNLTTTYEIVLWQPVTADLIVKKKQVHFFVNASDVDNVKAHLNVSGIPCSVLLADVEDLIQQQISNDTVSPRASASYYEQYHSLNEIYSWIEFITERHPDMLTKIHIGSSFEKYPLYVLKVSGKEQAAKNAIWIDCGIHAREWISPAFCLWFIGHITQFYGIIGQYTNLLRLVDFYVMPVVNVDGYDYSWKKNRMWRKNRSFYANNHCIGTDLNRNFASKHWCEEGASSSSCSETYCGLYPESEPEVKAVASFLRRNINQIKAYISMHSYSQHIVFPYSYTRSKCKDHEELSLVASEAVRAIEKISKNIRYTYGQGSETLYLAPGGGDDWIYDLGIKYSFTIELRDTGTYGFLLPERYIKPTCREAFAAVSKIAWHVIRNV",
+  "interface_positions": [
+    8,
+    9,
+    10,
+    12,
+    33,
+    43,
+    45,
+    47,
+    59,
+    63,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    292,
+    323,
+    328,
+    329,
+    330,
+    338,
+    339,
+    367,
+    368,
+    369
+  ],
+  "interface_contacts": [
+    [
+      8,
+      "A",
+      3.747
+    ],
+    [
+      9,
+      "A",
+      3.942
+    ],
+    [
+      10,
+      "L",
+      3.506
+    ],
+    [
+      12,
+      "R",
+      2.758
+    ],
+    [
+      33,
+      "Q",
+      2.816
+    ],
+    [
+      43,
+      "K",
+      3.394
+    ],
+    [
+      45,
+      "Q",
+      3.042
+    ],
+    [
+      47,
+      "H",
+      3.445
+    ],
+    [
+      59,
+      "K",
+      4.137
+    ],
+    [
+      63,
+      "N",
+      4.074
+    ],
+    [
+      66,
+      "G",
+      3.481
+    ],
+    [
+      67,
+      "I",
+      4.087
+    ],
+    [
+      68,
+      "P",
+      3.565
+    ],
+    [
+      69,
+      "C",
+      2.693
+    ],
+    [
+      70,
+      "S",
+      3.242
+    ],
+    [
+      71,
+      "V",
+      2.771
+    ],
+    [
+      72,
+      "L",
+      3.203
+    ],
+    [
+      292,
+      "Q",
+      3.14
+    ],
+    [
+      323,
+      "E",
+      3.197
+    ],
+    [
+      328,
+      "N",
+      3.453
+    ],
+    [
+      329,
+      "I",
+      3.367
+    ],
+    [
+      330,
+      "R",
+      2.823
+    ],
+    [
+      338,
+      "E",
+      3.523
+    ],
+    [
+      339,
+      "T",
+      3.791
+    ],
+    [
+      367,
+      "T",
+      3.061
+    ],
+    [
+      368,
+      "G",
+      3.782
+    ],
+    [
+      369,
+      "T",
+      3.383
+    ]
+  ],
+  "pose": {
+    "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+    "anchor_positions": [
+      8,
+      9,
+      10,
+      12,
+      33,
+      43,
+      45,
+      47,
+      59,
+      63,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      292,
+      323,
+      328,
+      329,
+      330,
+      338,
+      339,
+      367,
+      368,
+      369
+    ],
+    "rotation_degrees": 30,
+    "tilt_degrees": 60,
+    "radial_offset_angstrom": 15,
+    "lateral_offset_angstrom": [
+      0.0,
+      0.0
+    ],
+    "atom_pairs_under_2_3A": 0,
+    "cdr3_hotspot_atom_pairs_under_5_3A": 151,
+    "cdr3_hotspot_minimum_distance_angstrom": 2.6126,
+    "binding_evidence": false,
+    "reward_used": false
+  },
+  "seed_complex": "targets/cpb2/seed-complex.pdb",
+  "seed_complex_sha256": "0aab104cca7c6039a62189aa54f3949cbaa2fbccbe4477539519304ae4a9e93a",
+  "structure": "calibration/data/decoy-complexes-20261018/cpb2/7D12-decoy.pdb",
+  "structure_sha256": "cb1fe414adf9541635544ce18b13332b20fc13ad415b5213aeb0bfce782b0d99",
+  "label": "computational_negative_same_epitope_unrelated_scaffold",
+  "binding_evidence": false,
+  "limitations": "Rigid scaffold placement on the observed epitope; no AF3 or sequence optimization. It is a negative-control hypothesis, not an experimentally confirmed non-binder."
+}

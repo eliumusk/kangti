@@ -1,0 +1,105 @@
+{
+  "target": "tor1aip1",
+  "scaffold": "VHH2",
+  "scaffold_source_target": "cd47",
+  "scaffold_sequence": "QVQLVESGGGLVQPGGSLRLSCAASGFTFSNYWMYWVRQAPGKGLEWVSEINTNGLITKYPDSVKGRFTISRDNAKNTLYLQMNSLKPEDTALYYCARSPSGFNRGQGTQVTVSS",
+  "target_sequence": "VETTAVQEFQNQMNQLKNKYQGQDEKLWKRSQTFLEKHLNSSHPRSQPAILLLTAARDAEEALRCLSEQIADAYSSFRSVRAIRIDGTDKATQDSDTVKLEVDQELSNGFKNGQNAAVVHRFESFPAGSTLIFYKYCDHENAAFKDVALVLTVLLEEETLGTSLGLKEVEEKVRDFLKVKFTNSNTPNSYNHMDPDKLNGLWSRISHLVLPVQPENALKRGICL",
+  "interface_positions": [
+    46,
+    134,
+    138,
+    139,
+    140,
+    141,
+    196,
+    197,
+    203,
+    204
+  ],
+  "interface_contacts": [
+    [
+      46,
+      "S",
+      3.056
+    ],
+    [
+      134,
+      "Y",
+      3.326
+    ],
+    [
+      138,
+      "D",
+      2.604
+    ],
+    [
+      139,
+      "H",
+      3.337
+    ],
+    [
+      140,
+      "E",
+      2.598
+    ],
+    [
+      141,
+      "N",
+      3.113
+    ],
+    [
+      196,
+      "D",
+      2.622
+    ],
+    [
+      197,
+      "K",
+      3.812
+    ],
+    [
+      203,
+      "S",
+      3.888
+    ],
+    [
+      204,
+      "R",
+      3.063
+    ]
+  ],
+  "pose": {
+    "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+    "anchor_positions": [
+      46,
+      134,
+      138,
+      139,
+      140,
+      141,
+      196,
+      197,
+      203,
+      204
+    ],
+    "rotation_degrees": 30,
+    "tilt_degrees": -30,
+    "radial_offset_angstrom": 9,
+    "lateral_offset_angstrom": [
+      0.0,
+      0.0
+    ],
+    "atom_pairs_under_2_3A": 0,
+    "cdr3_hotspot_atom_pairs_under_5_3A": 82,
+    "cdr3_hotspot_minimum_distance_angstrom": 2.3709,
+    "binding_evidence": false,
+    "reward_used": false
+  },
+  "seed_complex": "targets/tor1aip1/seed-complex.pdb",
+  "seed_complex_sha256": "801a3a027d1c01fc6f52d26f2eef3acaff719bd7a3de5ecb0d129498f9dc53f1",
+  "structure": "calibration/data/decoy-complexes-20261018/tor1aip1/VHH2-decoy.pdb",
+  "structure_sha256": "0fc7a878dc63469e4611500b93de32a11ae50898579eeb36a4148387bf8fa4ee",
+  "label": "computational_negative_same_epitope_unrelated_scaffold",
+  "binding_evidence": false,
+  "limitations": "Rigid scaffold placement on the observed epitope; no AF3 or sequence optimization. It is a negative-control hypothesis, not an experimentally confirmed non-binder."
+}

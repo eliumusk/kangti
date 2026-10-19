@@ -1,0 +1,140 @@
+{
+  "target": "lyz",
+  "scaffold": "VHH2",
+  "scaffold_source_target": "cd47",
+  "scaffold_sequence": "QVQLVESGGGLVQPGGSLRLSCAASGFTFSNYWMYWVRQAPGKGLEWVSEINTNGLITKYPDSVKGRFTISRDNAKNTLYLQMNSLKPEDTALYYCARSPSGFNRGQGTQVTVSS",
+  "target_sequence": "KVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSRYWCNDGKTPGAVNACHLSCSALLQDNIADAVACAKRVVRDPQGIRAWVAWRNRCQNRDVRQYVQGCGV",
+  "interface_positions": [
+    14,
+    15,
+    16,
+    20,
+    76,
+    77,
+    78,
+    79,
+    90,
+    91,
+    94,
+    95,
+    97,
+    98,
+    101
+  ],
+  "interface_contacts": [
+    [
+      14,
+      "R",
+      4.324
+    ],
+    [
+      15,
+      "L",
+      3.83
+    ],
+    [
+      16,
+      "G",
+      3.522
+    ],
+    [
+      20,
+      "Y",
+      3.145
+    ],
+    [
+      76,
+      "A",
+      3.423
+    ],
+    [
+      77,
+      "C",
+      3.376
+    ],
+    [
+      78,
+      "H",
+      2.669
+    ],
+    [
+      79,
+      "L",
+      3.707
+    ],
+    [
+      90,
+      "A",
+      3.817
+    ],
+    [
+      91,
+      "D",
+      2.572
+    ],
+    [
+      94,
+      "A",
+      3.073
+    ],
+    [
+      95,
+      "C",
+      3.785
+    ],
+    [
+      97,
+      "K",
+      2.57
+    ],
+    [
+      98,
+      "R",
+      3.17
+    ],
+    [
+      101,
+      "R",
+      2.793
+    ]
+  ],
+  "pose": {
+    "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+    "anchor_positions": [
+      14,
+      15,
+      16,
+      20,
+      76,
+      77,
+      78,
+      79,
+      90,
+      91,
+      94,
+      95,
+      97,
+      98,
+      101
+    ],
+    "rotation_degrees": 60,
+    "tilt_degrees": -30,
+    "radial_offset_angstrom": 7,
+    "lateral_offset_angstrom": [
+      0.0,
+      0.0
+    ],
+    "atom_pairs_under_2_3A": 0,
+    "cdr3_hotspot_atom_pairs_under_5_3A": 163,
+    "cdr3_hotspot_minimum_distance_angstrom": 2.3518,
+    "binding_evidence": false,
+    "reward_used": false
+  },
+  "seed_complex": "targets/lyz/seed-complex.pdb",
+  "seed_complex_sha256": "152cd1d56b9185a8bbd079da759b1fb661673693efa3c3bdc0045130266b715c",
+  "structure": "calibration/data/decoy-complexes-20261018/lyz/VHH2-decoy.pdb",
+  "structure_sha256": "88083eabb4d6a4e30fe91083a671719dfd63e2d30eb71ec460b34c4088231f16",
+  "label": "computational_negative_same_epitope_unrelated_scaffold",
+  "binding_evidence": false,
+  "limitations": "Rigid scaffold placement on the observed epitope; no AF3 or sequence optimization. It is a negative-control hypothesis, not an experimentally confirmed non-binder."
+}

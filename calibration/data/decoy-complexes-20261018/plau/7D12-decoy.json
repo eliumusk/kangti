@@ -1,0 +1,266 @@
+{
+  "target": "plau",
+  "scaffold": "7D12",
+  "scaffold_source_target": "egfr",
+  "scaffold_sequence": "QVKLEESGGGSVQTGGSLRLTCAASGRTSRSYGMGWFRQAPGKEREFVSGISWRGDSTGYADSVKGRFTISRDNAKNTVDLQMNSLKPEDTAIYYCAAAAGSAWYGTLYEYDYWGQGTQVTV",
+  "target_sequence": "IIGGEFTTIENQPWFAAIYRRHRGGSVTYVCGGSLISPCWVISATHCFIDYPKKEDYIVYLGRSRLNSNTQGEMKFEVENLILHKDYSADTLAHHNDIALLKIRSKEGRCAQPSRTIQTIALPSMYNDPQFGTSCEITGFGKEQSTDYLYPEQLKMTVVKLISHRECQQPHYYGSEVTTKMLCAADPQWKTDSCQGDSGGPLVCSLQGRMTLTGIVSWGRGCALKDKPGVYTRVSHFLPWIRSHTK",
+  "interface_positions": [
+    20,
+    22,
+    26,
+    28,
+    29,
+    30,
+    31,
+    46,
+    47,
+    50,
+    51,
+    66,
+    92,
+    94,
+    142,
+    147,
+    150,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    228,
+    229
+  ],
+  "interface_contacts": [
+    [
+      20,
+      "R",
+      3.146
+    ],
+    [
+      22,
+      "H",
+      3.233
+    ],
+    [
+      26,
+      "S",
+      2.679
+    ],
+    [
+      28,
+      "T",
+      4.294
+    ],
+    [
+      29,
+      "Y",
+      3.493
+    ],
+    [
+      30,
+      "V",
+      3.076
+    ],
+    [
+      31,
+      "C",
+      3.517
+    ],
+    [
+      46,
+      "H",
+      3.226
+    ],
+    [
+      47,
+      "C",
+      4.278
+    ],
+    [
+      50,
+      "D",
+      3.515
+    ],
+    [
+      51,
+      "Y",
+      3.677
+    ],
+    [
+      66,
+      "L",
+      3.799
+    ],
+    [
+      92,
+      "L",
+      2.577
+    ],
+    [
+      94,
+      "H",
+      2.894
+    ],
+    [
+      142,
+      "K",
+      2.748
+    ],
+    [
+      147,
+      "D",
+      4.44
+    ],
+    [
+      150,
+      "Y",
+      3.186
+    ],
+    [
+      192,
+      "D",
+      2.817
+    ],
+    [
+      193,
+      "S",
+      2.811
+    ],
+    [
+      194,
+      "C",
+      3.462
+    ],
+    [
+      195,
+      "Q",
+      2.885
+    ],
+    [
+      196,
+      "G",
+      2.743
+    ],
+    [
+      197,
+      "D",
+      3.184
+    ],
+    [
+      198,
+      "S",
+      2.762
+    ],
+    [
+      216,
+      "V",
+      4.172
+    ],
+    [
+      217,
+      "S",
+      3.071
+    ],
+    [
+      218,
+      "W",
+      3.206
+    ],
+    [
+      219,
+      "G",
+      3.0
+    ],
+    [
+      220,
+      "R",
+      3.0
+    ],
+    [
+      221,
+      "G",
+      2.93
+    ],
+    [
+      222,
+      "C",
+      3.823
+    ],
+    [
+      228,
+      "P",
+      4.406
+    ],
+    [
+      229,
+      "G",
+      3.356
+    ]
+  ],
+  "pose": {
+    "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+    "anchor_positions": [
+      20,
+      22,
+      26,
+      28,
+      29,
+      30,
+      31,
+      46,
+      47,
+      50,
+      51,
+      66,
+      92,
+      94,
+      142,
+      147,
+      150,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      216,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      228,
+      229
+    ],
+    "rotation_degrees": 90,
+    "tilt_degrees": -60,
+    "radial_offset_angstrom": 13,
+    "lateral_offset_angstrom": [
+      0.0,
+      0.0
+    ],
+    "atom_pairs_under_2_3A": 0,
+    "cdr3_hotspot_atom_pairs_under_5_3A": 57,
+    "cdr3_hotspot_minimum_distance_angstrom": 2.5296,
+    "binding_evidence": false,
+    "reward_used": false
+  },
+  "seed_complex": "targets/plau/seed-complex.pdb",
+  "seed_complex_sha256": "3b6cd1dee84dc60ec728dc1e5322471361d8571bcfef445b83b918053334d85f",
+  "structure": "calibration/data/decoy-complexes-20261018/plau/7D12-decoy.pdb",
+  "structure_sha256": "ff54a8f96278635cad2ac62871b149ea1fa858d04bd098c50b94e46d6a850d67",
+  "label": "computational_negative_same_epitope_unrelated_scaffold",
+  "binding_evidence": false,
+  "limitations": "Rigid scaffold placement on the observed epitope; no AF3 or sequence optimization. It is a negative-control hypothesis, not an experimentally confirmed non-binder."
+}

@@ -11,19 +11,31 @@ reward is worth wet-lab time. So the package answers exactly three questions and
 Answers are quoted from disk. Where a design step left no separate record, the card says so
 instead of narrating a route that cannot be checked.
 
-Usage: python3 tasks/tools/expert_review.py [--cards 60]
+Usage: python3 tasks/tools/expert_review.py [--cards 60] [--date YYYYMMDD] [--output PATH]
+                                            [--labels LABEL[,LABEL...]]
+
+The package date defaults to today (UTC) and the output directory to
+`tasks/outputs/expert-review-<date>`; both are overridable. An existing output directory is
+rebuilt in place, except the archived `expert-review-20261014` package, which is only touched
+when explicitly named via `--date 20261014` or `--output`.
+
+`--labels` restricts every candidate-derived file in the package (results, cards, pass rates,
+near-miss, prompts, workflows, attribution, tool chains) to rows of the audit cache whose
+`label` matches exactly; the default output directory then gains a label slug. The real-antibody
+`controls/` stay global. With no match the run aborts instead of writing an empty package.
 """
 from pathlib import Path
-import argparse, collections, csv, json, re, shutil
+import argparse, collections, csv, json, re, shutil, time
 from difflib import SequenceMatcher
 
 import control_check
 import expert_common as common
+import reward_audit
 import tool_attribution
 
 ROOT = common.ROOT
 AUDIT = ROOT / 'tasks/outputs/reward-audit'
-OUT = ROOT / 'tasks/outputs/expert-review-20261014'
+LEGACY_OUT = ROOT / 'tasks/outputs/expert-review-20261014'
 TOOL_CALL = re.compile(r'(tools\.py\s+(inspect|number|design|sample|predict|reward|doctor)'
                        r'|generate\.py\b|\bboltzgen\b|\bbindcraft2?\b|\brfantibody\b'
                        r'|\bgerminal\b|\bigg?m\b|\bproteinmpnn\b|\bmber\b)', re.I)
@@ -470,24 +482,82 @@ def select(rows, metrics, rules, limit):
     return chosen
 
 
+def parse_labels(args, parser):
+    """Exact-match label filter, deduplicated in the order given; None means no filter."""
+    if not args.labels:
+        return None
+    labels = []
+    for label in args.labels.split(','):
+        label = label.strip()
+        if label and label not in labels:
+            labels.append(label)
+    if not labels:
+        parser.error('--labels 解析后为空')
+    return labels
+
+
+def label_slug(labels):
+    """Filesystem-safe suffix for the filtered default output directory."""
+    return re.sub(r'-+', '-', re.sub(r'[^a-z0-9]+', '-', '-'.join(labels).lower())).strip('-')
+
+
+def output_directory(args, parser, labels):
+    """Where this run writes. The archived 2026-10-14 package is only rebuilt on explicit request."""
+    date = args.date or time.strftime('%Y%m%d', time.gmtime())
+    if not re.fullmatch(r'\d{8}', date):
+        parser.error('--date 必须是 YYYYMMDD，收到 %r' % date)
+    name = 'expert-review-%s' % date
+    if labels:
+        name += '-' + label_slug(labels)
+    out = Path(args.output) if args.output else ROOT / 'tasks/outputs' / name
+    if not out.is_absolute():
+        out = ROOT / out
+    if out.resolve() == LEGACY_OUT.resolve() and not (args.date or args.output):
+        parser.error('默认输出不会覆盖已归档的 %s；确要重建请显式给 --date 20261014 或 --output' % LEGACY_OUT)
+    return date, out
+
+
+def scope_note(labels):
+    """One line stating the label restriction, for package docs; empty when unfiltered."""
+    if not labels:
+        return ''
+    return '**范围：仅 `label` 为 %s 的候选**（`candidates.tsv` 精确匹配）；全库口径见 `tasks/outputs/reward-audit/`。' % (
+        '、'.join('`%s`' % label for label in labels))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--cards', type=int, default=60)
+    parser.add_argument('--date', metavar='YYYYMMDD',
+                        help='包日期戳（默认：今天，UTC）；决定默认输出目录与文档里的日期')
+    parser.add_argument('--output', metavar='PATH',
+                        help='输出目录（默认：tasks/outputs/expert-review-<date>[-<labels>]）')
+    parser.add_argument('--labels', metavar='LABEL[,LABEL...]',
+                        help='只收 candidates.tsv 里 label 精确匹配这些值的候选（作用于包内除 controls/ 外的所有内容）')
     args = parser.parse_args()
+    labels = parse_labels(args, parser)
+    date, out = output_directory(args, parser, labels)
     rules = common.reward_rules()
     rows, metrics = rows_and_metrics()
+    for row in rows:
+        row['rules_passed'] = int(row['rules_passed'])
+        row['rules_total'] = int(row['rules_total'])
+    if labels:
+        rows = [row for row in rows if row['label'] in labels]
+        if not rows:
+            parser.error('--labels %s 在 candidates.tsv 里没有匹配任何候选，不生成空包' % ','.join(labels))
     seeds = common.seed_sequences()
-    passing = [row for row in rows if int(row['rules_passed']) == 15]
+    passing = [row for row in rows if row['rules_passed'] == 15]
 
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    (OUT / 'candidates').mkdir(parents=True)
-    (OUT / 'prompts').mkdir()
-    (OUT / 'workflows').mkdir()
-    (OUT / 'controls').mkdir()
+    if out.exists():
+        shutil.rmtree(out)
+    (out / 'candidates').mkdir(parents=True)
+    (out / 'prompts').mkdir()
+    (out / 'workflows').mkdir()
+    (out / 'controls').mkdir()
 
     for prompt in sorted((ROOT / 'prompts').glob('*.md')):
-        shutil.copy2(prompt, OUT / 'prompts' / prompt.name)
+        shutil.copy2(prompt, out / 'prompts' / prompt.name)
 
     details = {}
     for row in passing:
@@ -512,13 +582,13 @@ def main():
             row['site'], row['id'], row['run'], row['report'].split('/')[3], record.get('generator'),
             record.get('identity'), record.get('sequence'), margins[0][1] if margins else ''] +
             [value_of(checks, rule['name']) for rule in rules]))
-    (OUT / 'results.tsv').write_text('\n'.join(lines) + '\n')
+    (out / 'results.tsv').write_text('\n'.join(lines) + '\n')
 
     for index, row in enumerate(select(passing, metrics, rules, args.cards), 1):
         record, checks = details[(row['report'], row['id'])]
         text, _ = card(record, checks, rules, seeds)
         name = '%02d-%s-%s.md' % (index, row['site'], re.sub(r'\W+', '-', str(row['id'])))
-        (OUT / 'candidates' / name).write_text(text)
+        (out / 'candidates' / name).write_text(text)
 
     # prompts: one hash table so a reviewer can tie a run's behaviour to the text it ran under.
     hashes = {}
@@ -537,18 +607,113 @@ def main():
         entries = hashes[name]
         for digest, _ in sorted(entries)[:6]:
             prompt_lines.append('| `%s` | `%s…` | %d |' % (name, digest[:16], len(entries)))
-    (OUT / 'prompts' / 'index.md').write_text('\n'.join(prompt_lines) + '\n')
+    (out / 'prompts' / 'index.md').write_text('\n'.join(prompt_lines) + '\n')
 
-    write_near_miss(rows, metrics, rules)
-    write_controls()
-    write_workflows(passing)
-    write_attribution(passing)
-    write_readme(passing, rules, details)
+    write_pass_rates(rows, labels, out)
+    write_tool_chains(passing, details, out)
+    write_near_miss(rows, metrics, rules, out)
+    write_controls(out)
+    write_workflows(passing, out)
+    write_attribution(passing, labels, date, out)
+    write_readme(passing, rules, details, rows, metrics, labels, date, out)
     print('passing rows: %d; cards: %d; output: %s' % (
-        len(passing), len(list((OUT / 'candidates').glob('*.md'))), OUT))
+        len(passing), len(list((out / 'candidates').glob('*.md'))), out))
 
 
-def write_near_miss(rows, metrics, rules):
+def write_pass_rates(rows, labels, out):
+    """Overall and per-site pass rates, straight from the audit cache (candidates.tsv).
+
+    Same denominator as `reward_audit.py`: every scored candidate in the cache is evaluated;
+    a pass is `rules_passed == 15` (identical to `status == 'pass'` on the current cache).
+    With `--labels` the rows are already restricted, and the header says so.
+    """
+    total = len(rows)
+    passed = sum(1 for row in rows if row['rules_passed'] == 15)
+    near = sum(1 for row in rows if row['rules_passed'] == 14)
+    sites = {}
+    for row in rows:
+        entry = sites.setdefault(row['site'] or '?', {'n': 0, 'pass': 0, 'best': 0})
+        entry['n'] += 1
+        entry['pass'] += row['rules_passed'] == 15
+        entry['best'] = max(entry['best'], row['rules_passed'])
+    lines = [
+        '# 通过率总览%s' % (('（label：%s）' % '、'.join(labels)) if labels else ''), '']
+    if labels:
+        lines += [scope_note(labels), '']
+    lines += [
+        '口径与 `tasks/outputs/reward-audit/candidates.tsv`（`tasks/tools/reward_audit.py` 的缓存）一致：',
+        ('「已评分」是上述范围内的每一行候选' if labels else '「已评分」是缓存里的每一行候选')
+        + '，「通过」是 `rules_passed == 15`。', '',
+        '## 总体', '',
+        '| 已评分候选 | 15/15 通过 | 通过率 | 14/15 近通过 |', '|---:|---:|---:|---:|',
+        '| %d | %d | %.1f%% | %d |' % (total, passed, 100 * passed / max(total, 1), near), '',
+        '## 逐 site', '',
+        '| site | evaluated | pass | pass_rate | best rules_passed |', '|---|---:|---:|---:|---:|']
+    for site, entry in sorted(sites.items(), key=lambda item: (-item[1]['pass'], -item[1]['best'], item[0])):
+        lines.append('| `%s` | %d | %d | %.1f%% | %d/15 |' % (
+            site, entry['n'], entry['pass'], 100 * entry['pass'] / max(entry['n'], 1), entry['best']))
+    lines += ['',
+              '> **边界**：15/15 是**结构筛选**（fresh AF3 + Rosetta 的 15 条规则，',
+              '> 冻结合约见 `src/biology/reward.json`），不是实验结合/亲和力/功能证据。',
+              '> 通过只说明结构与置信度达标，是否值得湿实验需要专家判断。', '']
+    (out / 'pass-rates.md').write_text('\n'.join(lines) + '\n')
+
+
+def write_scoped_audit(rows, metrics, labels, out):
+    """A `reward_audit.py`-shaped report over the label-filtered rows only.
+
+    Reuses the audit's own section builders so the numbers cannot drift from the full-corpus
+    report's methodology; the header states the restriction so the file cannot be mistaken
+    for the global `reward-audit-<date>.md`.
+    """
+    misses, total_misses = reward_audit.near_misses(rows)
+    body = [
+        '# Reward 审计（范围：label = %s）' % '、'.join('`%s`' % label for label in labels), '',
+        scope_note(labels),
+        '- 已评分候选 **%d** 条，`status=pass` **%d** 条，13/15 及以上 **%d** 条。'
+        % (len(rows), sum(1 for row in rows if row['status'] == 'pass'), total_misses),
+        '- 口径与 `tasks/tools/reward_audit.py` 完全一致（直接复用其 audit/single_failure/'
+        'site_table/near_misses）；指标取自各 run 的 `reward-report.json`，缺失指标不算通过。',
+        '- 只读审计：不改阈值、不跑预测。', '',
+        '## 逐条规则', '']
+    body += reward_audit.audit(rows, metrics)
+    body += ['', '## 只差一条规则的近通过', '',
+             '这些候选 15 项里只错 1 条，是最值得先看的；最后一列是"阈值放宽到这些候选的中位数"时的通过数。',
+             '']
+    body += reward_audit.single_failure(rows, metrics)
+    body += ['', '## 按 site', '']
+    body += reward_audit.site_table(rows)
+    body += ['', '## 近通过榜（≥13/15，范围内）', '']
+    body += misses
+    (out / 'reward-audit.md').write_text('\n'.join(body) + '\n')
+
+
+def write_tool_chains(passing, details, out):
+    """One row per passing candidate: who made it and which steps are on record.
+
+    This is the full-coverage index behind `tool-attribution.md` and the sampled cards in
+    `candidates/`. Attribution comes from `tool_attribution.attribute()`; the design/reward
+    step fields come from the step records on disk via `tool_chain()`. Where the generation
+    step left no record, the field says so instead of guessing a route.
+    """
+    header = ['site', 'id', 'run', 'worker', 'generator', 'attributed_tool', 'attribution_evidence',
+              'design_step_output', 'reward_report', 'reward_attempts']
+    lines = ['\t'.join(header)]
+    for row, attribution in zip(passing, tool_attribution.attribute(passing)):
+        record, _ = details[(row['report'], row['id'])]
+        chain = tool_chain(record)
+        design = next((step for step in chain if step['tool'] == 'design'), None)
+        rewards = [step for step in chain if step['tool'] == 'reward']
+        design_output = (design or {}).get('output') or '（无生成步记录）'
+        attempts = ','.join(step['attempt'] for step in rewards) or '（无 reward 步记录）'
+        lines.append('\t'.join(str(item) for item in [
+            row['site'], row['id'], row['run'], attribution['worker'],
+            attribution['generator'] or record.get('generator') or '',
+            attribution['tool'], attribution['how'], design_output, row['report'], attempts]))
+    (out / 'tool-chains.tsv').write_text('\n'.join(lines) + '\n')
+
+
+def write_near_miss(rows, metrics, rules, out):
     """What the gate excluded at 14/15, and which single rule did it.
 
     A reviewer needs the near misses as much as the passes: if the reward is separating
@@ -572,18 +737,18 @@ def write_near_miss(rows, metrics, rules):
                                         or '—'),
               '', '（明细同样在 `results.tsv` 里没有收录——这份文件只列 14/15；要全量请看审计报告'
               '`tasks/outputs/reward-audit/reward-audit-<日期>.md`。）']
-    (OUT / 'near-miss.md').write_text('\n'.join(lines) + '\n')
+    (out / 'near-miss.md').write_text('\n'.join(lines) + '\n')
 
 
-def write_controls():
+def write_controls(out):
     """The same 15 rules applied to the panel's own experimental/published binders."""
     lines = control_check.document()
     lines[0] = '# 对照：同一套 15 项规则用在真实/已发表抗体上'
     lines.insert(2, '（生成脚本：`tasks/tools/control_check.py`；下面每个靶点取与 seed 差异最小的可用参考。）')
-    (OUT / 'controls' / 'README.md').write_text('\n'.join(lines) + '\n')
+    (out / 'controls' / 'README.md').write_text('\n'.join(lines) + '\n')
 
 
-def write_workflows(passing):
+def write_workflows(passing, out):
     """One route narrative per producing worker, quoted verbatim from the run itself."""
     index = ['# 路线说明（原文摘自各 worker 自己的 result.md / summary.md）', '',
              '卡片里给的是"这一步调了什么工具"；这里给的是当时 agent 自己写的路线叙述，',
@@ -598,19 +763,19 @@ def write_workflows(passing):
             path = ROOT / 'runs' / run / 'workers' / worker / name
             if path.is_file() and (run, worker, name) not in copied:
                 copied.add((run, worker, name))
-                target = OUT / 'workflows' / ('%s-%s-%s' % (run, worker, name))
+                target = out / 'workflows' / ('%s-%s-%s' % (run, worker, name))
                 shutil.copy2(path, target)
                 index.append('- [`%s`](%s) — %s / %s' % (target.name, target.name, run, worker))
         summary = ROOT / 'runs' / run / 'summary.md'
         if summary.is_file() and (run, 'summary.md') not in copied:
             copied.add((run, 'summary.md'))
-            target = OUT / 'workflows' / ('%s-summary.md' % run)
+            target = out / 'workflows' / ('%s-summary.md' % run)
             shutil.copy2(summary, target)
             index.append('- [`%s`](%s) — run 级总结' % (target.name, target.name))
-    (OUT / 'workflows' / 'index.md').write_text('\n'.join(index) + '\n')
+    (out / 'workflows' / 'index.md').write_text('\n'.join(index) + '\n')
 
 
-def write_attribution(passing):
+def write_attribution(passing, labels, date, out):
     """Which tool actually produced each passing antibody, and whether the new ones got used at all.
 
     The expert's question is "do the added tools help", and a worker directory name is not an
@@ -627,7 +792,10 @@ def write_attribution(passing):
         if '弱' not in item['how']:
             strong[item['tool']] = strong.get(item['tool'], 0) + 1
     lines = [
-        '# 这些抗体分别出自哪个工具', '',
+        '# 这些抗体分别出自哪个工具', '']
+    if labels:
+        lines += [scope_note(labels), '']
+    lines += [
         '数据来源 `tasks/tools/tool_attribution.py`（随本包一起重新生成）。判定顺序：',
         'worker 自己写在候选文件里的 `generator` 字段 → 生成步的 provenance 记录 → 候选批次文件名 →',
         'worker 目录名。**只有前两种算一手证据**，靠目录名判出来的在表里单独标出，请打折看。', '',
@@ -646,11 +814,34 @@ def write_attribution(passing):
                   '| run | 条数 |', '|---|---:|']
         for run, number in by_run.most_common(5):
             lines.append('| `%s` | %d |' % (run, number))
-        lines += ['', '这些基本是生成式工具到位之前（2026-10-08 及更早）的复算批次，'
-                  '或 worker 名里不带路线信息的 run——按构造只可能用内置序列优化栈，但没有一手记录留痕，'
-                  '所以不替它们下结论。', '']
+        early = sorted(run for run in by_run if run < tool_attribution.GENERATIVE_FROM)
+        if early:
+            lines += ['', '其中 %s 等 run 早于生成式工具到位（%s 及更早），按构造只可能用内置序列优化栈；'
+                      '其余是 worker 名里不带路线信息的 run。都没有一手记录留痕，所以不替它们下结论。' % (
+                          '、'.join('`%s`' % run for run in early[:3]),
+                          '%s-%s-%s' % (tool_attribution.GENERATIVE_FROM[:4],
+                                        tool_attribution.GENERATIVE_FROM[4:6],
+                                        tool_attribution.GENERATIVE_FROM[6:])), '']
+        else:
+            lines += ['', '这些 run 都在生成式工具到位之后，但候选文件的 `generator` 字段、生成步 provenance、',
+                      '候选批次文件名和 worker 目录名里都没有留下一手工具记录，所以不替它们下结论；',
+                      '逐条的归据证据等级见 `tool-chains.tsv`。', '']
+    generative = {name: counts.get(name, 0) for name, _ in tool_attribution.PATTERNS if counts.get(name)}
+    gen_total = sum(generative.values())
+    if gen_total and generative.get('boltzgen', 0) * 2 > gen_total:
+        gen_line = '在可归因到生成式工具的 %d 条候选里，BoltzGen 占大头（%d 条）' % (
+            gen_total, generative['boltzgen'])
+    elif gen_total:
+        gen_top, gen_top_n = max(generative.items(), key=lambda kv: kv[1])
+        gen_line = '可归因到生成式工具的候选共 %d 条，最多的是 %s（%d 条，未过半）' % (gen_total, gen_top, gen_top_n)
+    else:
+        gen_line = '本范围内没有可归因到生成式工具的通过候选'
+    ranked = sorted(((name, number) for name, number in counts.items() if name != '未标注'),
+                    key=lambda kv: -kv[1])
+    top_name, top_number = ranked[0] if ranked else ('（无可归因候选）', 0)
     lines += [
         '', '## 但要小心：worker 目录名不等于产出工具', '',
+        '（以下两条是 2026-10-13 全库排查时的历史示例，用来说明目录名≠产出工具；不一定属于本包范围。）', '',
         '- `20261013-arc-nl-vhh-panel10-002` 里有个 worker 叫 `gen-iggm-rfab`，产出了 31 条通过——',
         '  但逐条查它的候选文件，那批是**非生成式的兜底 lane**（MPNN + repack），IgGM 的名字底下没有 IgGM 的产物。',
         '- `20261013-cep164-ntd-vhh-night-n006-001` 里 27 条通过候选（`m19n2`、`m09n2`、`ds_an*` 等）在候选文件里',
@@ -661,18 +852,17 @@ def write_attribution(passing):
         '| 给专家的版本 | 通过候选 | 生成式工具产出 |', '|---|---|---|',
         '| `workflow_review`（10-11） | 41 | **0**（全部 ProteinMPNN + PyRosetta） |',
         '| `gentools-review-20261011`（10-11，专家建议后加工具的第一版） | 0 | 326 条生成式候选，**0 条全过**，12 条 14/15 |',
-        '| 本包（10-14） | %d | 生成式时代 %d 条，其中 BoltzGen 占大头 |' % (
-            len(attributed), len(since)),
+        '| 本包（%s） | %d | 生成式时代 %d 条；%s |' % (
+            '%s-%s' % (date[4:6], date[6:]), len(attributed), len(since), gen_line),
         '',
-        '结论：**新工具确实被用上了，但真正把抗体送过 15 项门的基本只有 BoltzGen 一个**；',
-        '决定成败的不是"接了多少工具"，而是**姿态锚定**——把 seed/晶体姿态固定住、只重设计 CDR',
-        '的路线稳定过门，同一批里 de novo 全链姿态的候选基本全灭。这一点在 `candidates/` 每张卡片',
-        '的工具调用链里可以逐条核。', '',
+        '结论：本范围内通过最多的是 **%s**（%d/%d 条）；%s。' % (
+            top_name, top_number, len(attributed), gen_line),
+        '逐条证据见 `tool-chains.tsv` 与 `candidates/` 每张卡片的工具调用链。', '',
     ]
-    (OUT / 'tool-attribution.md').write_text('\n'.join(lines) + '\n')
+    (out / 'tool-attribution.md').write_text('\n'.join(lines) + '\n')
 
 
-def write_readme(passing, rules, details):
+def write_readme(passing, rules, details, rows, metrics, labels, date, out):
     fragile = []
     for row in passing:
         checks = details[(row['report'], row['id'])][1]
@@ -685,15 +875,49 @@ def write_readme(passing, rules, details):
     by_rule = {}
     for ratio, row, rule in near_line:
         by_rule[rule] = by_rule.get(rule, 0) + 1
+    # Filtered packages get a scoped audit built from the same section builders as
+    # `reward_audit.py`; unfiltered packages embed the latest full-corpus audit verbatim.
+    if labels:
+        write_scoped_audit(rows, metrics, labels, out)
+        audit_note = '（本包**仅含范围内的统计**，由 `reward_audit.py` 的同一套函数对过滤后候选生成，勿当全库报告。）'
+    else:
+        audits = sorted(AUDIT.glob('reward-audit-*.md'))
+        audit_note = '（生成时未找到 `tasks/outputs/reward-audit/reward-audit-*.md`，本包未附。）'
+        if audits:
+            shutil.copy2(audits[-1], out / 'reward-audit.md')
+            audit_note = '（全库报告，原文 `%s`，生成日期 %s。）' % (
+                audits[-1].relative_to(ROOT), audits[-1].name[len('reward-audit-'):-len('.md')])
+    human_date = '%s-%s-%s' % (date[:4], date[4:6], date[6:])
+    site_counts = collections.Counter(row['site'] for row in passing)
+    top_sites = site_counts.most_common(2)
+    top_text = '、'.join('`%s` %d 条' % (site, count) for site, count in top_sites)
+    top_total = sum(count for _, count in top_sites)
+    try:
+        shown_out = str(out.relative_to(ROOT))
+    except ValueError:
+        shown_out = str(out)
+    repro = 'python3 tasks/tools/expert_review.py --date %s' % date
+    if labels:
+        repro += ' --labels %s' % ','.join(labels)
     lines = [
-        '# 给生物专家的复核包（2026-10-14）', '',
+        '# 给生物专家的复核包（%s）%s' % (human_date, (' — label：%s' % '、'.join(labels)) if labels else ''), '']
+    if labels:
+        lines += [scope_note(labels), '']
+    lines += [
         '这批候选全部通过了同一套 15 项结构筛选（`src/biology/reward.json`，冻结合约）。',
         '我们希望请你判断的是：**这些候选里哪些值得进入湿实验，哪些只是"结构上好看"**。', '',
         '## 包里有什么', '',
         f'- `results.tsv`：**全部 {len(passing)} 条** 15/15 候选，一条一行，含序列、15 项实测值、',
         '  与 seed binder 的相似度、以及它离失败最近的那条规则。没有被精选藏起来的部分。',
+        '- `pass-rates.md`：总体与逐 site 的通过率（已评分 %d 条、15/15 %d 条、14/15 近通过），'
+        '口径与 reward 审计缓存 `candidates.tsv` 一致。' % (len(rows), len(passing)),
+        '- `reward-audit.md`：reward 审计报告%s' % audit_note,
         '- `near-miss.md`：**14/15 的近通过**——只差一条规则被拦下的那批，按未过规则分组。',
-        '- `candidates/`：逐条一页卡片。每页有序列、15 项实测值 vs 门槛（标出最脆弱的三条）、',
+        '- `tool-chains.tsv`：**全部通过候选**的工具链索引（一条一行）：归因工具与证据等级、',
+        '  生成步输出、reward 报告与尝试次数。这是全量索引；`candidates/` 里的卡片是抽样详细页，',
+        '  两者可以互查。',
+        '- `candidates/`：抽样 %d 条、逐条一页卡片。每页有序列、15 项实测值 vs 门槛（标出最脆弱的三条）、'
+        % min(len(passing), len(list((out / 'candidates').glob('*.md')))),
         '  **这个抗体对应的工具调用**、以及 reward 调用记录和证据路径。',
         '- `controls/`：同一个筛选用在**真实实验/已发表抗体**上的结果，用来判断这把尺子本身准不准。',
         '- `prompts/`：我们给 agent 的提示词原文（主智能体 + 子智能体），以及每个 run 记录的哈希。',
@@ -710,14 +934,14 @@ def write_readme(passing, rules, details):
         '   我们不会自己动，等你定。', '',
         '## 先说清边界', '',
         '- 这是**结构筛选协议**，不是实验结合/亲和力/功能测量。通过只代表结构与置信度达标。',
-        '- 通过候选高度集中在 `arc-nl` 与 `cep164-ntd` 两个抗原上（%d/%d），其余 9 个抗原合计 %d 条。'
-        % (sum(1 for row in passing if row['site'].startswith('arc-nl')),
-           len(passing), sum(1 for row in passing if not row['site'].startswith(('arc-nl', 'cep164')))),
+        '- 通过候选仍高度集中：最多的两个 site 是 %s，合计 %d/%d 条；'
+        '本包共有 %d 个 site 出现过 15/15。' % (top_text, top_total, len(passing), len(site_counts)),
         '- 多数通过候选与 seed binder 骨架高度相似（CDR 级重设计），不是全新的骨架；',
         '  `results.tsv` 的 `identity_to_seed` 一列是逐条的实测相似度。', '',
         '## 复核方式', '',
         '```bash',
-        'python3 tasks/tools/expert_review.py     # 重新生成整个包（只读 runs/）',
+        '%s   # 重新生成整个包（只读 runs/）' % repro,
+        '# 输出到 %s；换目录用 --output PATH' % shown_out,
         '```', '',
         '## 贴线通过的情况（这是最需要专家看的一节）', '',
         '在 %d 条通过候选里，有 **%d 条（%.0f%%）是贴着阈值过的**（余量 < 1%%，也就是恰好压在门槛上）。'
@@ -733,7 +957,7 @@ def write_readme(passing, rules, details):
         lines.append('| `%s` | `%s` | `%s` | %s | %s %s |' % (
             row['site'], row['id'], rule, value,
             threshold.get('op'), threshold.get('threshold')))
-    (OUT / 'README.md').write_text('\n'.join(lines) + '\n')
+    (out / 'README.md').write_text('\n'.join(lines) + '\n')
 
 
 if __name__ == '__main__':

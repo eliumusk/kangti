@@ -1,0 +1,117 @@
+{
+  "version": "v3-ranking-20261018",
+  "status": "not_a_binding_classifier",
+  "decision": "reject_v3_as_hard_binding_gate; accept_integrity_gate_plus_target_stratified_ranking_only",
+  "evidence": {
+    "verdict": "calibration/v3-verdict-20261018.md",
+    "report": "tasks/reports/calibration-adaptyv-20261018.md",
+    "pre_registration": "calibration/v3-acceptance-20261018.md",
+    "heldout_stage1": "tasks/outputs/adaptyv-stage1-20261018-heldout/analysis.md",
+    "heldout_binder_msa": "tasks/outputs/adaptyv-stage1-20261018-heldout/analysis-both.md",
+    "independent_signals": "tasks/reports/calibration-signals-20261018.md",
+    "sequence_prior": "tasks/outputs/sequence-prior-20261018/analysis.md",
+    "calibration_stage1": "tasks/outputs/adaptyv-stage1-20261018/analysis-both.md",
+    "repeatability": "tasks/outputs/adaptyv-repeat-20261018/",
+    "geometry": "tasks/outputs/adaptyv-geometry-20261018/",
+    "seed_controls": "tasks/reports/calibration-seed-controls-20261018.md"
+  },
+  "hard_rules": [
+    "sc_rmsd",
+    "clashes"
+  ],
+  "ranking": {
+    "primary": "ipsae",
+    "secondary": ["external_iptm", "pdockq2"],
+    "direction": "higher_is_better",
+    "selection": "top_n_within_target",
+    "note": "N is an experimental capacity decision, not a binding threshold. Report top-N precision with a Wilson interval."
+  },
+  "demoted_to_ranking_or_diagnostics": [
+    "external_plddt",
+    "external_iptm",
+    "external_ptm",
+    "external_pae",
+    "pdockq2",
+    "ipsae",
+    "binder_near_hotspot",
+    "cdr3_hotspot_contacts",
+    "percent_interface_cdr",
+    "interface_shape_comp",
+    "interface_hbonds",
+    "surface_hydrophobicity",
+    "interface_hydrophobicity"
+  ],
+  "removed_hard_gates": [
+    "interface_hydrophobicity"
+  ],
+  "targets": {
+    "PDL1": {
+      "status": "rank_only",
+      "positives": 6,
+      "negatives": 9,
+      "best_single_metric": "external_pae",
+      "auc": 0.889,
+      "sens_at_spec_0_9": 0.500,
+      "spec_at_sens_0_9": 0.667,
+      "reason": "AUC is usable but 90/90 is unreachable because the worst positive overlaps several negatives."
+    },
+    "PMVK": {
+      "status": "uncalibrated",
+      "positives": 8,
+      "negatives": 6,
+      "best_single_metric": "external_iptm",
+      "auc": 0.479,
+      "sens_at_spec_0_9": 0.000,
+      "spec_at_sens_0_9": 0.167,
+      "reason": "No threshold separates positives from negatives; target-specific fitting failed cross-validation."
+    },
+    "IL-7RA": {
+      "status": "uncalibrated",
+      "positives": 7,
+      "negatives": 8,
+      "best_single_metric": "external_pae",
+      "auc": 0.804,
+      "sens_at_spec_0_9": 0.429,
+      "spec_at_sens_0_9": 0.625,
+      "reason": "V2 passes 7/7 positives and 7/8 negatives; high sensitivity is not informative."
+    },
+    "Insulin": {
+      "status": "uncalibrated",
+      "positives": 4,
+      "negatives": 11,
+      "best_single_metric": "external_ptm",
+      "auc": 0.432,
+      "sens_at_spec_0_9": 0.250,
+      "spec_at_sens_0_9": 0.091,
+      "reason": "V2 rejects everything; AUC below any useful operating point."
+    },
+    "PDGFR": {
+      "status": "uncalibrated",
+      "positives": 6,
+      "negatives": 4,
+      "best_single_metric": "ipsae",
+      "auc": 0.583,
+      "sens_at_spec_0_9": 0.333,
+      "spec_at_sens_0_9": 0.000,
+      "reason": "Weak signal and only four negatives; not enough to fit a threshold."
+    },
+    "HNMT": {"status": "provisional", "positives": 1, "negatives": 13},
+    "IDI2": {"status": "provisional", "positives": 1, "negatives": 13},
+    "MZB1": {"status": "provisional", "positives": 1, "negatives": 14},
+    "RFK": {"status": "provisional", "positives": 2, "negatives": 12},
+    "PHYH": {"status": "provisional", "positives": 1, "negatives": 4},
+    "AMBP": {"status": "uncalibrated", "positives": 0, "negatives": 15},
+    "GM2A": {"status": "uncalibrated", "positives": 0, "negatives": 14},
+    "ORM2": {"status": "uncalibrated", "positives": 0, "negatives": 12},
+    "TNFa": {"status": "uncalibrated", "positives": 0, "negatives": 15}
+  },
+  "acceptance": {
+    "binding_gate": "rejected",
+    "ranking": "not better than V2 on the held-out set",
+    "heldout_binder_msa": "ipSAE AUC 0.588->0.670, but V2 specificity 69.6%->60.9% and top-10 precision 60%->60%; no target reaches 90/90",
+    "independent_signals": "Chai-1 ipTM AUC 0.519; Rosetta dG 0.634 (IL-7RA 0.357); best ensemble 0.639; top-25% precision 54.5% < 2x negative pass rate 60.8%",
+    "sequence_prior": "AVIDa-hIL6 3-mer: hIL6 internal AUC 0.951; across 5 eligible Adaptyv targets 0.579, with AF3 0.655 and top-25% 61.1% vs same-set V2 52.9%; target-dependent (Insulin 0.818, PDGFR 0.875, PMVK 0.375)",
+    "repeatability": "12/12 verdicts identical; continuous-metric CV 0%",
+    "next_required_evidence": "A binding/affinity-aware model, or >=10 positives and >=10 negatives per target, before any target-specific binding threshold is claimed."
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "target": "cdkn2a",
+  "scaffold": "7D12",
+  "scaffold_source_target": "egfr",
+  "scaffold_sequence": "QVKLEESGGGSVQTGGSLRLTCAASGRTSRSYGMGWFRQAPGKEREFVSGISWRGDSTGYADSVKGRFTISRDNAKNTVDLQMNSLKPEDTAIYYCAAAAGSAWYGTLYEYDYWGQGTQVTV",
+  "target_sequence": "EPSADWLATAAARGRVEEVRALLEAGALPNAPNSYGRRPIQVMMMGSARVAELLLLHGAEPNCADPATLTRPVHDAAREGFLDTLVVLHRAGARLDVRDAWGRLPVDLAEELGHRDVARYLRAAA",
+  "interface_positions": [
+    52,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    96
+  ],
+  "interface_contacts": [
+    [
+      52,
+      "E",
+      4.147
+    ],
+    [
+      55,
+      "L",
+      3.163
+    ],
+    [
+      56,
+      "L",
+      2.877
+    ],
+    [
+      57,
+      "H",
+      3.962
+    ],
+    [
+      58,
+      "G",
+      3.675
+    ],
+    [
+      59,
+      "A",
+      4.142
+    ],
+    [
+      60,
+      "E",
+      2.619
+    ],
+    [
+      61,
+      "P",
+      3.991
+    ],
+    [
+      62,
+      "N",
+      3.009
+    ],
+    [
+      89,
+      "H",
+      2.93
+    ],
+    [
+      90,
+      "R",
+      2.901
+    ],
+    [
+      91,
+      "A",
+      2.863
+    ],
+    [
+      92,
+      "G",
+      3.545
+    ],
+    [
+      93,
+      "A",
+      3.103
+    ],
+    [
+      94,
+      "R",
+      3.095
+    ],
+    [
+      96,
+      "D",
+      3.96
+    ]
+  ],
+  "pose": {
+    "method": "rigid optional scaffold placement using fixed contact patch; rotation/tilt/offset grid; no sequence optimization or AF3",
+    "anchor_positions": [
+      52,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      96
+    ],
+    "rotation_degrees": 30,
+    "tilt_degrees": 0,
+    "radial_offset_angstrom": 9,
+    "lateral_offset_angstrom": [
+      0.0,
+      0.0
+    ],
+    "atom_pairs_under_2_3A": 0,
+    "cdr3_hotspot_atom_pairs_under_5_3A": 163,
+    "cdr3_hotspot_minimum_distance_angstrom": 2.3851,
+    "binding_evidence": false,
+    "reward_used": false
+  },
+  "seed_complex": "targets/cdkn2a/seed-complex.pdb",
+  "seed_complex_sha256": "42911b6e5b58a8ca5c4e18f7c9303bc2ffebd12683d4ebe5f817bfddfb146a93",
+  "structure": "calibration/data/decoy-complexes-20261018/cdkn2a/7D12-decoy.pdb",
+  "structure_sha256": "2f739ebc6707f366106cd5152ea9774c8d8eb8c0693cdbd324f33175977d17ab",
+  "label": "computational_negative_same_epitope_unrelated_scaffold",
+  "binding_evidence": false,
+  "limitations": "Rigid scaffold placement on the observed epitope; no AF3 or sequence optimization. It is a negative-control hypothesis, not an experimentally confirmed non-binder."
+}
