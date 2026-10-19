@@ -1,166 +1,170 @@
-# 交接：当前状态（2026-10-14 10:10 UTC）
+# 交接：当前状态（2026-10-18 UTC）
 
 项目是什么、怎么跑，见 `README.md`。这份只记**现在在哪、下一步做什么**；历史快照看 Git。
 
 ## 正在跑
 
-**第一波 SFT 采集（label `sft-wave1`）**，2026-10-15 09:18 UTC 起：`fleet.py --lanes-per-host 6 --workers 2 --hours 3`，
-6 台机各 6 条 lane = **36 个并发 run**，57 个 site 全覆盖，模型 `deepseek-v4.1-flash`。
-日志 `tasks/batches/fleet-sft-wave1-20261015/`、驱动 `tasks/logs/nohup-sft-wave1.out`。
-旧 run 不进这批统计；新 run 形如 `20261015-<site>-sft-wave1-NNN`。node002 首轮 SSH 偶发 reset，fleet 已自动重试。
+**没有正在跑的 fleet、run、reward 审计、抗原制备或校准进程。**
 
-## SFT 采集流水线（2026-10-15）
+- `sft-wave1` / `sft-wave1b` 均已收尾；批次日志仍在 `tasks/batches/fleet-sft-wave1-20261015/` 与
+  `tasks/batches/fleet-sft-wave1b-20261015/`。
+- 150 个新增抗原的 a–k wave 已全部制备完成并 validated；不需要重启 `prepare_ext*.py`。
+- 当前实测：`PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests` = **97 项全过**。
 
-- **轨迹尾部截断已定位并修**：codex 在主智能体收尾时立即退出，仍在跑的子智能体最后一轮被 abort。
-  证据：截断会话的 `turn_aborted` 时间戳与主会话 `task_complete` 同刻（cfl1 run 实测差 0.08s）。
-  codex `[agents]` **没有**"退出前等子智能体"的开关（只有 max_concurrent_threads_per_session / max_depth /
-  default_subagent_model / default_subagent_reasoning_effort / job_max_runtime_seconds / interrupt_message），
-  只能靠口径约束：`prompts/main.md` 已把"list_agents 里还有 running 就绝不结束回合"写成硬性前提。
-- **完整性判定改为"最后一轮是否 task_complete"**（`src/recording.py`）：主智能体打断子智能体发追问
-  （`turn_aborted` 后再 `task_started`）不算截断；会话停在 running/abort 且无后续完成才算。新增
-  `turns_aborted`、`turn_state`、`truncated`；`run.json` 新增 `truncated_sessions`。
-- **SFT 转换器** `src/sft_export.py`：`runs/<run>/sessions/**/rollout-*.jsonl` → `{id, messages, tools}`
-  （对齐 `docs/qwen3.5-35b-a3b.jsonl`：assistant 带 `reasoning_content`+`tool_calls`，含 `tool` 消息）。
-  只导出子智能体会话（主会话不导出）；按 **(site × 首条任务指令归一化哈希)** 去重，一个主键只留 1 条；
-  截断会话默认丢弃。产物默认落 `dataset/sft-<date>/`（`samples.jsonl` + `manifest.json`），不进 Git。
-  盘上 10-13/10-14 的 123 个 run 实测：227 子会话 → 34 截断 → 27 重复 → **166 条样本**，全部带 CoT。
-- 单测 **82 条**（新增 `src/tests/test_sft_export.py`）。
+## 2026-10-18：Adaptyv 湿实验校准结论（重要）
 
-## 目录重构（2026-10-14）
+**V3 作为 binding gate 被拒绝。** 当前 15 规则无法在湿实验 bind/no-bind 标签上同时达到
+90% 灵敏度/90% 特异度；单靶点阈值也无法泛化。
 
-文档与目录收敛成分层结构，脚本路径与 `AGENTS.md`/`README.md` 同步改过：
+- 数据：Adaptyv/BoltzGen 14 靶点、195 nano 设计、37 正/150 负；已准备 8 靶点 110 设计，
+  留出 IL-7RA/Insulin/PDGFR 40 设计。
+- V2 协议：已准备集灵敏度 5.0%、特异度 97.7%；留出集 52.9%/69.6%。
+- PDL1 最好 0.500/0.667，PMVK 0.000/0.167，IL-7RA 0.429/0.625，Insulin 0.250/0.091，
+  PDGFR 0.333/0.000（sens@spec≥.9 / spec@sens≥.9）。
+- 靶点特异阈值 5 折 CV：训练折强制 90% 灵敏度，测试折特异度 0.04/0.00。
+- binder MSA：8 靶点集灵敏度升到 33.3%、特异度降到 67.8%、pooled AUC 反而下降；
+  留出 3 靶点 ipSAE AUC 从 0.588 升到 0.670，但特异度 69.6%→60.9%、top-10
+  precision 仍是 60%，仍无靶点达到 90/90。
+- 几何规则 8 正 8 负：正/负各 2 条通过，AUC 0.47–0.59。
+- 重复性：12/12 判定一致，连续指标 CV=0%；不是 AF3 噪声。
+- 留出集 V3 排序 top-25% precision 45.5%，低于 V2 硬门 56.3%：**放宽 reward 会提高
+  通过率，但降低命中率。**
 
-- `targets/` 根只留靶点目录；制备脚本 `_prep/`、MSA 归档 `_msa/`、验证记录 `_validation/`、
-  面板说明 `_notes/`。
-- `tasks/`：`sheets/`（任务书）、`reports/`（带日期的结论快照）、`tools/`（脚本）、`logs/`（现场日志）、
-  `outputs/`（生成产物）、`batches/`（在跑批次）、`archive/`（已结束批次）。
-- 新增 `docs/`（活文档地图 + 文献综述）与 `calibration/README.md`；原 `targets/calibration-plan.md`
-  作为历史快照移入 `calibration/plan-20261002.md`。
-- `tasks/boltzgen-paper-targets/` **留在原地**：`targets/*/provenance.json` 按路径引用它。
+报告：`tasks/reports/calibration-adaptyv-20261018.md`；策略：
+`calibration/v3-ranking-policy-20261018.json`；预注册验收：
+`calibration/v3-acceptance-20261018.md`；裁决与“校准好了”的 operational
+definition：`calibration/v3-verdict-20261018.md`。
 
-## Benchmark 筹备排查（2026-10-14）
+下一步：保持 `src/biology/reward.json` V2 不动；reward 保持“完整性硬门 + 逐设计
+独立计算”的形态（不做批内 z-score、不做 top-N）；新增 binding/affinity-aware 模型
+（Boltz-2 affinity 等）；每个目标靶点至少 10 正/10 负后再谈靶点特异阈值。
 
-应"为 Benchmark 定规范"做了一次只读摸底，报告在 `tasks/reports/benchmark-audit-20261014.md`：
-判卷 15 条硬 AND 的完整阈值与代码位置、无短路（每条候选无条件跑满 AF3+几何）、
-缺序列层成药性门、五个生成工具的入参与历史通过率、靶点清洗状态与本地带标签数据集、
-Eval-Only 入口缺口、以及"无预算停止条件 + 无防抄袭"这两条现状。
-结论性数字：538 条 15/15 去重后 365 条唯一全长序列 / 247 条唯一 CDR3；
-统一入口调用次数 boltzgen 488 / rfantibody 1022 / bindcraft2 148 / germinal 98 / iggm 6（次）。
+**暂不启动 V3 生成批次**：新批次的 in-silico 通过率是自指的，放宽门控必然上升；
+离线留出集 V3 top-25% precision 已低于 V2。新批次只接受两种验收：未参与拟合的
+Adaptyv 留出靶点，或 V2/V3 两臂 blinded 湿实验 top-N 命中率。样本量估算见报告
+“为什么现在不直接跑新一批”。
 
-## 最新数字（2026-10-14 09:09 UTC 全库审计）
+**独立信号筛查（2026-10-18）**：Chai-1 ipTM pooled AUC 0.519，与 AF3 集成 0.639；
+Rosetta 界面 dG 0.634（IL-7RA 仅 0.357，不迁移）；最佳组合 top-25% 54.5%，仍低于
+V2 硬门 56.3%。当前本地信号的 AUC 上限约 0.64，**不接入 reward 硬门**。详见
+`tasks/reports/calibration-signals-20261018.md`。
 
-**11920 条候选 / 538 条 15/15**。逐 site 见 `tasks/outputs/reward-audit/reward-audit-20261014.md`：
-`arc-nl` 205、`cep164-ntd` 146、`cfl1` 37、`idi2` 37、`egfr` 30、`ctla4` 29、`pdl1` 29，其余 6 题合计 25。
+**序列先验（2026-10-18）**：AVIDa-hIL6 去重后 38,599 条唯一 VHH，3-mer 基线在
+hIL6 内部 AUC 0.951、top-5% 92.9%；跨到 5 个可校准 Adaptyv 靶点只有 0.579，
+与 AF3 集成 0.655、top-25% 61.1%（同集合 V2 52.9%），且靶点间差异极大
+（Insulin 0.818、PDGFR 0.875、PMVK 0.375）。**结论：序列信号存在但靶点特异；
+需要 10³–10⁴ 级靶点标签才能稳定，不能当通用结合 oracle。** 工具：
+`tasks/tools/sequence_prior_adaptyv.py`，输出 `tasks/outputs/sequence-prior-20261018/`。
 
-夜批的两个口径对比（`tasks/reports/report-20261014-night.md`）：新任务书 **1927 条评完 / 208 条通过（10.79%）**，
-旧任务书 3.26%，早期数据 3.35%。**把通过率抬起来的是"姿态锚定 + 保守优化"这个口径，不是工具数量。**
+V4 提案：`calibration/v4-reward-proposal-20261018.md`。短期只做“完整性硬门 +
+逐设计绝对分数”；top-N 只是湿实验送样口径，不进入 reward。序列先验在靶点有
+≥100 条独立标签前只做诊断，不进分数。结合判定仍等新 oracle 或 ≥10 正/≥10 负的
+靶点数据。
 
-给专家的东西：`tasks/outputs/expert-review-20261014.zip`（= `tasks/outputs/expert-review-20261014/` 的打包：538 条
-15/15 全量表、60 张卡片、14/15 近通过、真实抗体对照、提示词原文、105 份路线原文，外加
-`tool-attribution.md`）。叙述与阈值决策表在 `tasks/reports/report-20261014.md`，阈值证据在
-`tasks/reports/threshold-evidence-20261014.md`（复核脚本 `python3 tasks/tools/control_check.py`）。
-**阈值至今没有改动，等专家定。**
+## 最近完成（2026-10-16 → 10-17）：第一个 arm 对表
+
+- 用连接层 `python -m env run` 在 node005/node006 各一条 lane 跑了 4 个站点
+  （`arc-nl`/`cfl1`/`rfk`/`lyz`），配置与 10-15 基线一致（`--workers 2 --hours 3 --history all`），
+  四个 episode 全 completed、无截断、无端点故障。结果与结论见
+  `tasks/reports/arm-repro-wave1-20261017.md`：**新建通过序列 230 vs 基线 327（70%）**，
+  `arc-nl` 117%、`rfk` 77%、`cfl1` 18%（它把预算换成了复现控制 + 新 CDR3 路线）、`lyz` 仍 0。
+- 对表口径已修正：`fleet.tally` 统一按"最有信息量的判定"合并重复候选，
+  `fleet.summarize` 与 `src/env/episode.py` 共用，基线因此 891 → 905。逐候选序列级拆分用
+  `tasks/tools/reuse_split.py --distinct`。
+
+## 给生物专家的最新复核包
+
+**给专家用这份（批次口径）**：`tasks/outputs/expert-review-20261016-sft-wave1/`；压缩包
+`tasks/outputs/expert-review-20261016-sft-wave1.zip`。范围只含 `label=sft-wave1` 与 `label=sft-wave1b`。
+`tasks/outputs/expert-review-20261016/` 是全库内部审计版，**不要误发给专家**；旧包 `expert-review-20261014/`
+保留作历史证据。
+
+专家包基于 2026-10-16 全库重扫后按 label 过滤：**19,691 条已评分候选 / 1,364 条 15/15（6.9%）/
+889 条 14/15 近通过 / 2,649 条 ≥13/15**。其中 `sft-wave1` 通过 645 条、`sft-wave1b` 通过 719 条。
+
+包内内容：
+
+- `results.tsv`：范围内全部 1,364 条通过候选，一条一行，含序列、15 项实测值、seed 相似度、最脆弱规则。
+- `pass-rates.md`：范围内总体与逐 site 通过率。
+- `reward-audit.md`：由 `reward_audit.py` 同一套函数生成的**范围内**审计，不是全库报告。
+- `tool-chains.tsv`：范围内全部通过候选的工具链索引（归因工具、证据强弱、生成步输出、reward 报告与尝试）。
+- `candidates/`：60 张抽样详细卡片，含每条实际工具调用链与会话里直接跑过的命令。
+- `prompts/`：当前 `prompts/main.md` / `worker.md` 原文；哈希已与当前文件核对一致。
+- `workflows/`：产生通过候选的 run/worker 的路线原文。
+- `controls/`：真实/已发表抗体对照。
+- `tool-attribution.md`：按强弱证据归因。当前批次口径：MPNN/Rosetta 767、BoltzGen 516、未标注 81；
+  只有候选文件 `generator` 字段和生成步 provenance 算一手证据。
+
+边界必须带上：15/15 是 fresh AF3 + Rosetta 的**结构筛选**，不是实验结合/亲和力/功能证据。多数通过候选仍是
+seed 骨架上的 CDR 级重设计，不是新骨架 binder。`interface_hydrophobicity >= 45` 仍等专家判断，**阈值未改**。
+
+重新生成：
 
 ```bash
-python3 tasks/tools/reward_audit.py            # 重扫 runs/ 出审计（约 10 分钟，NFS 慢）；--cached 秒级
-python3 tasks/tools/expert_review.py           # 从审计缓存出专家复核包（约 4 分钟）
-python3 tasks/tools/tool_attribution.py        # 每个通过候选出自哪个工具
-bash tasks/tools/morning_refresh.sh            # 上面三个 + 夜批对比，一条龙
-python3 src/fleet.py --label <批次> --summary-only      # 看批次进度
+python3 tasks/tools/reward_audit.py                         # 全量重扫 runs/，约 12 分钟
+python3 tasks/tools/expert_review.py --date 20261016 --labels sft-wave1,sft-wave1b \
+  --output tasks/outputs/expert-review-20261016-sft-wave1
 ```
 
-同一个 `--label` 只能有一个 fleet 在跑：日志目录默认 `tasks/batches/fleet-<label>-<日期>`，第二个进程会撞
-`single_writer` 锁。要并行再加 `--log-dir`。
+## SFT 第一波
 
-## 工具现状
+2026-10-16 已导出 `dataset/sft-20261016/`（不进 Git）：
 
-`python3 src/generate.py --list` 是唯一事实源（`src/tool_registry.py`）。
+- 扫描 139 个 run / 259 个子智能体会话；
+- 保留 **188 条样本**，覆盖 56 个 site；186 条带 `reasoning_content`；
+- 丢弃 60 条截断会话、11 条重复样本；
+- 明细见 `dataset/sft-20261016/manifest.json` 与 `dropped.json`。
 
-| 工具 | 状态 |
-|---|---|
-| boltzgen | 可用；**目前唯一真正把候选送过 15 项门的生成式工具**，走的都是姿态锚定那条线 |
-| rfantibody / bindcraft2 / germinal | 可用，通过数很少（5 / 4 / 3 条） |
-| iggm | 入口已修（解释器在 `assets/envs/iggm/_python310/`），冒烟通过。**没再单独测**，交给 agent 自己用 |
-| mber | **已在 `tool_registry.py` 注释掉**：入口同样修好了，但每条 trajectory 都重载 ESMFold/ESM2，24GB 卡装不下第二条；唯一跑完的那条 i_ptm 只有 0.14–0.38（它自己的线是 0.70）。解注释即可恢复 |
+10-15 的工具名修正已在 `prompts/main.md` 生效：真实接口是 `wait_agent`、`send_input`、
+`spawn_agent(..., fork_context=false)`；不要再写 `list_agents`、`followup_task` 或 `fork_turns`。
 
-把六个新工具在 10-13/10-14 的 122 个 run 里**都被真实调用过**（boltzgen 116 个 run / 8351 次、
-rfantibody 92 / 8084、bindcraft2 75 / 3508、iggm 73 / 1569、germinal 66 / 2014、mber 34 / 501），
-但通过候选高度集中：boltzgen 192 条、非生成式的保守优化 210 条，其余四个合计 12 条。
+## 抗原面板
 
-## 刚修好的事
+当前 `fleet.panel('.')` 口径是 **206 种抗原 / 207 个 site**。扩增计划
+`tasks/sheets/panel-expansion-plan-20261015.md` 已交付：wave-a 13、b 11、c 8、d–j 各 16、k 6，
+合计 150，全部 validated。`il20` 一个靶点目录有两个 site，其余一个目录一个 site。
 
-**iggm / mber 的入口解释器指向 `$HOME`（2026-10-14 修）**。两个 venv 的 `bin/python` 都落在
-`/home/fenyi/...`，而容器只挂项目目录、镜像里也没有 `/home/fenyi`——**这两个工具在容器里每一次调用
-都止步于 exec，一次模型都没跑到**（iggm 1569 次调用里能出活的都是子智能体自己写 `run_iggm.py`
-绕过的，mber 的 501 次全当场死）。修法照 `rfantibody` 的既定做法把解释器拷进 venv：
-iggm → `assets/envs/iggm/_python310/`（uv standalone cpython-3.10.20），mber →
-`assets/envs/mber/_python312/`（cpython-3.12.13），`pyvenv.cfg` 的 `home` 同步改。
-新增 `test_entries_resolve_without_leaving_the_mounted_tree` 拦这类回归，AGENTS.md 禁区第 7 条
-记下"解释器只能落镜像 `/usr/bin`、venv 自带 `_pythonNNN/`、或项目内路径"。
+交付构成：37 条真实单域抗体复合物、108 条实验抗体表位上的无关支架摆放、5 条如实标注的非抗体实验界面。
+5 处换员（`jun→plau`、`kras→ptch1`、`pdpn→cftr-nbd1`、`acvr1b→pcsk9`、`astl→gak`）与 a/c/h/j 的
+MSA 整体重冻都写在 `targets/README.md`、计划书和各 wave `_notes/`；旧 MSA 批保留为
+`targets/_msa/*.superseded-20261016`。
 
-**夜批调度空等（2026-10-14 修）**。`tasks/archive/night-20261013/night-panel.sh` 第一轮的门是
-`pgrep -f "fleet.py --label panel2"`，但 `panel2` 与 `panel2b` 共用这个 label，且 `panel2b`
-卡在最后一个 unit，于是驱动从 15:53 一直空等到早上。换成 `tasks/archive/night-20261013/night-rerun.sh`：不共用 label、
-跳过 GPU-node002，02:07 起在空出来的 lane 上跑。教训：`wait_for` 这类探针不要用共享 label 当身份。
+后续要打更多 SFT 轨迹，直接用 `src/fleet.py` 对新面板派批次即可；不要重跑制备。批量派发前先看
+`targets/README.md` 和计划书，site id 一律读 `targets/*/target.json`，不要按目录名猜。
 
-**子智能体时有时无（2026-10-13 修）**。原 panel10 批跑在 `glm-5.3` 上，10 题里只有 0–2 题真正派出
-子智能体。换成 `deepseek-v4.1-flash`（`config.toml` 的 `runtime.model`）后 10/10 都是 1 主 + 2 子。
-⚠️ codex 仍会报 `Unknown model deepseek-v4.1-flash ... fallback metadata`，但工具面正常；
-若再次出现子会话冻结，往"模型名 → codex 工具面"这条线查。
+## 工程状态
 
-## 关键事实
-
-- 面板 **56 种抗原 / 57 个位点**（`src/fleet.py` 直接 glob `targets/*/target.json`，新 target 落盘即可跑）。
-- 三个 10-13 新增的抗原：`hnmt`（1JQD，286 aa，内部缺口）、`mzb1`（7AAH，147 aa，连续）——
-  BoltzGen 论文里**有实测 SPR/BLI binder**；`phhy`（2A1X，252 aa，**6 处显式断裂**、43 个缺失残基，
-  binder 实测 6.48 nM），为它把制备脚本扩成支持多处断裂。铁律不变：不填补、不重连。
-- 三条新抗原的种子复合物都是"预测复合物 + 刚体转移"，不是实验结构。
-- 单候选 reward ≈ **155 秒**：AF3 ~35s，几何（PyRosetta FastRelax）~100s+。**几何是吞吐的最大杠杆**。
-- 通过候选与 seed 骨架的序列相似度中位 **~88%**——都是 CDR 级重设计，不是新骨架 binder。
-  对外汇报时这条必须带上。
-- 候选契约校验、MSA 冻结、协议快照都已落在代码与 `targets/` 里，不需要再做。
-- 不做自写脚本/自装依赖的逐条记录：会话 jsonl 里每次 `function_call` 都带完整命令原文，需要时从会话挖。
-- reward 不跨卡：一次调用占一张卡，避免阻塞其它 worker 的轨迹并发。
-
-## 已知的坑
-
-1. **GPU 锁** `gpu-<主机名>-<N>.lock`；容器内 `socket.gethostname()` 是容器 ID，host 必须由宿主机写进 context。
-   `assets/locks/` 里积了 1020 个历史锁文件（含大量按容器 ID 命名的，违反命名约定）；已确认全部无人持有，
-   清理时逐个用 `flock -n` 探测后再删，别按文件名猜。
-2. 容器强制 `HF_HUB_OFFLINE=1`；权重只在宿主下载（hf-mirror.com）。
-3. node001–004 宿主只有 **Python 3.10**：`src/` 不得用 3.11+ 语法（`tomli` 已 vendored）。
-4. 改被 sha256 钉住的 `assets/sources/` 文件，必须同步 `assets/manifests/*.json` 并加 patch 记录。
-5. 不要自己调 reward 阈值——证据见 `tasks/reports/threshold-evidence-20261014.md` 与复核包里的 `controls/`。
-6. `runs/` 只追加；`tasks/boltzgen-paper-targets/` 被 `targets/*/provenance.json` 按路径引用，不能动。
-7. 工具拒 `rm -f`；删除用 `python3 -c "import shutil; shutil.rmtree('<path>')"`。
-8. **`incomplete` 的主因是"子会话的最后一个 turn 没结束"**（`src/recording.py`：`turns_started > turns_completed`）：
-   主智能体先收尾结束 turn、容器随即被拆掉。数据和总结都在，只是 SFT 用的轨迹尾部被截断。
-9. **`assets/envs/` 里的解释器不在 Git 里**（`assets/*` 被忽略），重建环境时必须照 `assets/README.md`
-   把 uv standalone 解释器拷进 venv，否则会重演禁区第 7 条那个坑。
+- reward 性能改造 Phase 1–3 已完成：Stage I 短路、Stage I/G 流水线、AF3 批量入口；规范与等价性要求见
+  `docs/reward-pipeline.md`。不要改 `src/biology/reward.json` 阈值或 AF3/PyRosetta 协议。
+- `src/env/` 已把一次 run 包装成 RSI episode（`plan/run/results`），磁盘上的 `runs/` 仍是唯一事实源。
+- 后端仍是 Codex 原生多智能体，模型 `deepseek-v4.1-flash`；六台 4090（48 卡）共享 `/data` NFS。
+- `python3 src/generate.py --list` 是工具清单唯一事实源；mber 仍注释停用，iggm 入口已修但未单独深测。
 
 ## 待办（按优先级）
 
-1. **核对夜批数字并补 banner**：`night-r1b` 被杀时还剩 3 个 site 未收尾，重跑
-   `tasks/tools/reward_audit.py` 后把全库数字补进 `tasks/reports/report-20261014.md` 的 banner；
-   顺带确认 `tasks/outputs/` 里的复核包与 `tool-attribution.md` 与审计一致。
-2. **等专家对 `interface_hydrophobicity ≥45` 的判断**，再决定阈值动不动（**不要自己动**）。
-   这个判断的前置是给每个靶点补"未改动 seed/实验复合物"的界面指标对照——`targets/*/seed-complex.pdb`
-   已经在了，算 4 条界面指标只用 PyRosetta、不需要 AF3，很便宜。
-3. **容器内存对照实验**：`config.toml` 的 `[docker] memory = "32g"` 在并发 >6 条 AF3 流时 OOM 杀候选。
-   这是吞吐旋钮、不进 reward 契约哈希，值得做一次 32g vs 64g 对照。
-4. ~~收尾时等子智能体 turn 落盘~~：口径约束已加（见「SFT 采集流水线」），仍可观察 `truncated_sessions` 是否真的下降。
-5. **降低单候选几何成本**（100s+）——比跨卡并行更值得做。
-6. ~~SFT 导出~~：`src/sft_export.py` 已可跑（见「SFT 采集流水线」）；第一波跑完后用它出样本。
+1. **把 `expert-review-20261016-sft-wave1.zip` 交给专家**，请他们判断：`interface_hydrophobicity` 阈值、
+   “姿态锚定 + CDR 重设计”是否算目标成果、哪些 15/15 值得湿实验。
+2. **起下一波 SFT**：面板已扩到 207 site；先定任务书与采样策略，再用 `fleet.py` 起批。
+3. **SFT 质量检查**：抽查 188 条样本，按 wave1/wave1b 分开看 60 条截断原因，设计防泄漏的
+   train/validation 划分。
+4. **Benchmark 缺口**：补 `score-sequence` Eval-Only 入口、显式预算停止条件、已知序列防抄袭、
+   生成产物 `designs.json` 台账。现有缺口见 `tasks/reports/benchmark-audit-20261014.md`（其中“无短路”
+   是当时快照；当前行为以 `docs/reward-pipeline.md` 为准）。
+5. **容器内存对照**：`config.toml` 仍是 `[docker] memory = "32g"`；做 32g vs 64g 对照再调，不要边跑边改。
+6. **reward 缓存（可选）**：`docs/reward-pipeline.md` Phase 3b 的序列/结构缓存仍需重新评估 key 与风险。
 
 ## 常用命令
 
 ```bash
-PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests   # 72 项
+PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests   # 96 项
 tasks/tools/fleet-status.sh                                                       # 全舰队 GPU / 容器巡检
+python3 src/fleet.py --label <批次> --summary-only                                 # 看批次进度
+python3 tasks/tools/reward_audit.py --cached                                       # 用当前缓存秒级重切审计报告
 ```
 
-## 环境
+## 禁区摘要
 
-六台 4090（48 卡）共享 `/data` NFS：`GPU-node001–004`（宿主 Python 3.10）、`GPU-node005-2404`（本机，
-3.12）、`GPU-node006-2404`。注册表与 IP 见 `config.toml` 的 `[[hosts]]`；远程开 run 见
-`tasks/reports/multi-node-gpu-20261012.md`。
+GPU 锁删前必须非阻塞 flock 验证；容器强制 HF 离线；不要自行调 reward 阈值；改 sha256 钉住的
+`assets/sources/` 必须同步 manifest；`runs/` 只追加；`tasks/boltzgen-paper-targets/` 不能移动；
+工具拒 `rm -f`，删除用 `shutil.rmtree`；venv 解释器只能落镜像 `/usr/bin`、venv 自带 `_pythonNNN/`
+或项目内路径。

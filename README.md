@@ -84,15 +84,16 @@ runs/<YYYYMMDD>-<目标>-<用途>-<序号>/
 
 `sessions/` 每线程一个文件，用 `session_meta.id` 与 `parent_thread_id` 关联。端点当前不返回推理正文，
 保存的是运行时实际提供的可观察记录。所有计算步骤都经 `step.py` 留下 invocation、stdout/stderr、
-返回结果与失败原因；缺失、失败、未过筛一律照实保留。管线不自动提炼 workflow、不导出 SFT，
-需要时在 run 结束后另写复盘。
+返回结果与失败原因；缺失、失败、未过筛一律照实保留。管线不自动提炼 workflow；SFT 样本由
+`src/sft_export.py` 在 run 结束后另行导出到 `dataset/sft-<日期>/`，默认丢弃截断会话并按
+site×任务方向去重。
 
 `runs/` 不进 Git，需要单独备份。主机崩溃后先确认容器已停，再运行 `python src/run.py --index runs/<name>` 重建索引。
 
 ## 验证
 
 ```bash
-PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests   # 71 项
+PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests   # 96 项
 ```
 
 改 `src/` 后必跑，包括行为保持的重构——在跑的 run 会从磁盘 spawn `src/tools.py`，改坏了会直接打断实验。

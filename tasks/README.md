@@ -35,7 +35,7 @@
 | 脚本 | 作用 |
 |---|---|
 | `reward_audit.py` | 重扫 `runs/` 出全库审计 → `outputs/reward-audit/`（`--cached` 秒级） |
-| `expert_review.py` | 从审计缓存出专家复核包 → `outputs/expert-review-<日期>/` |
+| `expert_review.py` | 从审计缓存出专家复核包：全量 15/15 表、逐 site 通过率、工具链索引、候选卡片与提示词快照；`--labels a,b` 可限定批次 → `outputs/expert-review-<日期>/` |
 | `tool_attribution.py` | 每个通过候选出自哪个工具 |
 | `control_check.py` | 拿真实抗体当尺子校验阈值 → `reports/threshold-evidence-*.md` |
 | `short_circuit_check.py` | 只读回放：短路不改变任何 verdict（需 `PYTHONPATH=src` + biology 解释器） |

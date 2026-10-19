@@ -19,4 +19,4 @@
 
 1. `envs/<tool>/` 建 venv并钉版本；2. `sources/<tool>/` 放源码 + 写 `README.kangti.md`；
 3. `models/<tool>/` 备齐权重；4. `manifests/<tool>.json` 记录 commit 与关键文件 sha256；
-5. `tasks/<tool>-smoke/` 跑最小冒烟并留证据；6. 写进当前任务书（`tasks/*.md`）供 agent 使用。
+5. `tasks/archive/smokes/<tool>-smoke/` 跑最小冒烟并留证据；6. 写进当前任务书（`tasks/sheets/*.md`）供 agent 使用。

@@ -168,7 +168,7 @@ if name not in obs.get("metrics", {}) and obs.get("short_circuited"):
 
 1. **等价回放**：`PYTHONPATH=src assets/envs/biology/bin/python tasks/tools/short_circuit_check.py`——对全库缓存（12441 条），短路 on/off 的 `pass/fail` 集合必须**零差异**，且 full-judge 回放与磁盘记录一致（脚本化，固定检查）。
 2. **批量入口**：`PYTHONPATH=src assets/envs/biology/bin/python tasks/tools/af3_batch_check.py`——用固定 AF3 的 `load_fold_inputs_from_dir` 读回批量输入目录，job 名与链序列必须与写入一致（不跑 GPU）。
-3. **单测**：`PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests` **78 项**全过；新增用例覆盖"短路等价"、"`short_circuited` 状态"、"阶段划分必须覆盖全部规则"、"分批而非逐条起进程"、"取消时排空在途"。
+3. **单测**：`PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests` **96 项**全过；新增用例覆盖"短路等价"、"`short_circuited` 状态"、"阶段划分必须覆盖全部规则"、"分批而非逐条起进程"、"取消时排空在途"。
 4. **端到端冒烟（唯一需要 GPU 的检查）**：单靶点小批量，逐字段比对报告中已评估的指标与基线一致——批量路径的**数值**与逐条路径一致（AF3 给定输入与 seed 是确定性的，批处理只改进程分组）。
 
 ## 7. 落地顺序
