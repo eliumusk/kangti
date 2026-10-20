@@ -76,11 +76,19 @@ def call_tools(context, work, tool, output_rel, extra, base_timeout):
     The marker differs per tool: most tools land `result.json` in the output
     directory itself, but reward keeps each call's result.json inside
     `attempt-NN/` and accumulates `reward-report.json` at the output root.
+    An existing output without its marker is a step that died mid-flight;
+    step.run refuses existing directories, so the retry lands in a sibling.
     """
     output = inside(work, output_rel)
     marker = output / ("reward-report.json" if tool == "reward" else "result.json")
     if marker.is_file():
         return read_json(marker)
+    if output.exists():
+        for attempt in range(1, 10):
+            if not inside(work, f"{output_rel}-retry{attempt}").exists():
+                return call_tools(context, work, tool, f"{output_rel}-retry{attempt}",
+                                  extra, base_timeout)
+        raise RuntimeError(f"Too many partial outputs for {output_rel}")
     argv = [sys.executable, str(TOOLS_CLI), "--context", str(work / "context.json"),
             tool, "--output", output_rel] + [str(argument) for argument in extra]
     result = subprocess.run(argv, cwd=work, capture_output=True, text=True,
@@ -96,6 +104,12 @@ def call_generate(context, work, call, output_rel):
     marker = output / ".parsed.json"
     if marker.is_file():
         return read_json(marker)
+    if output.exists():
+        # Same mid-flight death rule as call_tools: retry into a sibling.
+        for attempt in range(1, 10):
+            if not inside(work, f"{output_rel}-retry{attempt}").exists():
+                return call_generate(context, work, call, f"{output_rel}-retry{attempt}")
+        raise RuntimeError(f"Too many partial outputs for {output_rel}")
     arguments = call["arguments"]
     argv = [sys.executable, str(GENERATE_CLI), "--tool", arguments["tool"],
             "--workspace", str(work), "--output", output_rel,
