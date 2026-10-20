@@ -118,14 +118,27 @@ class Pool:
             "rules_passed", "short_circuited", "checks", "scored_at")}
 
     def rebuild(self):
-        """Replay the log from the disk; the disk is the only source of truth."""
+        """Replay the log from the disk; the disk is the only source of truth.
+
+        An identical duplicate proposal (same id, same sequence) is skipped,
+        not fatal: two loop processes sharing one run directory — a survivor
+        of an incomplete kill — propose deterministically identical
+        candidates, and the log must stay replayable after such accidents.
+        A duplicate that disagrees on the sequence is real corruption and
+        still raises.
+        """
         self.candidates, self.sequences, self.events = {}, {}, 0
+        self.duplicates_skipped = 0
         if self.path.is_file():
             for _, event in iter_jsonl(self.path):
                 if event is None or event.get("type") not in EVENT_TYPES:
                     continue
                 if event["type"] == "proposed" and (event["id"] in self.candidates or
                                                     event["sequence"] in self.sequences):
+                    existing = self.candidates.get(event["id"])
+                    if existing is not None and existing["sequence"] == event["sequence"]:
+                        self.duplicates_skipped += 1
+                        continue
                     raise ValueError(f"Corrupt pool log: duplicate proposal {event['id']}")
                 self._apply(event)
         return self

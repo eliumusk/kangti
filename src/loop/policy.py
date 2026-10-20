@@ -38,17 +38,22 @@ def _stable_digest(text):
 class NearMissPolicy:
     name = "near-miss"
 
-    def __init__(self, near_miss_min=13, temperature=0.2, draws=24, children=6):
+    def __init__(self, near_miss_min=13, temperature=0.2, draws=24, children=6,
+                 max_actions=24):
         self.near_miss_min = near_miss_min
         self.temperature = temperature
         self.draws = draws
         self.children = children
+        # Each action is a batch of up to `children` candidates and rounds
+        # repeat anyway, so the slot budget is capped: a round must not plan
+        # more tool calls than the host can chew through.
+        self.max_actions = max_actions
 
     def plan(self, view, budget):
         remaining = budget["candidates"]["remaining"]
         if remaining <= 0:
             return []
-        allocation = allocate(remaining, budget.get("quota"))
+        allocation = allocate(min(remaining, self.max_actions), budget.get("quota"))
         actions = self._exploit(view, allocation["exploit"])
         actions += self._explore(view, allocation["explore"] + allocation["exploit"] - len(actions))
         control = self._control(view, allocation["control"], view.get("sequences") or [])

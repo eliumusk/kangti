@@ -158,28 +158,45 @@ def execute_call(context, work, action, call, round_no, index):
 
 
 def execute_actions(actions, view, context, work, pool, round_no):
+    """Expand actions into candidate specs; tool calls run in parallel.
+
+    Failures land in the pool as notes (the zero-yield signal), never as a
+    crashed round. Pool writes stay on the main thread.
+    """
+    def run_action(index, action):
+        operator = OPERATORS[action["operator"]]
+        call = operator["tool_call"](action, view) if operator.get("tool_call") else None
+        results = execute_call(context, work, action, call, round_no, index) if call else None
+        produced = operator["expand"](action, view, results)
+        for spec in produced:
+            spec["operator"] = action["operator"]
+            spec["parent_id"] = action.get("candidate_id")
+        return produced
+
     specs = []
-    for index, action in enumerate(actions):
-        try:
-            operator = OPERATORS[action["operator"]]
-            call = operator["tool_call"](action, view) if operator.get("tool_call") else None
-            results = execute_call(context, work, action, call, round_no, index) if call else None
-            produced = operator["expand"](action, view, results)
-            for spec in produced:
-                spec["operator"] = action["operator"]
-                spec["parent_id"] = action.get("candidate_id")
-            specs += produced
-        except Exception as exc:
-            pool.append({"type": "note", "at": now(),
-                         "note": f"action r{round_no}-a{index} ({action['operator']}): "
-                                 f"{type(exc).__name__}: {exc}"})
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(actions)))) as executor:
+        futures = {executor.submit(run_action, index, action): (index, action)
+                   for index, action in enumerate(actions)}
+        for future in as_completed(futures):
+            index, action = futures[future]
+            try:
+                specs += future.result()
+            except Exception as exc:
+                pool.append({"type": "note", "at": now(),
+                             "note": f"action r{round_no}-a{index} ({action['operator']}): "
+                                     f"{type(exc).__name__}: {exc}"})
     return specs
 
 
-def build_candidate(context, work, pool, spec, round_no, history_sequences):
-    """Design (repack) + number one accepted spec, then record the proposal."""
+def build_candidate(context, work, parents, spec, round_no, history_sequences):
+    """Design (repack) + number one accepted spec, and return its pool event.
+
+    Pure with respect to the pool — it reads a parent snapshot and never
+    appends — so the caller can run builds in parallel and append the events
+    itself, in one place, on one thread.
+    """
     sequence = spec["sequence"]
-    parent = pool.candidates.get(spec.get("parent_id") or "")
+    parent = parents.get(spec.get("parent_id") or "")
     generation = (parent["generation"] + 1) if parent else 1
     cid = candidate_id(spec["operator"], generation, sequence)
     if spec.get("structure_path"):
@@ -200,14 +217,41 @@ def build_candidate(context, work, pool, spec, round_no, history_sequences):
     numbering = call_tools(context, work, "number", f"workers/loop/numbering/{cid}",
                            ["--sequence", sequence], 300)
     cdr3_positions = numbering.get("cdr3_positions") or []
-    event = {"type": "proposed", "round": round_no, "id": cid, "sequence": sequence,
-             "structure_file": structure_rel, "parent_id": spec.get("parent_id"),
-             "operator": spec["operator"], "generation": generation,
-             "params": spec.get("params") or {}, "cdr3": cdr3_of(sequence, cdr3_positions),
-             "cdr_positions": numbering.get("cdr_positions") or [], "cdr3_positions": cdr3_positions,
-             "novelty": "reused" if sequence in history_sequences else "new"}
-    pool.append(event)
-    return cid
+    return {"type": "proposed", "round": round_no, "id": cid, "sequence": sequence,
+            "structure_file": structure_rel, "parent_id": spec.get("parent_id"),
+            "operator": spec["operator"], "generation": generation,
+            "params": spec.get("params") or {}, "cdr3": cdr3_of(sequence, cdr3_positions),
+            "cdr_positions": numbering.get("cdr_positions") or [], "cdr3_positions": cdr3_positions,
+            "novelty": "reused" if sequence in history_sequences else "new"}
+
+
+def build_round(context, work, pool, specs, round_no, history_sequences, cap):
+    """Build the round's candidates in parallel, then append events in order.
+
+    Duplicate sequences inside one batch collapse onto their first event;
+    every build failure becomes a pool note instead of killing the round.
+    """
+    seen, fresh = set(pool.sequences), []
+    for spec in specs:
+        if spec["sequence"] not in seen:
+            seen.add(spec["sequence"])
+            fresh.append(spec)
+    room = max(0, cap - len(pool.candidates))
+    events = []
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(fresh[:room])))) as executor:
+        futures = {executor.submit(build_candidate, context, work, dict(pool.candidates),
+                                   spec, round_no, history_sequences): spec
+                   for spec in fresh[:room]}
+        for future in as_completed(futures):
+            try:
+                events.append(future.result())
+            except Exception as exc:
+                spec = futures[future]
+                pool.append({"type": "note", "at": now(),
+                             "note": f"candidate {spec['sequence'][:16]}... ({spec['operator']}): "
+                                     f"{type(exc).__name__}: {exc}"})
+    for event in sorted(events, key=lambda event: event["id"]):
+        pool.append(event)
 
 
 def slim_checks(checks):
@@ -416,15 +460,7 @@ def loop_main(args, context, work):
             break
         round_no = max([record["round"] for record in pool.ordered] or [0]) + 1
         specs = execute_actions(actions, view, context, work, pool, round_no)
-        for spec in [spec for spec in specs if spec["sequence"] not in pool.sequences]:
-            if len(pool.candidates) >= args.candidates:
-                break
-            try:
-                build_candidate(context, work, pool, spec, round_no, history_sequences)
-            except Exception as exc:
-                pool.append({"type": "note", "at": now(),
-                             "note": f"candidate {spec['sequence'][:16]}... ({spec['operator']}): "
-                                     f"{type(exc).__name__}: {exc}"})
+        build_round(context, work, pool, specs, round_no, history_sequences, args.candidates)
         run_reward(context, work, pool, round_no)
         loop_metrics.write_metrics(work, loop_metrics.compute(work, history))
     else:

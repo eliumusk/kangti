@@ -45,11 +45,21 @@ class PoolTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             proposal(self.pool, "cand-a", "OTHERSEQUENCE")
 
-    def test_rebuild_rejects_a_corrupt_duplicate_line(self):
+    def test_rebuild_skips_identical_duplicate_lines(self):
         proposal(self.pool, "cand-a", "SOMESEQUENCE")
         with self.pool.path.open("a") as handle:
             handle.write(json.dumps({"type": "proposed", "round": 2, "id": "cand-a",
                                      "sequence": "SOMESEQUENCE",
+                                     "structure_file": "x/design.pdb"}) + "\n")
+        fresh = Pool(self.pool.directory).rebuild()
+        self.assertEqual(sorted(fresh.candidates), ["cand-a"])
+        self.assertEqual(fresh.duplicates_skipped, 1)
+
+    def test_rebuild_rejects_a_conflicting_duplicate_line(self):
+        proposal(self.pool, "cand-a", "SOMESEQUENCE")
+        with self.pool.path.open("a") as handle:
+            handle.write(json.dumps({"type": "proposed", "round": 2, "id": "cand-a",
+                                     "sequence": "DIFFERENTSEQUENCE",
                                      "structure_file": "x/design.pdb"}) + "\n")
         with self.assertRaises(ValueError):
             Pool(self.pool.directory).rebuild()

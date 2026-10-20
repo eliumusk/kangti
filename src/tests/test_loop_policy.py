@@ -130,3 +130,10 @@ class PlanTests(unittest.TestCase):
         actions = self.policy.plan(view(parents=[parent("p1"), parent("p2")], seed=SEED), budget)
         resamples = [a for a in actions if a["operator"] == "resample_pose_cdr3" and a.get("candidate_id")]
         self.assertEqual(len(resamples), 8 + 1)  # 7 unfilled exploit + 2 explore... minus seed slot competition
+
+    def test_a_round_never_plans_more_than_max_actions(self):
+        near = [near_miss(f"nm-{index}", ["ipsae"],
+                          {"ipsae": {"value": 0.4, "op": "ge", "threshold": 0.6}}) for index in range(60)]
+        actions = self.policy.plan(view(near=near, parents=[parent("p1")], seed=SEED),
+                                   budget_doc(120))
+        self.assertLessEqual(len(actions), self.policy.max_actions)
