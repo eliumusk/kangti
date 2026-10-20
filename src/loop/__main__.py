@@ -9,6 +9,7 @@ happens in `tools.py` / `generate.py` subprocesses; this module never
 imports biology, and every artifact path stays inside the run directory.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import math
 from pathlib import Path
@@ -257,10 +258,21 @@ def run_reward(context, work, pool, round_no):
             calls.append((panel_rel, f"workers/loop/reward/panel-{panel_no:03d}/part-{index}",
                           [record["id"] for record in chunk]))
     base = context["toolbox"]["timeout_seconds"]
-    for panel_rel, output_rel, ids in calls:
-        call_tools(context, work, "reward", output_rel,
-                   ["--candidates", panel_rel], base)
-        absorb_reports(pool, work, set(ids))
+    # Parts run in parallel: each reward call leases its own GPU from
+    # context["gpu_ids"] via the NFS flock, so spare GPUs are used and a
+    # surplus of parts simply waits for a lease instead of failing.
+    with ThreadPoolExecutor(max_workers=max(1, len(calls))) as executor:
+        futures = {executor.submit(call_tools, context, work, "reward", output_rel,
+                                   ["--candidates", panel_rel], base): output_rel
+                   for panel_rel, output_rel, ids in calls}
+        for future in as_completed(futures):
+            try:
+                future.result()
+            except Exception as exc:
+                pool.append({"type": "note", "at": now(),
+                             "note": f"reward part {futures[future]} failed: "
+                                     f"{type(exc).__name__}: {exc}"})
+    absorb_reports(pool, work, pending_ids)
 
 
 def number_seed(context, work, pool, seed):
