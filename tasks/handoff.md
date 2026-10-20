@@ -1,6 +1,15 @@
-# 交接：当前状态（2026-10-18 UTC）
+# 交接：当前状态（2026-10-20 UTC）
 
 项目是什么、怎么跑，见 `README.md`。这份只记**现在在哪、下一步做什么**；历史快照看 Git。
+
+## 2026-10-20：闭环搜索器 `src/loop/` 上线并首夜对照
+
+新 harness：候选池（append-only 事件流）→ near-miss 策略（可插拔，未来接 LLM/MASS）→
+算子（MPNN 姿态重采样 / CDR3 替换 / 定向点突变 / de novo / 复现对照）→ reward → 回池。
+`python3 -m loop run --target ... --policy near-miss --candidates N --hours H`，支持
+`--resume` 断点续跑与 `--warm-start N`（历史通过序列带姿态入库）。首夜 cfl1 + arc-nl
+结果与基线对比见 `tasks/reports/loop-v1-20261020.md`：arc-nl 新建通过 175（基线 123），
+cfl1 44（repro arm 22）。测试 131 项全过。
 
 ## 正在跑
 
