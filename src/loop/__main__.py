@@ -168,16 +168,26 @@ def build_candidate(context, work, pool, spec, round_no, history_sequences):
     parent = pool.candidates.get(spec.get("parent_id") or "")
     generation = (parent["generation"] + 1) if parent else 1
     cid = candidate_id(spec["operator"], generation, sequence)
-    design_rel = f"workers/loop/design/{cid}"
-    extra = ["--sequence", sequence, "--seed", str(20261019 + generation)]
-    if spec.get("source"):
-        extra += ["--source", spec["source"]]
-    design = call_tools(context, work, "design", design_rel, extra, context["toolbox"]["timeout_seconds"])
+    if spec.get("structure_path"):
+        # A spec carrying its own verified pose (e.g. a reproduce control with
+        # a length-mismatched CDR) stages that file instead of repacking.
+        structure_rel = f"workers/loop/design/{cid}/design.pdb"
+        destination = inside(work, structure_rel)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(spec["structure_path"], destination)
+    else:
+        design_rel = f"workers/loop/design/{cid}"
+        extra = ["--sequence", sequence, "--seed", str(20261019 + generation)]
+        if spec.get("source"):
+            extra += ["--source", spec["source"]]
+        design = call_tools(context, work, "design", design_rel, extra,
+                            context["toolbox"]["timeout_seconds"])
+        structure_rel = design["structure_file"]
     numbering = call_tools(context, work, "number", f"workers/loop/numbering/{cid}",
                            ["--sequence", sequence], 300)
     cdr3_positions = numbering.get("cdr3_positions") or []
     event = {"type": "proposed", "round": round_no, "id": cid, "sequence": sequence,
-             "structure_file": design["structure_file"], "parent_id": spec.get("parent_id"),
+             "structure_file": structure_rel, "parent_id": spec.get("parent_id"),
              "operator": spec["operator"], "generation": generation,
              "params": spec.get("params") or {}, "cdr3": cdr3_of(sequence, cdr3_positions),
              "cdr_positions": numbering.get("cdr_positions") or [], "cdr3_positions": cdr3_positions,

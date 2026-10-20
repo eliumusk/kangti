@@ -65,10 +65,18 @@ def _spec(sequence, source, params):
 
 
 def expand_reproduce(action, view, results=None):
-    """Re-score a known passing sequence unchanged: the scoring-chain control."""
+    """Re-score a known passing sequence unchanged: the scoring-chain control.
+
+    `params.structure` carries the historical verified pose when known: the
+    loop stages that file instead of repacking, because repack cannot change
+    backbone length and some historical passers differ in CDR length.
+    """
     params = action.get("params") or {}
-    return [_spec(params["sequence"], params.get("source"),
-                  {"from_run": params.get("from_run"), "role": "control"})]
+    spec = _spec(params["sequence"], params.get("source"),
+                 {"from_run": params.get("from_run"), "role": "control"})
+    if params.get("structure"):
+        spec["structure_path"] = params["structure"]
+    return [spec]
 
 
 def _resample_tool_call(operator):

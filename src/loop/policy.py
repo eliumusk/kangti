@@ -123,8 +123,10 @@ class NearMissPolicy:
                 break
             if entry["sequence"] in pool_sequences:
                 continue
-            actions.append({"operator": "reproduce", "candidate_id": None,
-                            "params": {"sequence": entry["sequence"], "from_run": entry["run"], "count": 1}})
+            params = {"sequence": entry["sequence"], "from_run": entry["run"], "count": 1}
+            if entry.get("structure"):
+                params["structure"] = entry["structure"]
+            actions.append({"operator": "reproduce", "candidate_id": None, "params": params})
         return actions
 
 

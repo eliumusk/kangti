@@ -157,6 +157,14 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(specs, [{"sequence": "HISTORIC", "source": None,
                                   "params": {"from_run": "old-run", "role": "control"}}])
 
+    def test_reproduce_carries_the_historical_pose_when_known(self):
+        view = parent_view()
+        action = {"operator": "reproduce", "candidate_id": None,
+                  "params": {"sequence": "HISTORIC", "from_run": "old-run", "count": 1,
+                             "structure": "/data/runs/old-run/workers/task/c1.pdb"}}
+        specs = OPERATORS["reproduce"]["expand"](action, view)
+        self.assertEqual(specs[0]["structure_path"], "/data/runs/old-run/workers/task/c1.pdb")
+
 
 if __name__ == "__main__":
     unittest.main()
