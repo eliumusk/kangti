@@ -306,7 +306,7 @@ def run_reward(context, work, pool, round_no):
         return
     if not context["gpu_ids"]:
         raise RuntimeError("reward needs GPUs; pass --gpus")
-    absorb_reports(pool, work, {record["id"] for record in pending})
+    absorb_reports(pool, work, set(pool.candidates))
     pending = [record for record in pool.unscored() if record["structure_file"]]
     if not pending:
         return
@@ -364,7 +364,7 @@ def run_reward(context, work, pool, round_no):
                 pool.append({"type": "note", "at": now(),
                              "note": f"reward part {futures[future]} failed: "
                                      f"{type(exc).__name__}: {exc}"})
-    absorb_reports(pool, work, pending_ids)
+    absorb_reports(pool, work, set(pool.candidates))
 
 
 def number_seed(context, work, pool, seed):
