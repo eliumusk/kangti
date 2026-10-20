@@ -191,8 +191,29 @@ def execute_actions(actions, view, context, work, pool, round_no):
     return specs
 
 
+def structure_matches(chains, target_sequence_a, sequence):
+    """The reward validator's contract: chain A is the antigen, chain B is the candidate."""
+    return chains.get("A") == target_sequence_a and chains.get("B") == sequence
+
+
+def validate_structure(context, work, structure_rel, sequence, cid):
+    """One `tools.py inspect` call proving a structure matches its panel entry.
+
+    Historical poses can carry an outdated antigen construct (e.g. a warm-started
+    PDB whose chain A predates the current target.json). One such file fails
+    validation for its whole reward panel, so no candidate may join a panel
+    without this check.
+    """
+    inspection = call_tools(context, work, "inspect", f"workers/loop/inspect/{cid}",
+                            ["--structure", structure_rel], 120)
+    if not structure_matches(inspection.get("chain_sequences") or {},
+                             context["target"]["chain_sequences"]["A"], sequence):
+        raise ValueError(f"structure chain mismatch for {cid} "
+                         "(historical pose with an outdated antigen construct?)")
+
+
 def build_candidate(context, work, parents, spec, round_no, history_sequences):
-    """Design (repack) + number one accepted spec, and return its pool event.
+    """Design (repack) + validate + number one accepted spec, as a pool event.
 
     Pure with respect to the pool — it reads a parent snapshot and never
     appends — so the caller can run builds in parallel and append the events
@@ -217,13 +238,16 @@ def build_candidate(context, work, parents, spec, round_no, history_sequences):
         design = call_tools(context, work, "design", design_rel, extra,
                             context["toolbox"]["timeout_seconds"])
         structure_rel = design["structure_file"]
+    validate_structure(context, work, structure_rel, sequence, cid)
     numbering = call_tools(context, work, "number", f"workers/loop/numbering/{cid}",
                            ["--sequence", sequence], 300)
     cdr3_positions = numbering.get("cdr3_positions") or []
+    params = dict(spec.get("params") or {})
+    params["structure_validated"] = True
     return {"type": "proposed", "round": round_no, "id": cid, "sequence": sequence,
             "structure_file": structure_rel, "parent_id": spec.get("parent_id"),
             "operator": spec["operator"], "generation": generation,
-            "params": spec.get("params") or {}, "cdr3": cdr3_of(sequence, cdr3_positions),
+            "params": params, "cdr3": cdr3_of(sequence, cdr3_positions),
             "cdr_positions": numbering.get("cdr_positions") or [], "cdr3_positions": cdr3_positions,
             "novelty": "reused" if sequence in history_sequences else "new"}
 
@@ -297,6 +321,33 @@ def absorb_reports(pool, work, wanted):
                          "checks": slim_checks(row.get("checks")), "scored_at": now()})
 
 
+def quarantine_invalid(context, work, pool, pending):
+    """Drop candidates whose structure can never pass reward validation.
+
+    Candidates proposed before build-time validation existed (or by a crashed
+    older process) are checked once here; a failure becomes an explicit
+    incomplete verdict, so one bad file cannot poison every future panel.
+    """
+    valid = []
+    for record in pending:
+        if (record.get("params") or {}).get("structure_validated"):
+            valid.append(record)
+            continue
+        cid = record["id"]
+        try:
+            validate_structure(context, work, record["structure_file"], record["sequence"], cid)
+            valid.append(record)
+        except Exception as exc:
+            pool.append({"type": "note", "at": now(),
+                         "note": f"quarantined {cid}: {type(exc).__name__}: {exc}"})
+            pool.append({"type": "scored", "id": cid, "status": "incomplete",
+                         "failed_rules": [], "not_evaluated_rules": [],
+                         "unavailable_rules": [rule["name"] for rule in context["reward"]["rules"]],
+                         "rules_passed": 0, "short_circuited": None, "checks": {},
+                         "scored_at": now()})
+    return valid
+
+
 def run_reward(context, work, pool, round_no):
     """Score every proposed-but-unscored candidate, resuming unfinished parts.
 
@@ -310,6 +361,11 @@ def run_reward(context, work, pool, round_no):
         raise RuntimeError("reward needs GPUs; pass --gpus")
     absorb_reports(pool, work, set(pool.candidates))
     pending = [record for record in pool.unscored() if record["structure_file"]]
+    if not pending:
+        return
+    # Only after absorbing what the panels already know: whatever is still
+    # unscored at this point must join a panel, and only valid files may.
+    pending = quarantine_invalid(context, work, pool, pending)
     if not pending:
         return
     pending_ids = {record["id"] for record in pending}
@@ -422,12 +478,14 @@ def warm_start(context, work, pool, history, count):
             destination = inside(work, relative)
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(entry["structure"], destination)
+            validate_structure(context, work, relative, entry["sequence"], cid)
             numbering = call_tools(context, work, "number", f"workers/loop/numbering/{cid}",
                                    ["--sequence", entry["sequence"]], 300)
             cdr3_positions = numbering.get("cdr3_positions") or []
             pool.append({"type": "proposed", "round": 0, "id": cid, "sequence": entry["sequence"],
                          "structure_file": relative, "parent_id": None, "operator": "warmstart",
-                         "generation": 0, "params": {"from_run": entry["run"]},
+                         "generation": 0, "params": {"from_run": entry["run"],
+                                                     "structure_validated": True},
                          "cdr3": cdr3_of(entry["sequence"], cdr3_positions),
                          "cdr_positions": numbering.get("cdr_positions") or [],
                          "cdr3_positions": cdr3_positions, "novelty": "reused"})
