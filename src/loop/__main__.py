@@ -228,7 +228,11 @@ def absorb_reports(pool, work, wanted):
 
 
 def run_reward(context, work, pool, round_no):
-    """Score every proposed-but-unscored candidate, resuming unfinished parts."""
+    """Score every proposed-but-unscored candidate, resuming unfinished parts.
+
+    Each part gets its own candidates file: parts sharing one file would all
+    re-measure the whole panel (that bug once burned 4x the GPU-hours).
+    """
     pending = [record for record in pool.unscored() if record["structure_file"]]
     if not pending:
         return
@@ -242,32 +246,41 @@ def run_reward(context, work, pool, round_no):
     calls, covered = [], set()
     for part in sorted((work / "workers" / "loop" / "reward").glob("panel-*/part-*")):
         report_path = part / "reward-report.json"
-        if not report_path.is_file():
-            continue
-        try:
-            report = read_json(report_path)
-        except ValueError:
-            continue
-        if report.get("measurement_complete") is False:
-            resume_ids = [cid for cid in (report.get("pending_candidates") or []) if cid in pending_ids]
-            if resume_ids:
-                panel_rel = f"workers/loop/panels/{part.parent.name}.json"
-                calls.append((panel_rel, str(part.relative_to(work)), resume_ids))
-                covered |= set(resume_ids)
+        complete = False
+        if report_path.is_file():
+            try:
+                complete = read_json(report_path).get("measurement_complete") is not False
+            except ValueError:
+                continue
+        if complete or (not report_path.is_file() and not (part / "metrics.json").is_file()):
+            continue  # finished, or never started
+        # An unfinished part resumes with its own panel file; loop-v1-001 era
+        # runs shared one panel file across parts, hence the fallback.
+        for panel_rel in (f"workers/loop/panels/{part.parent.name}-{part.name}.json",
+                          f"workers/loop/panels/{part.parent.name}.json"):
+            try:
+                entries = read_json(inside(work, panel_rel))
+            except ValueError:
+                continue
+            claim = [entry["id"] for entry in entries
+                     if entry["id"] in pending_ids and entry["id"] not in covered]
+            if claim:
+                calls.append((panel_rel, str(part.relative_to(work))))
+                covered |= set(claim)
+                break
     fresh = [record for record in pending if record["id"] not in covered]
     if fresh:
         panels_dir = work / "workers" / "loop" / "panels"
-        panel_no = len(list(panels_dir.glob("panel-*.json"))) + 1
-        panel_rel = f"workers/loop/panels/panel-{panel_no:03d}.json"
-        write_json(inside(work, panel_rel),
-                   [{"id": record["id"], "sequence": record["sequence"],
-                     "structure_file": record["structure_file"], "operator": record["operator"]}
-                    for record in fresh])
+        panel_no = len(set(p.name.split("-part-")[0] for p in panels_dir.glob("panel-*.json"))) + 1
         lanes = max(1, len(context["gpu_ids"]))
         chunks = [fresh[index::lanes] for index in range(lanes) if fresh[index::lanes]]
         for index, chunk in enumerate(chunks):
-            calls.append((panel_rel, f"workers/loop/reward/panel-{panel_no:03d}/part-{index}",
-                          [record["id"] for record in chunk]))
+            panel_rel = f"workers/loop/panels/panel-{panel_no:03d}-part-{index}.json"
+            write_json(inside(work, panel_rel),
+                       [{"id": record["id"], "sequence": record["sequence"],
+                         "structure_file": record["structure_file"], "operator": record["operator"]}
+                        for record in chunk])
+            calls.append((panel_rel, f"workers/loop/reward/panel-{panel_no:03d}/part-{index}"))
     base = context["toolbox"]["timeout_seconds"]
     # Parts run in parallel: each reward call leases its own GPU from
     # context["gpu_ids"] via the NFS flock, so spare GPUs are used and a
@@ -275,7 +288,7 @@ def run_reward(context, work, pool, round_no):
     with ThreadPoolExecutor(max_workers=max(1, len(calls))) as executor:
         futures = {executor.submit(call_tools, context, work, "reward", output_rel,
                                    ["--candidates", panel_rel], base): output_rel
-                   for panel_rel, output_rel, ids in calls}
+                   for panel_rel, output_rel in calls}
         for future in as_completed(futures):
             try:
                 future.result()
@@ -363,11 +376,11 @@ def git_commit():
 def loop_main(args, context, work):
     site = context["target"]["id"]
     history = load_history(ROOT, site, exclude=work.name)
-    pool = Pool(work / "workers" / "loop")
+    pool = Pool(work / "workers" / "loop").rebuild()
     seed = number_seed(context, work, pool, seed_info(context))
     if not (seed.get("sequence") and seed.get("cdr_positions")):
         raise RuntimeError("No seed pose: the target needs a seed sequence with CDR positions")
-    if args.warm_start:
+    if args.warm_start and not pool.candidates:
         warm_start(context, work, pool, history, args.warm_start)
     quota = quota_from(args)
     policy = POLICIES[args.policy]()
@@ -439,7 +452,51 @@ def dry_run(args, context, p):
     return 0
 
 
+def resume_command(args, p):
+    """Continue an interrupted loop run from its own directory.
+
+    The pool log, the tool markers and the resumable reward panels make the
+    run self-describing; resume only refreshes the deadline and the GPUs.
+    """
+    work = Path(args.resume).resolve()
+    if not (work / "run.json").is_file():
+        p.error(f"--resume needs an existing loop run directory: {work}")
+    record = read_json(work / "run.json")
+    if record.get("backend") != "loop":
+        p.error(f"{work.name} is not a loop run")
+    if args.hours is None:
+        p.error("--resume needs --hours to set a fresh deadline")
+    context = read_json(work / "context.json")
+    context["host"] = socket.gethostname()
+    if args.gpus is not None:
+        context["gpu_ids"] = list(dict.fromkeys(int(x) for x in args.gpus.split(",") if x.strip()))
+    context["deadline_unix"] = time.time() + args.hours * 3600
+    write_json(work / "context.json", context)
+    record.update(status="running", resumed_at=now())
+    record.pop("finished_at", None)
+    write_json(work / "run.json", record)
+    print(work, flush=True)
+    try:
+        status, note = loop_main(args, context, work)
+        record.update(status=status)
+        if note:
+            record["note"] = note
+    except KeyboardInterrupt:
+        record.update(status="incomplete", note="interrupted")
+    except Exception as exc:
+        record.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+    finally:
+        record["finished_at"] = now()
+        write_json(work / "run.json", record)
+    print(json.dumps({"run": str(work), "status": record["status"]}, ensure_ascii=False))
+    return 0 if record["status"] == "completed" else 1
+
+
 def run_command(args, p):
+    if args.resume:
+        return resume_command(args, p)
+    if not args.target or not args.label:
+        p.error("--target and --label are required unless --resume is given")
     context = resolve_context(args, p)
     if args.dry_run:
         return dry_run(args, context, p)
@@ -497,13 +554,15 @@ def parser():
     p = argparse.ArgumentParser(prog="loop", description=__doc__)
     commands = p.add_subparsers(dest="command", required=True)
     run_p = commands.add_parser("run", help="One closed-loop search run")
-    run_p.add_argument("--target", required=True)
+    run_p.add_argument("--target", help="Target directory name; required unless --resume")
     run_p.add_argument("--site", help="Optional target site ID (IL20 has two)")
     run_p.add_argument("--policy", default="near-miss", choices=sorted(POLICIES))
     run_p.add_argument("--hours", type=float, help="Wall-clock cap; omitted means no limit")
     run_p.add_argument("--candidates", type=int, required=True, help="Candidate cap for the whole run")
     run_p.add_argument("--gpus", help="Comma-separated physical GPU IDs; default from config")
-    run_p.add_argument("--label", required=True, help="Purpose label used in the run name and fleet summaries")
+    run_p.add_argument("--label", help="Purpose label used in the run name and fleet summaries")
+    run_p.add_argument("--resume", type=Path,
+                       help="Existing loop run directory to continue; --hours sets a fresh deadline")
     run_p.add_argument("--history", choices=("all", "none"), default="none",
                        help="Recorded on the run; novelty always reads history host-side, read-only")
     run_p.add_argument("--exploit", type=float, default=0.7, help="Quota share for near-miss exploitation")
