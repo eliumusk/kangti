@@ -534,6 +534,7 @@ def resume_command(args, p):
     write_json(work / "context.json", context)
     record.update(status="running", resumed_at=now())
     record.pop("finished_at", None)
+    record.pop("note", None)
     write_json(work / "run.json", record)
     print(work, flush=True)
     try:
