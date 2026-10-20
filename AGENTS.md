@@ -16,7 +16,7 @@ PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
 
 ## 目录责任
 
-- `src/` 启动器、工具 CLI、科学计算、测试；模块职责见 `src/README.md`。公共逻辑收
+- `src/` 启动器、工具 CLI、闭环搜索器（`loop/`）、科学计算、测试；模块职责见 `src/README.md`。公共逻辑收
   `utils.py`（JSON/哈希/路径/序列差异/jsonl 迭代）与 `runtime.py`（子进程/GPU 租约/
   docker/信号/缓存环境），不要在模块里再写第三份。工具调用细节（必带参数、显存、
   工作目录约定）只写在 `tool_registry.py`，不要回到提示词或文档里。

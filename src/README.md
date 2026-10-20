@@ -18,6 +18,7 @@
 | `settings.py` | 读 `config.toml` 与 `targets/<靶点>/target.json`，拼出本次 context |
 | `utils.py` | JSON 原子写、哈希、路径越界检查、序列差异、jsonl 迭代 |
 | `env/` | 连接层：把一次 `run.py` 启动包成 episode，按 RSI 任务契约给出 `plan(config)` / `results(run_root)`；只读 `runs/`，不碰跑路径 |
+| `loop/` | 闭环搜索器：候选池 → 策略 → 算子 → 评分 → 回池的显式循环；策略是纯函数接口（可换成 LLM/MASS 规划器）；与 `env/` 同级，不在在跑 run 的依赖路径上 |
 | `biology/` | 科学计算，不含任何 agent 决策 |
 | `tests/` | 单元测试，改 `src/` 后必跑 |
 
