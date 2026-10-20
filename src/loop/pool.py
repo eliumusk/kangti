@@ -218,8 +218,13 @@ def _walk_bounded(root, marker, depth_limit):
 
 
 def run_sequences_and_passing(run_dir):
-    """Submitted and passing sequences of one run, straight from its panels."""
-    submitted, statuses = {}, {}
+    """Submitted and passing sequences of one run, straight from its panels.
+
+    Returns (submitted sequences, {passing sequence: structure path or None}).
+    The structure is the candidate's own design file when it is still on disk;
+    a warm start needs real poses, not just sequences.
+    """
+    submitted, structures, statuses = {}, {}, {}
     for panel in _walk_bounded(Path(run_dir) / "workers", "reward-report.json", PANEL_DEPTH):
         report = read_json(panel / "reward-report.json")
         if report.get("measurement_complete") is False or "candidates" not in report:
@@ -231,14 +236,22 @@ def run_sequences_and_passing(run_dir):
                 for candidate in payload.get("candidates") or []:
                     if isinstance(candidate.get("sequence"), str):
                         submitted[candidate["id"]] = candidate["sequence"]
+                        structure = candidate.get("structure_file")
+                        if isinstance(structure, str) and structure:
+                            structures[candidate["id"]] = structure
             except ValueError:
                 pass
         for row in report["candidates"]:
             previous = statuses.get(row["id"])
             if previous is None or VERDICT_RANK[row["status"]] > VERDICT_RANK[previous]:
                 statuses[row["id"]] = row["status"]
-    passing = {submitted[cid] for cid, status in statuses.items()
-               if status == "pass" and cid in submitted}
+    passing = {}
+    for cid, status in statuses.items():
+        if status != "pass" or cid not in submitted:
+            continue
+        relative = structures.get(cid)
+        path = Path(run_dir) / relative if relative else None
+        passing[submitted[cid]] = str(path) if path is not None and path.is_file() else None
     return set(submitted.values()), passing
 
 
@@ -278,7 +291,9 @@ def load_history(root, site, exclude=None):
         run_sequences, run_passing = run_sequences_and_passing(run_dir)
         sequences |= run_sequences
         cdr3s |= run_cdr3s(run_dir)
-        passing += [{"sequence": sequence, "run": run_dir.name} for sequence in sorted(run_passing)]
+        passing += [{"sequence": sequence, "run": run_dir.name,
+                     **({"structure": structure} if structure else {})}
+                    for sequence, structure in sorted(run_passing.items())]
     return {"sequences": sorted(sequences), "passing": passing, "cdr3s": sorted(cdr3s),
             "runs": len(runs)}
 

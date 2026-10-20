@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import math
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -291,6 +292,50 @@ def number_seed(context, work, pool, seed):
     return seed
 
 
+def warm_start(context, work, pool, history, count):
+    """Seed the pool with historical passers on their own verified poses.
+
+    The seed pose fails Stage I on most sites, so a cold pool has no verified
+    pose to resample from. Historical passers bring their own structures
+    (copied into this run's workspace, since tool paths must stay inside it)
+    and go through this run's reward like everyone else — the exploit route
+    gets real parents from round two on, and their re-scores double as
+    extra scoring-chain controls. Newest runs win the dedup.
+    """
+    picked, seen = [], set()
+    for entry in reversed(history.get("passing") or []):
+        if entry["sequence"] in seen or not entry.get("structure"):
+            continue
+        seen.add(entry["sequence"])
+        picked.append(entry)
+        if len(picked) >= count:
+            break
+    staged = 0
+    for entry in picked:
+        try:
+            cid = candidate_id("warmstart", 0, entry["sequence"])
+            relative = f"workers/loop/warmstart/{cid}.pdb"
+            destination = inside(work, relative)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(entry["structure"], destination)
+            numbering = call_tools(context, work, "number", f"workers/loop/numbering/{cid}",
+                                   ["--sequence", entry["sequence"]], 300)
+            cdr3_positions = numbering.get("cdr3_positions") or []
+            pool.append({"type": "proposed", "round": 0, "id": cid, "sequence": entry["sequence"],
+                         "structure_file": relative, "parent_id": None, "operator": "warmstart",
+                         "generation": 0, "params": {"from_run": entry["run"]},
+                         "cdr3": cdr3_of(entry["sequence"], cdr3_positions),
+                         "cdr_positions": numbering.get("cdr_positions") or [],
+                         "cdr3_positions": cdr3_positions, "novelty": "reused"})
+            staged += 1
+        except Exception as exc:
+            pool.append({"type": "note", "at": now(),
+                         "note": f"warm-start {entry.get('run')}: {type(exc).__name__}: {exc}"})
+    pool.append({"type": "note", "at": now(),
+                 "note": f"warm-start staged {staged} historical passers"})
+    return staged
+
+
 def quota_from(args):
     quota = {"exploit": args.exploit, "explore": args.explore, "control": args.control}
     if any(value < 0 for value in quota.values()) or not sum(quota.values()):
@@ -312,6 +357,8 @@ def loop_main(args, context, work):
     seed = number_seed(context, work, pool, seed_info(context))
     if not (seed.get("sequence") and seed.get("cdr_positions")):
         raise RuntimeError("No seed pose: the target needs a seed sequence with CDR positions")
+    if args.warm_start:
+        warm_start(context, work, pool, history, args.warm_start)
     quota = quota_from(args)
     policy = POLICIES[args.policy]()
     history_sequences = set(history["sequences"])
@@ -453,6 +500,9 @@ def parser():
     run_p.add_argument("--explore", type=float, default=0.2, help="Quota share for novelty exploration")
     run_p.add_argument("--control", type=float, default=0.1, help="Quota share for reproduce controls")
     run_p.add_argument("--gpu-seconds", type=float, default=None, help="Optional GPU-second cap")
+    run_p.add_argument("--warm-start", type=int, default=0,
+                       help="Stage this many historical passing candidates (with their verified poses) "
+                            "into round 0; they are re-scored by this run like any candidate")
     run_p.add_argument("--dry-run", action="store_true",
                        help="Print the first-round plan and budget split; write nothing, touch no GPU")
     metrics_p = commands.add_parser("metrics", help="Recompute loop metrics for one run")

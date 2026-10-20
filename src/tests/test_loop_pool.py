@@ -142,6 +142,21 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(history["passing"], [{"sequence": "PASSSEQ", "run": "20261001-a-x-001"}])
             self.assertEqual(history["cdr3s"], ["AAAAAAAAAAAAA", "BBBBBBBBBBBBB"])
 
+    def test_load_history_collects_structures_for_passing_candidates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self.build_run(tmp, "20261001-a-x-001", "s1", "2026-10-01T00:00:00+00:00",
+                                 ["OLDSEQ", "PASSSEQ"], ["fail", "pass"], "AAAAAAAAAAAAA")
+            structure = run / "workers" / "task" / "c1.pdb"
+            structure.write_text("ATOM\n")
+            panel = run / "workers" / "task" / "reward-01"
+            request = json.loads((panel / "request.json").read_text())
+            request["candidates"][1]["structure_file"] = "workers/task/c1.pdb"
+            (panel / "request.json").write_text(json.dumps(request))
+            history = load_history(tmp, "s1")
+            self.assertEqual(history["passing"],
+                             [{"sequence": "PASSSEQ", "run": "20261001-a-x-001",
+                               "structure": str(structure)}])
+
     def test_load_history_excludes_the_current_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.build_run(tmp, "20261001-a-x-001", "s1", "2026-10-01T00:00:00+00:00",
