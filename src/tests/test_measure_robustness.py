@@ -278,6 +278,104 @@ class MeasureRobustnessTests(unittest.TestCase):
             self.assertEqual(set(by_id["bad"]["metrics"]), measure.INFERENCE_RULES)
             self.assertEqual(len(geometry_calls), 1)  # only the surviving candidate paid for it
 
+    def test_parallel_geometry_pool_collects_every_survivor(self):
+        """geometry_workers > 1 routes Stage G through the pool and loses nothing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            request = self._request(tmp)
+            request["toolbox"] = {"geometry_workers": 4}
+            request["candidates"] = [{"id": f"c{i}", "structure_file": "a.pdb",
+                                      "sequence": "QVQLVESGG"} for i in range(4)]
+            submitted = []
+
+            class FakeAsync:
+                def __init__(self, fn, args):
+                    self.value = fn(*args)
+
+                def ready(self):
+                    return True
+
+                def get(self):
+                    return self.value
+
+            class FakePool:
+                def apply_async(self, fn, args):
+                    submitted.append(args[0])
+                    return FakeAsync(fn, args)
+
+                def close(self):
+                    pass
+
+                def join(self):
+                    pass
+
+                def terminate(self):
+                    pass
+
+            with patch("biology.measure.infer_batch", side_effect=self._batch()), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
+                 patch("biology.measure._geometry_pool", return_value=FakePool()), \
+                 patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
+                 patch("pyrosetta.init", create=True):
+                result = measure.run(".", request, Path(tmp) / "metrics.json")
+
+            self.assertEqual(len(submitted), 4)
+            self.assertEqual(len(result["candidates"]), 4)
+            for candidate in result["candidates"]:
+                self.assertEqual(set(candidate["metrics"]),
+                                 measure.INFERENCE_RULES | measure.GEOMETRY_RULES)
+
+    def test_parallel_geometry_short_circuits_without_the_pool(self):
+        """A Stage I failure must not reach the pool even when it exists."""
+        with tempfile.TemporaryDirectory() as tmp:
+            request = self._request(tmp)
+            request["toolbox"] = {"geometry_workers": 4}
+            submitted = []
+
+            def fake_batch(root, req, target, protocol, batch, af3_directory, cancel=None):
+                results = []
+                for candidate, directory in batch:
+                    inference = self._inference(directory)
+                    if candidate["id"] == "bad":
+                        inference["metrics"]["ipsae"] = 0.1
+                    results.append((candidate, directory, inference))
+                return results
+
+            class FakeAsync:
+                def __init__(self, fn, args):
+                    self.value = fn(*args)
+
+                def ready(self):
+                    return True
+
+                def get(self):
+                    return self.value
+
+            class FakePool:
+                def apply_async(self, fn, args):
+                    submitted.append(args[0])
+                    return FakeAsync(fn, args)
+
+                def close(self):
+                    pass
+
+                def join(self):
+                    pass
+
+                def terminate(self):
+                    pass
+
+            with patch("biology.measure.infer_batch", side_effect=fake_batch), \
+                 patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
+                 patch("biology.measure._geometry_pool", return_value=FakePool()), \
+                 patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
+                 patch("pyrosetta.init", create=True):
+                result = measure.run(".", request, Path(tmp) / "metrics.json")
+
+            by_id = {c["id"]: c for c in result["candidates"]}
+            self.assertEqual(len(submitted), 1)
+            self.assertEqual(by_id["bad"]["short_circuited"], "stage_i")
+            self.assertEqual(set(by_id["bad"]["metrics"]), measure.INFERENCE_RULES)
+
     def test_cancellation_stops_feeding_the_queue_and_restores_handlers(self):
         with tempfile.TemporaryDirectory() as tmp:
             request = self._request(tmp)

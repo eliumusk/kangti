@@ -44,6 +44,8 @@ def resolve_context(args, p):
     if any(x < 0 for x in context["gpu_ids"]):
         p.error("GPU IDs must be nonnegative")
     context["history_mode"] = args.history
+    if args.geometry_workers:
+        context["toolbox"]["geometry_workers"] = args.geometry_workers
     if args.hours is not None:
         if not math.isfinite(args.hours * 3600) or args.hours <= 0:
             p.error("--hours must be finite and positive; omit it for no time limit")
@@ -531,6 +533,8 @@ def resume_command(args, p):
     if args.gpus is not None:
         context["gpu_ids"] = list(dict.fromkeys(int(x) for x in args.gpus.split(",") if x.strip()))
     context["deadline_unix"] = time.time() + args.hours * 3600
+    if args.geometry_workers:
+        context["toolbox"]["geometry_workers"] = args.geometry_workers
     write_json(work / "context.json", context)
     record.update(status="running", resumed_at=now())
     record.pop("finished_at", None)
@@ -633,6 +637,8 @@ def parser():
     run_p.add_argument("--warm-start", type=int, default=0,
                        help="Stage this many historical passing candidates (with their verified poses) "
                             "into round 0; they are re-scored by this run like any candidate")
+    run_p.add_argument("--geometry-workers", type=int, default=4,
+                       help="Parallel Stage G (PyRosetta) processes per reward call; 1 keeps the serial path")
     run_p.add_argument("--dry-run", action="store_true",
                        help="Print the first-round plan and budget split; write nothing, touch no GPU")
     metrics_p = commands.add_parser("metrics", help="Recompute loop metrics for one run")

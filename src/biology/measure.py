@@ -124,6 +124,33 @@ def geometry_candidate(root, protocol, directory, design, prediction, geometry_t
     return geometry(root, design, prediction, geometry_target, protocol, directory / "geometry")
 
 
+def _geometry_worker_boot(seed):
+    """Pool initializer: PyRosetta must be up before the first relax lands."""
+    import pyrosetta as pr
+    pr.init(f"-mute all -constant_seed -jran {seed}")
+
+
+def _geometry_worker(job):
+    """One candidate's Stage G in a pool process; the job is plain picklable data.
+
+    Determinism does not depend on the worker or the order: `geometry.calculate`
+    re-seeds the RNG per candidate, so a pooled relax bit-matches the serial one.
+    """
+    root, protocol, directory, design, prediction, geometry_target = job
+    return geometry_candidate(root, protocol, Path(directory), Path(design),
+                              Path(prediction), geometry_target)
+
+
+def _geometry_pool(workers, seed):
+    """The Stage G process pool, or None for the serial in-process path."""
+    if workers <= 1:
+        return None
+    import multiprocessing as mp
+    # spawn, not fork: a forked child would inherit this process's PyRosetta state.
+    return mp.get_context("spawn").Pool(processes=workers,
+                                        initializer=_geometry_worker_boot, initargs=(seed,))
+
+
 def inference_clears(request, protocol, values):
     """True while Stage I still leaves the candidate able to pass the full contract."""
     return all(passes(rule, values[rule["name"]], protocol.get("metric_rounding_decimals"))
@@ -226,6 +253,13 @@ def run(root, request, output, budget_seconds=None):
     # SIGTERM relay. Arm cancellation here on the main thread and hand the event down, so an
     # interrupt still kills the AF3 child instead of orphaning it on the GPU.
     cancel, handlers = install_cancellation()
+    # Stage G is a ~100 s single-core PyRosetta relax per candidate and dominates the wall
+    # clock once AF3 is batched. toolbox["geometry_workers"] > 1 moves it to a process pool
+    # (opt-in; absent means the historical serial path, bit-identical). metrics.json keeps
+    # its single writer: pool results are collected only here on the main thread.
+    geometry_workers = int((request.get("toolbox") or {}).get("geometry_workers", 1) or 1)
+    geometry_pool = _geometry_pool(geometry_workers, protocol["rosetta_seed"])
+    inflight = {}
     try:
         with ThreadPoolExecutor(max_workers=1) as pool:
             def start():
@@ -248,6 +282,20 @@ def run(root, request, output, budget_seconds=None):
                     shutil.rmtree(af3)
                 return pool.submit(infer_batch, root, request, target, protocol, batch, af3, cancel)
 
+            def collect_geometry(block=False):
+                """Fold finished Stage G results into the observations, in completion order."""
+                nonlocal state
+                for future in list(inflight):
+                    if not block and not future.ready():
+                        continue
+                    structural, details = future.get()
+                    observation = inflight.pop(future)
+                    observation["metrics"].update(structural)
+                    observation["artifact_provenance"]["geometry"] = details
+                    observations.append(observation)
+                    state = measurement(request, observations, [c["id"] for c in queue])
+                    write_json(output, state)
+
             ahead = start()
             while ahead is not None:
                 # Each entry is (candidate, directory, inference) - inference is an exception
@@ -261,13 +309,32 @@ def run(root, request, output, budget_seconds=None):
                     if isinstance(inference, Exception):
                         observation = {"id": candidate["id"], "metrics": {},
                                        "error": f"{type(inference).__name__}: {inference}"}
-                    else:
+                        observations.append(observation)
+                    elif geometry_pool is None:
                         observation = assemble_candidate(root, request, protocol, candidate, directory, inference)
-                    observations.append(observation)
+                        observations.append(observation)
+                    else:
+                        observation = {"id": candidate["id"], "metrics": dict(inference["metrics"]),
+                                       "metric_models": inference["metric_models"],
+                                       "artifact_provenance": inference["artifact_provenance"]}
+                        if not inference_clears(request, protocol, observation["metrics"]):
+                            observation["short_circuited"] = "stage_i"
+                            observations.append(observation)
+                        else:
+                            job = (str(root), protocol, str(directory),
+                                   str(inference["design"]), str(inference["prediction"]),
+                                   inference["geometry_target"])
+                            inflight[geometry_pool.apply_async(_geometry_worker, (job,))] = observation
                     state = measurement(request, observations, [c["id"] for c in queue])
                     write_json(output, state)
+                collect_geometry()
                 if cancel.is_set():
                     break
+            collect_geometry(block=True)
         return state
     finally:
+        if geometry_pool is not None:
+            # On cancellation the running relaxes are drafts, not evidence: drop them fast.
+            (geometry_pool.terminate if cancel.is_set() else geometry_pool.close)()
+            geometry_pool.join()
         restore_handlers(handlers)
