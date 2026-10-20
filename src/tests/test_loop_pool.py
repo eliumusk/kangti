@@ -167,6 +167,26 @@ class HistoryTests(unittest.TestCase):
                              [{"sequence": "PASSSEQ", "run": "20261001-a-x-001",
                                "structure": str(structure)}])
 
+    def test_load_history_collects_near_misses_with_structures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self.build_run(tmp, "20261001-a-x-001", "s1", "2026-10-01T00:00:00+00:00",
+                                 ["OLDSEQ", "NEARSEQ"], ["fail", "fail"], "AAAAAAAAAAAAA")
+            panel = run / "workers" / "task" / "reward-01"
+            report = json.loads((panel / "reward-report.json").read_text())
+            report["candidates"][1]["checks"] = {f"rule{i}": {"status": "pass"} for i in range(13)}
+            report["candidates"][1]["failed_rules"] = ["ipsae"]
+            (panel / "reward-report.json").write_text(json.dumps(report))
+            structure = run / "workers" / "task" / "c1.pdb"
+            structure.write_text("ATOM\n")
+            request = json.loads((panel / "request.json").read_text())
+            request["candidates"][1]["structure_file"] = "workers/task/c1.pdb"
+            (panel / "request.json").write_text(json.dumps(request))
+            history = load_history(tmp, "s1")
+            self.assertEqual(history["passing"], [])
+            self.assertEqual(history["near_misses"],
+                             [{"sequence": "NEARSEQ", "run": "20261001-a-x-001",
+                               "rules_passed": 13, "structure": str(structure)}])
+
     def test_load_history_excludes_the_current_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.build_run(tmp, "20261001-a-x-001", "s1", "2026-10-01T00:00:00+00:00",

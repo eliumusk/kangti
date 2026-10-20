@@ -393,7 +393,8 @@ def warm_start(context, work, pool, history, count):
     (copied into this run's workspace, since tool paths must stay inside it)
     and go through this run's reward like everyone else — the exploit route
     gets real parents from round two on, and their re-scores double as
-    extra scoring-chain controls. Newest runs win the dedup.
+    extra scoring-chain controls. Newest runs win the dedup. Sites without
+    any historical passer fall back to their best near-miss poses.
     """
     picked, seen = [], set()
     for entry in reversed(history.get("passing") or []):
@@ -403,6 +404,16 @@ def warm_start(context, work, pool, history, count):
         picked.append(entry)
         if len(picked) >= count:
             break
+    if len(picked) < count:
+        # Hard sites have no historical passers at all; their best near-misses
+        # still carry verified poses worth exploiting.
+        for entry in history.get("near_misses") or []:
+            if len(picked) >= count:
+                break
+            if entry["sequence"] in seen or not entry.get("structure"):
+                continue
+            seen.add(entry["sequence"])
+            picked.append(entry)
     staged = 0
     for entry in picked:
         try:

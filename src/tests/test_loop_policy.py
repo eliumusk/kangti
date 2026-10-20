@@ -73,6 +73,32 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(bootstrap[0]["operator"], "resample_pose_cdr")
         self.assertEqual(bootstrap[0]["params"]["seed"], 20261019)
 
+    def bootstrap_view(self, n_bootstraps):
+        """A view where the seed bootstrap already produced n fruitless candidates."""
+        cands = [{"id": f"boot-{i}", "sequence": f"BOOTSEQ{i}", "status": "fail",
+                  "structure_file": "x.pdb", "operator": "resample_pose_cdr", "parent_id": None,
+                  "generation": 1, "params": {}, "round": 1, "cdr3": "GGG",
+                  "cdr_positions": [1], "cdr3_positions": [1], "failed_rules": ["ipsae"],
+                  "rules_passed": 1, "short_circuited": "stage_i", "checks": {}, "novelty": "new"}
+                 for i in range(n_bootstraps)]
+        v = view(seed=SEED)
+        v["candidates"] = cands
+        v["sequences"] = [c["sequence"] for c in cands]
+        return v
+
+    def test_bootstrap_escalates_seed_and_temperature_after_an_empty_round(self):
+        actions = self.policy.plan(self.bootstrap_view(self.policy.children), budget_doc(10))
+        bootstrap = [action for action in actions if action["candidate_id"] is None]
+        self.assertEqual(len(bootstrap), 1)
+        self.assertEqual(bootstrap[0]["params"]["seed"], 20261019 + 7919)
+        self.assertAlmostEqual(bootstrap[0]["params"]["temperature"], 0.3)
+
+    def test_bootstrap_gives_up_after_max_attempts(self):
+        from loop.policy import MAX_BOOTSTRAPS
+        actions = self.policy.plan(self.bootstrap_view(self.policy.children * MAX_BOOTSTRAPS),
+                                   budget_doc(10))
+        self.assertEqual([a for a in actions if a["candidate_id"] is None], [])
+
     def test_confidence_only_failure_gets_a_resample_operator(self):
         candidate = near_miss("conf", ["ipsae"],
                               {"ipsae": {"value": 0.4, "op": "ge", "threshold": 0.6}})

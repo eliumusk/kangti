@@ -25,6 +25,8 @@ SCHEMA_VERSION = 1
 CONFIDENCE_RULES = frozenset({"ipsae", "external_iptm", "external_ptm", "external_pae", "pdockq2"})
 # Sequence-level edits cannot fix a failed pose; down-weight these parents.
 POSE_RULES = frozenset({"sc_rmsd"})
+# Bootstrap attempts on the bare seed pose before declaring a site barren.
+MAX_BOOTSTRAPS = 8
 
 
 class Policy(Protocol):
@@ -105,6 +107,10 @@ class NearMissPolicy:
     def _explore(self, view, slots):
         actions = []
         parents = view.get("parents") or []
+        # Resampling with the same seed on the same parent reproduces the same
+        # MPNN draws, which the pool then filters as known: without a per-round
+        # salt the loop would stall on any site whose parents stop changing.
+        rounds_seen = max([c.get("round") or 0 for c in view.get("candidates") or []] or [0])
         seed_used = False
         for index in range(slots):
             if parents:
@@ -112,13 +118,24 @@ class NearMissPolicy:
                 actions.append({"operator": "resample_pose_cdr3", "candidate_id": parent["id"],
                                 "params": {"temperature": self.temperature, "draws": self.draws,
                                            "count": self.children, "require_novel_cdr3": True,
-                                           "seed": 20261019 + _stable_digest(parent["id"] + ":explore") % 100000}})
+                                           "seed": 20261019 + (_stable_digest(parent["id"] + ":explore")
+                                                               + rounds_seen * 7919) % 100000}})
             elif view.get("seed") and not seed_used:
                 # Bootstrap: nothing scored yet, so resample every CDR on the seed pose.
+                # Each empty round escalates the seed and temperature; after
+                # MAX_BOOTSTRAPS fruitless rounds the site is genuinely barren
+                # and the policy returns nothing rather than burning GPU.
                 seed_used = True
+                bootstraps = sum(1 for c in view.get("candidates") or []
+                                 if c["operator"] == "resample_pose_cdr" and not c.get("parent_id"))
+                n = bootstraps // max(1, self.children)
+                if n >= MAX_BOOTSTRAPS:
+                    continue
                 actions.append({"operator": "resample_pose_cdr", "candidate_id": None,
-                                "params": {"temperature": self.temperature, "draws": self.draws,
-                                           "count": self.children, "seed": 20261019}})
+                                "params": {"temperature": min(0.2 + 0.1 * n, 0.5),
+                                           "draws": self.draws, "count": self.children,
+                                           "seed": 20261019 + n * 7919,
+                                           "require_novel_cdr3": False}})
         return actions
 
     def _control(self, view, slots, pool_sequences):

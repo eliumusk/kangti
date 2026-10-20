@@ -26,6 +26,9 @@ PANEL_DEPTH = 6
 # IMGT 105..117, the same CDR3 rule as biology/numbering.py:mapping; loop code
 # must not import biology, so the range is restated here rather than shared.
 CDR3_IMGT_RANGE = range(105, 118)
+# A historical fail with at least this many rules passed counts as a near-miss
+# a warm start can borrow the pose of (hard sites have no passers at all).
+NEAR_MISS_MIN = 12
 
 
 def rules_passed(checks):
@@ -231,13 +234,15 @@ def _walk_bounded(root, marker, depth_limit):
 
 
 def run_sequences_and_passing(run_dir):
-    """Submitted and passing sequences of one run, straight from its panels.
+    """Submitted, passing and near-miss sequences of one run, straight from its panels.
 
-    Returns (submitted sequences, {passing sequence: structure path or None}).
-    The structure is the candidate's own design file when it is still on disk;
-    a warm start needs real poses, not just sequences.
+    Returns (submitted sequences, {passing sequence: structure path or None},
+    near-misses) where a near-miss is a failed candidate that still cleared at
+    least NEAR_MISS_MIN rules: {sequence: {"structure": path or None,
+    "rules_passed": n}}. Structures are the candidates' own design files when
+    still on disk; a warm start needs real poses, not just sequences.
     """
-    submitted, structures, statuses = {}, {}, {}
+    submitted, structures, best = {}, {}, {}
     for panel in _walk_bounded(Path(run_dir) / "workers", "reward-report.json", PANEL_DEPTH):
         report = read_json(panel / "reward-report.json")
         if report.get("measurement_complete") is False or "candidates" not in report:
@@ -255,17 +260,27 @@ def run_sequences_and_passing(run_dir):
             except ValueError:
                 pass
         for row in report["candidates"]:
-            previous = statuses.get(row["id"])
-            if previous is None or VERDICT_RANK[row["status"]] > VERDICT_RANK[previous]:
-                statuses[row["id"]] = row["status"]
-    passing = {}
-    for cid, status in statuses.items():
-        if status != "pass" or cid not in submitted:
-            continue
+            passed_count = rules_passed(row.get("checks") or {})
+            previous = best.get(row["id"])
+            if (previous is None or VERDICT_RANK[row["status"]] > VERDICT_RANK[previous[0]]
+                    or (row["status"] == previous[0] and passed_count > previous[1])):
+                best[row["id"]] = (row["status"], passed_count)
+
+    def structure_of(cid):
         relative = structures.get(cid)
         path = Path(run_dir) / relative if relative else None
-        passing[submitted[cid]] = str(path) if path is not None and path.is_file() else None
-    return set(submitted.values()), passing
+        return str(path) if path is not None and path.is_file() else None
+
+    passing, near_misses = {}, {}
+    for cid, (status, passed_count) in best.items():
+        if cid not in submitted:
+            continue
+        if status == "pass":
+            passing[submitted[cid]] = structure_of(cid)
+        elif status == "fail" and passed_count >= NEAR_MISS_MIN:
+            near_misses[submitted[cid]] = {"structure": structure_of(cid),
+                                           "rules_passed": passed_count}
+    return set(submitted.values()), passing, near_misses
 
 
 def run_cdr3s(run_dir):
@@ -299,16 +314,21 @@ def load_history(root, site, exclude=None):
             continue
         if record.get("site") == site and record_path.parent.name != exclude:
             runs.append((record.get("started_at") or "", record_path.parent))
-    sequences, cdr3s, passing = set(), set(), []
+    sequences, cdr3s, passing, near_misses = set(), set(), [], []
     for _, run_dir in sorted(runs):
-        run_sequences, run_passing = run_sequences_and_passing(run_dir)
+        run_sequences, run_passing, run_near = run_sequences_and_passing(run_dir)
         sequences |= run_sequences
         cdr3s |= run_cdr3s(run_dir)
         passing += [{"sequence": sequence, "run": run_dir.name,
                      **({"structure": structure} if structure else {})}
                     for sequence, structure in sorted(run_passing.items())]
+        near_misses += [{"sequence": sequence, "run": run_dir.name,
+                         "rules_passed": entry["rules_passed"],
+                         **({"structure": entry["structure"]} if entry["structure"] else {})}
+                        for sequence, entry in sorted(run_near.items())]
+    near_misses.sort(key=lambda entry: (-entry["rules_passed"], entry["sequence"]))
     return {"sequences": sorted(sequences), "passing": passing, "cdr3s": sorted(cdr3s),
-            "runs": len(runs)}
+            "near_misses": near_misses[:200], "runs": len(runs)}
 
 
 def candidate_id(operator, generation, sequence):
