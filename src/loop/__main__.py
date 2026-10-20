@@ -24,6 +24,7 @@ from .budget import gpu_seconds, make_budget, stop_reason
 from .operators import OPERATORS
 from .policy import POLICIES
 from .pool import Pool, candidate_id, cdr3_of, load_history, rules_passed
+from fleet import VERDICT_RANK
 from settings import ROOT, load_context
 from utils import inside, now, read_json, safe_id, write_json
 
@@ -264,7 +265,11 @@ def absorb_reports(pool, work, wanted):
 
     This is the crash window between `tools.py reward` writing its report
     and the loop recording the verdicts; the report on disk already counts
-    (fleet.tally reads it), so the pool must not disagree with it.
+    (fleet.tally reads it), so the pool must not disagree with it. Two rules
+    keep that true: unfinished panels are skipped (their rows are not
+    verdicts yet), and a later report may upgrade a verdict by VERDICT_RANK —
+    the same best-verdict rule fleet.tally uses when a candidate was
+    measured in more than one panel.
     """
     reward_root = work / "workers" / "loop" / "reward"
     for report_path in sorted(reward_root.glob("panel-*/part-*/reward-report.json")):
@@ -272,9 +277,14 @@ def absorb_reports(pool, work, wanted):
             report = read_json(report_path)
         except ValueError:
             continue
+        if report.get("measurement_complete") is False:
+            continue
         for row in report.get("candidates") or []:
             record = pool.candidates.get(row.get("id"))
-            if record is None or record["scored"] is not None or row["id"] not in wanted:
+            if record is None or row["id"] not in wanted:
+                continue
+            previous = record["scored"]
+            if previous is not None and VERDICT_RANK[row["status"]] <= VERDICT_RANK[previous["status"]]:
                 continue
             pool.append({"type": "scored", "id": row["id"], "status": row["status"],
                          "failed_rules": row.get("failed_rules") or [],
