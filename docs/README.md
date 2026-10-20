@@ -16,6 +16,7 @@
 | `../prompts/README.md` | 提示词设计与演进 |
 | `../tasks/README.md` | 任务书、批次、报告的目录约定 |
 | `../runs/README.md` | 轨迹目录怎么读 |
+| `harness.md` | 驱动层两代架构：Codex 开放探索 → 闭环搜索器，设计原则与数据对比 |
 
 ## 文献与调研
 
