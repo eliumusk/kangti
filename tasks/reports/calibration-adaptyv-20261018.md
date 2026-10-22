@@ -214,7 +214,8 @@ prevalence 是 42.5%。V3 排序 lift 仅 1.07x；V2 硬门 precision 56.3%（li
 的湿实验数据，而不是继续调 15 条结构规则。
 
 补充：即使 reward 完全不变，批次间通过数也会大幅波动——`repro-wave1` 的新建通过
-序列是基线的 70%，逐站点 18%–117%（见 `tasks/reports/arm-repro-wave1-20261017.md`）。
+序列是基线的 70%，逐站点 18%–117%（见
+`tasks/archive/legacy-harness-20261022/reports/arm-repro-wave1-20261017.md`）。
 因此单批次的通过率差异不能归因于 reward 版本。
 
 ## V3 应该改成什么

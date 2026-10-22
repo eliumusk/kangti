@@ -1,5 +1,5 @@
 # Runtime and installed scientific tools. Target inputs/protocols live in targets/.
-gpu_ids = [0, 1]
+gpu_ids = [0, 1, 2, 3, 4, 5, 6, 7]
 minimum_free_gpu_mb = 20000
 
 [docker]
@@ -74,15 +74,13 @@ max_sequences = 64
 timeout_seconds = 900
 
 [runtime]
-backend = "codex"  # 只支持 codex 原生多智能体；kimi/claude 后端已退役（见 src/agent.py）
-model = "deepseek-v4.1-flash"  # dawnfm 端点；2026-10-13 由 glm-5.3 换回：glm-5.3 不在 codex 内置模型表，工具面不稳定（子智能体时有时无）
+model = "deepseek-v4.1-flash"  # dawnfm 端点；该模型上的 Codex 工具调用稳定
 web_search = "live"
-workers = 4
 codex = "assets/codex/bin/codex-0.158.0"
 codex_version = "0.158.0"
 
 # 4090 集群注册表（2026-10-13 六台收拢）：全部 ssh 免密、NFS 同路径、
-# kangti-tools 镜像与 codex 凭证已同步。远程开 run 见 tasks/reports/multi-node-gpu-20261012.md；
+# kangti-tools 镜像与 codex 凭证已同步；供后续 Docker/远程工具执行使用。
 # GPU 锁命名空间 = 主机名（assets/locks/gpu-<name>-<N>.lock）。
 [[hosts]]
 name = "GPU-node005-2404"

@@ -5,6 +5,7 @@
 
 | 目录 | 内容 |
 |---|---|
+| `legacy-harness-20261022/` | 2026-10-22 归档：旧 `run.py`/`fleet.py`/子智能体、`loop/`、旧提示词与报告、旧审计工具、已完成 fleet 批次 |
 | `launch-20261008-11/` | 10/08–10/11 的 gentools 启动迭代（v4/v5/kimi/claude/env-rerun）及 10/11 一次性脚本（rescore、arc-nl normalize） |
 | `gentools-scale-20261012/` | 10/12 的放大批次 |
 | `workflow_review-20261011/` | 旧的人工复盘包，已被 `tasks/tools/expert_review.py` 生成的复核包取代 |

@@ -1,0 +1,213 @@
+# 路线说明（原文摘自各 worker 自己的 result.md / summary.md）
+
+卡片里给的是"这一步调了什么工具"；这里给的是当时 agent 自己写的路线叙述，
+用于理解为什么会有这条路。文字未经改写。
+
+- [`20261015-cep164-ntd-vhh-sft-wave1-002-route-a-anchored-result.md`](20261015-cep164-ntd-vhh-sft-wave1-002-route-a-anchored-result.md) — 20261015-cep164-ntd-vhh-sft-wave1-002 / route-a-anchored
+- [`20261015-cep164-ntd-vhh-sft-wave1-002-route-b-seed-patch-result.md`](20261015-cep164-ntd-vhh-sft-wave1-002-route-b-seed-patch-result.md) — 20261015-cep164-ntd-vhh-sft-wave1-002 / route-b-seed-patch
+- [`20261002-egfr-vhh-prompt-a-002-backbone-result.md`](20261002-egfr-vhh-prompt-a-002-backbone-result.md) — 20261002-egfr-vhh-prompt-a-002 / backbone
+- [`20261002-egfr-vhh-prompt-a-002-summary.md`](20261002-egfr-vhh-prompt-a-002-summary.md) — run 级总结
+- [`20261003-hsa-d2-vhh-panel50-001-hotspot_design-result.md`](20261003-hsa-d2-vhh-panel50-001-hotspot_design-result.md) — 20261003-hsa-d2-vhh-panel50-001 / hotspot_design
+- [`20261003-hsa-d2-vhh-panel50-001-summary.md`](20261003-hsa-d2-vhh-panel50-001-summary.md) — run 级总结
+- [`20261008-frozen-candidates-replication-001-primary_other-result.md`](20261008-frozen-candidates-replication-001-primary_other-result.md) — 20261008-frozen-candidates-replication-001 / primary_other
+- [`20261008-frozen-candidates-replication-001-summary.md`](20261008-frozen-candidates-replication-001-summary.md) — run 级总结
+- [`20261008-frozen-candidates-replication-001-primary_arc-result.md`](20261008-frozen-candidates-replication-001-primary_arc-result.md) — 20261008-frozen-candidates-replication-001 / primary_arc
+- [`20261008-arc-nl-diagnosis-a-002-task-01-result.md`](20261008-arc-nl-diagnosis-a-002-task-01-result.md) — 20261008-arc-nl-diagnosis-a-002 / task-01
+- [`20261008-arc-nl-diagnosis-a-002-summary.md`](20261008-arc-nl-diagnosis-a-002-summary.md) — run 级总结
+- [`20261008-arc-nl-diagnosis-a-002-task-04-result.md`](20261008-arc-nl-diagnosis-a-002-task-04-result.md) — 20261008-arc-nl-diagnosis-a-002 / task-04
+- [`20261013-il20-il20ra-panel2-001-boltzgen-il20-result.md`](20261013-il20-il20ra-panel2-001-boltzgen-il20-result.md) — 20261013-il20-il20ra-panel2-001 / boltzgen-il20
+- [`20261013-il20-il20ra-panel2-001-summary.md`](20261013-il20-il20ra-panel2-001-summary.md) — run 级总结
+- [`20261013-cep164-ntd-vhh-night-n006-001-boltzgen-anchor-result.md`](20261013-cep164-ntd-vhh-night-n006-001-boltzgen-anchor-result.md) — 20261013-cep164-ntd-vhh-night-n006-001 / boltzgen-anchor
+- [`20261013-cep164-ntd-vhh-night-n006-001-summary.md`](20261013-cep164-ntd-vhh-night-n006-001-summary.md) — run 级总结
+- [`20261014-cfl1-vhh-night-r1a-001-routeB-conservative-result.md`](20261014-cfl1-vhh-night-r1a-001-routeB-conservative-result.md) — 20261014-cfl1-vhh-night-r1a-001 / routeB-conservative
+- [`20261014-cfl1-vhh-night-r1a-001-summary.md`](20261014-cfl1-vhh-night-r1a-001-summary.md) — run 级总结
+- [`20261014-cfl1-vhh-night-r1a-001-routeA-generative-result.md`](20261014-cfl1-vhh-night-r1a-001-routeA-generative-result.md) — 20261014-cfl1-vhh-night-r1a-001 / routeA-generative
+- [`20261014-hsa-d2-vhh-night-r1b-001-track-b-conservative-result.md`](20261014-hsa-d2-vhh-night-r1b-001-track-b-conservative-result.md) — 20261014-hsa-d2-vhh-night-r1b-001 / track-b-conservative
+- [`20261014-hsa-d2-vhh-night-r1b-001-summary.md`](20261014-hsa-d2-vhh-night-r1b-001-summary.md) — run 级总结
+- [`20261014-il20-il20ra-night-r1b-001-route-a-anchored-result.md`](20261014-il20-il20ra-night-r1b-001-route-a-anchored-result.md) — 20261014-il20-il20ra-night-r1b-001 / route-a-anchored
+- [`20261014-il20-il20ra-night-r1b-001-summary.md`](20261014-il20-il20ra-night-r1b-001-summary.md) — run 级总结
+- [`20261015-isg15-vhh-sft-wave1-002-routeA-gen-anchored-result.md`](20261015-isg15-vhh-sft-wave1-002-routeA-gen-anchored-result.md) — 20261015-isg15-vhh-sft-wave1-002 / routeA-gen-anchored
+- [`20261015-isg15-vhh-sft-wave1-002-summary.md`](20261015-isg15-vhh-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-isg15-vhh-sft-wave1-002-routeB-conservative-result.md`](20261015-isg15-vhh-sft-wave1-002-routeB-conservative-result.md) — 20261015-isg15-vhh-sft-wave1-002 / routeB-conservative
+- [`20261015-idi2-vhh-sft-wave1b-001-route-b-cons-opt-result.md`](20261015-idi2-vhh-sft-wave1b-001-route-b-cons-opt-result.md) — 20261015-idi2-vhh-sft-wave1b-001 / route-b-cons-opt
+- [`20261015-idi2-vhh-sft-wave1b-001-summary.md`](20261015-idi2-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-idi2-vhh-sft-wave1b-001-route-a-anchored-gen-result.md`](20261015-idi2-vhh-sft-wave1b-001-route-a-anchored-gen-result.md) — 20261015-idi2-vhh-sft-wave1b-001 / route-a-anchored-gen
+- [`20261008-cep164-ntd-diagnosis-b-001-baseline-result.md`](20261008-cep164-ntd-diagnosis-b-001-baseline-result.md) — 20261008-cep164-ntd-diagnosis-b-001 / baseline
+- [`20261008-cep164-ntd-diagnosis-b-001-summary.md`](20261008-cep164-ntd-diagnosis-b-001-summary.md) — run 级总结
+- [`20261008-cep164-ntd-diagnosis-b-001-chemistry-result.md`](20261008-cep164-ntd-diagnosis-b-001-chemistry-result.md) — 20261008-cep164-ntd-diagnosis-b-001 / chemistry
+- [`20261008-cep164-ntd-diagnosis-b-001-mpnn-result.md`](20261008-cep164-ntd-diagnosis-b-001-mpnn-result.md) — 20261008-cep164-ntd-diagnosis-b-001 / mpnn
+- [`20261013-cep164-ntd-vhh-panel2-001-boltzgen-seed-result.md`](20261013-cep164-ntd-vhh-panel2-001-boltzgen-seed-result.md) — 20261013-cep164-ntd-vhh-panel2-001 / boltzgen-seed
+- [`20261013-cep164-ntd-vhh-panel2-001-summary.md`](20261013-cep164-ntd-vhh-panel2-001-summary.md) — run 级总结
+- [`20261013-idi2-vhh-panel2-001-boltzgen-seed-result.md`](20261013-idi2-vhh-panel2-001-boltzgen-seed-result.md) — 20261013-idi2-vhh-panel2-001 / boltzgen-seed
+- [`20261013-idi2-vhh-panel2-001-summary.md`](20261013-idi2-vhh-panel2-001-summary.md) — run 级总结
+- [`20261013-idi2-vhh-panel2-001-rfab-iggm-result.md`](20261013-idi2-vhh-panel2-001-rfab-iggm-result.md) — 20261013-idi2-vhh-panel2-001 / rfab-iggm
+- [`20261013-idi2-vhh-panel2-004-bg-scale-result.md`](20261013-idi2-vhh-panel2-004-bg-scale-result.md) — 20261013-idi2-vhh-panel2-004 / bg-scale
+- [`20261013-idi2-vhh-panel2-004-alt-gen2-result.md`](20261013-idi2-vhh-panel2-004-alt-gen2-result.md) — 20261013-idi2-vhh-panel2-004 / alt-gen2
+- [`20261014-arc-nl-vhh-night-r1b-001-route-b-conservative-result.md`](20261014-arc-nl-vhh-night-r1b-001-route-b-conservative-result.md) — 20261014-arc-nl-vhh-night-r1b-001 / route-b-conservative
+- [`20261014-arc-nl-vhh-night-r1b-001-summary.md`](20261014-arc-nl-vhh-night-r1b-001-summary.md) — run 级总结
+- [`20261014-cep164-ntd-vhh-night-r1b-001-summary.md`](20261014-cep164-ntd-vhh-night-r1b-001-summary.md) — run 级总结
+- [`20261014-cep164-ntd-vhh-night-r1b-001-route-a-anchored-result.md`](20261014-cep164-ntd-vhh-night-r1b-001-route-a-anchored-result.md) — 20261014-cep164-ntd-vhh-night-r1b-001 / route-a-anchored
+- [`20261014-cep164-ntd-vhh-night-r1b-001-route-b-conservative-result.md`](20261014-cep164-ntd-vhh-night-r1b-001-route-b-conservative-result.md) — 20261014-cep164-ntd-vhh-night-r1b-001 / route-b-conservative
+- [`20261014-ctla4-vhh-night-r1a-002-routeA-anchored-gen-result.md`](20261014-ctla4-vhh-night-r1a-002-routeA-anchored-gen-result.md) — 20261014-ctla4-vhh-night-r1a-002 / routeA-anchored-gen
+- [`20261014-ctla4-vhh-night-r1a-002-routeB-conservative-result.md`](20261014-ctla4-vhh-night-r1a-002-routeB-conservative-result.md) — 20261014-ctla4-vhh-night-r1a-002 / routeB-conservative
+- [`20261015-cd86-vhh-sft-wave1-001-route-b-conservative-result.md`](20261015-cd86-vhh-sft-wave1-001-route-b-conservative-result.md) — 20261015-cd86-vhh-sft-wave1-001 / route-b-conservative
+- [`20261015-cd86-vhh-sft-wave1-001-summary.md`](20261015-cd86-vhh-sft-wave1-001-summary.md) — run 级总结
+- [`20261015-egfr-vhh-sft-wave1-002-route-b-conservative-result.md`](20261015-egfr-vhh-sft-wave1-002-route-b-conservative-result.md) — 20261015-egfr-vhh-sft-wave1-002 / route-b-conservative
+- [`20261015-egfr-vhh-sft-wave1-002-route-a-anchored-gen-result.md`](20261015-egfr-vhh-sft-wave1-002-route-a-anchored-gen-result.md) — 20261015-egfr-vhh-sft-wave1-002 / route-a-anchored-gen
+- [`20261015-arc-nl-vhh-sft-wave1-002-route-a-pose-anchored-result.md`](20261015-arc-nl-vhh-sft-wave1-002-route-a-pose-anchored-result.md) — 20261015-arc-nl-vhh-sft-wave1-002 / route-a-pose-anchored
+- [`20261015-cd28-vhh-sft-wave1b-001-route-a-pose-gen-result.md`](20261015-cd28-vhh-sft-wave1b-001-route-a-pose-gen-result.md) — 20261015-cd28-vhh-sft-wave1b-001 / route-a-pose-gen
+- [`20261015-cd28-vhh-sft-wave1b-001-summary.md`](20261015-cd28-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-cd28-vhh-sft-wave1b-001-route-b-conservative-result.md`](20261015-cd28-vhh-sft-wave1b-001-route-b-conservative-result.md) — 20261015-cd28-vhh-sft-wave1b-001 / route-b-conservative
+- [`20261015-epo-vhh-sft-wave1b-001-laneB-conservative-result.md`](20261015-epo-vhh-sft-wave1b-001-laneB-conservative-result.md) — 20261015-epo-vhh-sft-wave1b-001 / laneB-conservative
+- [`20261015-epo-vhh-sft-wave1b-001-summary.md`](20261015-epo-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-epo-vhh-sft-wave1b-001-laneA-anchored-gen-result.md`](20261015-epo-vhh-sft-wave1b-001-laneA-anchored-gen-result.md) — 20261015-epo-vhh-sft-wave1b-001 / laneA-anchored-gen
+- [`20261003-cep164-ntd-vhh-panel50-001-reference-result.md`](20261003-cep164-ntd-vhh-panel50-001-reference-result.md) — 20261003-cep164-ntd-vhh-panel50-001 / reference
+- [`20261003-cep164-ntd-vhh-panel50-001-summary.md`](20261003-cep164-ntd-vhh-panel50-001-summary.md) — run 级总结
+- [`20261003-cep164-ntd-vhh-panel50-001-mpnn-result.md`](20261003-cep164-ntd-vhh-panel50-001-mpnn-result.md) — 20261003-cep164-ntd-vhh-panel50-001 / mpnn
+- [`20261003-cep164-ntd-vhh-panel50-001-hotspot-result.md`](20261003-cep164-ntd-vhh-panel50-001-hotspot-result.md) — 20261003-cep164-ntd-vhh-panel50-001 / hotspot
+- [`20261008-cep164-ntd-diagnosis-a-002-task-03-result.md`](20261008-cep164-ntd-diagnosis-a-002-task-03-result.md) — 20261008-cep164-ntd-diagnosis-a-002 / task-03
+- [`20261008-cep164-ntd-diagnosis-a-002-summary.md`](20261008-cep164-ntd-diagnosis-a-002-summary.md) — run 级总结
+- [`20261013-hsa-d2-vhh-panel2-001-gen-a-seed-redesign-result.md`](20261013-hsa-d2-vhh-panel2-001-gen-a-seed-redesign-result.md) — 20261013-hsa-d2-vhh-panel2-001 / gen-a-seed-redesign
+- [`20261013-hsa-d2-vhh-panel2-001-summary.md`](20261013-hsa-d2-vhh-panel2-001-summary.md) — run 级总结
+- [`20261014-egfr-vhh-night-r1a-001-cons-opt-result.md`](20261014-egfr-vhh-night-r1a-001-cons-opt-result.md) — 20261014-egfr-vhh-night-r1a-001 / cons-opt
+- [`20261014-egfr-vhh-night-r1a-001-summary.md`](20261014-egfr-vhh-night-r1a-001-summary.md) — run 级总结
+- [`20261014-isg15-vhh-night-r1a-001-routeB-result.md`](20261014-isg15-vhh-night-r1a-001-routeB-result.md) — 20261014-isg15-vhh-night-r1a-001 / routeB
+- [`20261014-isg15-vhh-night-r1a-001-summary.md`](20261014-isg15-vhh-night-r1a-001-summary.md) — run 级总结
+- [`20261014-ctla4-vhh-night-r1b-001-routeA-anchored-gen-result.md`](20261014-ctla4-vhh-night-r1b-001-routeA-anchored-gen-result.md) — 20261014-ctla4-vhh-night-r1b-001 / routeA-anchored-gen
+- [`20261014-ctla4-vhh-night-r1b-001-routeB-conservative-result.md`](20261014-ctla4-vhh-night-r1b-001-routeB-conservative-result.md) — 20261014-ctla4-vhh-night-r1b-001 / routeB-conservative
+- [`20261014-il20-il20rb-night-r1b-001-route-b-conservative-result.md`](20261014-il20-il20rb-night-r1b-001-route-b-conservative-result.md) — 20261014-il20-il20rb-night-r1b-001 / route-b-conservative
+- [`20261014-il20-il20rb-night-r1b-001-summary.md`](20261014-il20-il20rb-night-r1b-001-summary.md) — run 级总结
+- [`20261014-il20-il20rb-night-r1b-001-route-a-pose-anchored-result.md`](20261014-il20-il20rb-night-r1b-001-route-a-pose-anchored-result.md) — 20261014-il20-il20rb-night-r1b-001 / route-a-pose-anchored
+- [`20261014-arc-nl-vhh-night-r1a-002-route-b-conservative-result.md`](20261014-arc-nl-vhh-night-r1a-002-route-b-conservative-result.md) — 20261014-arc-nl-vhh-night-r1a-002 / route-b-conservative
+- [`20261014-arc-nl-vhh-night-r1a-002-summary.md`](20261014-arc-nl-vhh-night-r1a-002-summary.md) — run 级总结
+- [`20261014-arc-nl-vhh-night-r1a-002-route-a-pose-anchored-result.md`](20261014-arc-nl-vhh-night-r1a-002-route-a-pose-anchored-result.md) — 20261014-arc-nl-vhh-night-r1a-002 / route-a-pose-anchored
+- [`20261014-pdl1-vhh-night-r1b-001-routeB-conservative-opt-result.md`](20261014-pdl1-vhh-night-r1b-001-routeB-conservative-opt-result.md) — 20261014-pdl1-vhh-night-r1b-001 / routeB-conservative-opt
+- [`20261014-pdl1-vhh-night-r1b-001-routeA-pose-anchored-gen-result.md`](20261014-pdl1-vhh-night-r1b-001-routeA-pose-anchored-gen-result.md) — 20261014-pdl1-vhh-night-r1b-001 / routeA-pose-anchored-gen
+- [`20261015-bcma-vhh-sft-wave1-002-route-b-conservative-result.md`](20261015-bcma-vhh-sft-wave1-002-route-b-conservative-result.md) — 20261015-bcma-vhh-sft-wave1-002 / route-b-conservative
+- [`20261015-bcma-vhh-sft-wave1-002-route-a-pose-anchored-result.md`](20261015-bcma-vhh-sft-wave1-002-route-a-pose-anchored-result.md) — 20261015-bcma-vhh-sft-wave1-002 / route-a-pose-anchored
+- [`20261015-il4ra-vhh-sft-wave1-001-route-b-conservative-result.md`](20261015-il4ra-vhh-sft-wave1-001-route-b-conservative-result.md) — 20261015-il4ra-vhh-sft-wave1-001 / route-b-conservative
+- [`20261015-il4ra-vhh-sft-wave1-001-summary.md`](20261015-il4ra-vhh-sft-wave1-001-summary.md) — run 级总结
+- [`20261015-il4ra-vhh-sft-wave1-001-route-a-boltzgen-anchor-result.md`](20261015-il4ra-vhh-sft-wave1-001-route-a-boltzgen-anchor-result.md) — 20261015-il4ra-vhh-sft-wave1-001 / route-a-boltzgen-anchor
+- [`20261015-ctla4-vhh-sft-wave1-001-routeA-anchored-gen-result.md`](20261015-ctla4-vhh-sft-wave1-001-routeA-anchored-gen-result.md) — 20261015-ctla4-vhh-sft-wave1-001 / routeA-anchored-gen
+- [`20261015-ctla4-vhh-sft-wave1-001-routeB-conservative-result.md`](20261015-ctla4-vhh-sft-wave1-001-routeB-conservative-result.md) — 20261015-ctla4-vhh-sft-wave1-001 / routeB-conservative
+- [`20261008-arc-nl-diagnosis-b-001-sequence-result.md`](20261008-arc-nl-diagnosis-b-001-sequence-result.md) — 20261008-arc-nl-diagnosis-b-001 / sequence
+- [`20261008-arc-nl-diagnosis-b-001-summary.md`](20261008-arc-nl-diagnosis-b-001-summary.md) — run 级总结
+- [`20261008-arc-nl-diagnosis-b-001-structure-result.md`](20261008-arc-nl-diagnosis-b-001-structure-result.md) — 20261008-arc-nl-diagnosis-b-001 / structure
+- [`20261014-idi2-vhh-panel2-001-alt-gen-result.md`](20261014-idi2-vhh-panel2-001-alt-gen-result.md) — 20261014-idi2-vhh-panel2-001 / alt-gen
+- [`20261014-idi2-vhh-panel2-001-summary.md`](20261014-idi2-vhh-panel2-001-summary.md) — run 级总结
+- [`20261014-idi2-vhh-panel2-001-bg-scale-result.md`](20261014-idi2-vhh-panel2-001-bg-scale-result.md) — 20261014-idi2-vhh-panel2-001 / bg-scale
+- [`20261015-cfl1-vhh-sft-wave1-002-routeA-genanchor-result.md`](20261015-cfl1-vhh-sft-wave1-002-routeA-genanchor-result.md) — 20261015-cfl1-vhh-sft-wave1-002 / routeA-genanchor
+- [`20261015-cfl1-vhh-sft-wave1-002-routeB-conservative-result.md`](20261015-cfl1-vhh-sft-wave1-002-routeB-conservative-result.md) — 20261015-cfl1-vhh-sft-wave1-002 / routeB-conservative
+- [`20261015-bcma-vhh-sft-wave1b-001-summary.md`](20261015-bcma-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-bcma-vhh-sft-wave1b-001-route-b-conservative-result.md`](20261015-bcma-vhh-sft-wave1b-001-route-b-conservative-result.md) — 20261015-bcma-vhh-sft-wave1b-001 / route-b-conservative
+- [`20261015-bcma-vhh-sft-wave1b-001-route-a-pose-anchored-result.md`](20261015-bcma-vhh-sft-wave1b-001-route-a-pose-anchored-result.md) — 20261015-bcma-vhh-sft-wave1b-001 / route-a-pose-anchored
+- [`20261015-gsn-vhh-sft-wave1b-001-route-a-anchored-result.md`](20261015-gsn-vhh-sft-wave1b-001-route-a-anchored-result.md) — 20261015-gsn-vhh-sft-wave1b-001 / route-a-anchored
+- [`20261015-gsn-vhh-sft-wave1b-001-summary.md`](20261015-gsn-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-gsn-vhh-sft-wave1b-001-route-b-boost-result.md`](20261015-gsn-vhh-sft-wave1b-001-route-b-boost-result.md) — 20261015-gsn-vhh-sft-wave1b-001 / route-b-boost
+- [`20261015-egfr-vhh-sft-wave1b-001-route-b-conservative-result.md`](20261015-egfr-vhh-sft-wave1b-001-route-b-conservative-result.md) — 20261015-egfr-vhh-sft-wave1b-001 / route-b-conservative
+- [`20261015-egfr-vhh-sft-wave1b-001-summary.md`](20261015-egfr-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-egfr-vhh-sft-wave1b-001-route-a-anchored-gen-result.md`](20261015-egfr-vhh-sft-wave1b-001-route-a-anchored-gen-result.md) — 20261015-egfr-vhh-sft-wave1b-001 / route-a-anchored-gen
+- [`20261015-ctla4-vhh-sft-wave1b-001-routeA-anchored-gen-result.md`](20261015-ctla4-vhh-sft-wave1b-001-routeA-anchored-gen-result.md) — 20261015-ctla4-vhh-sft-wave1b-001 / routeA-anchored-gen
+- [`20261015-ctla4-vhh-sft-wave1b-001-summary.md`](20261015-ctla4-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-ctla4-vhh-sft-wave1b-001-routeB-conservative-result.md`](20261015-ctla4-vhh-sft-wave1b-001-routeB-conservative-result.md) — 20261015-ctla4-vhh-sft-wave1b-001 / routeB-conservative
+- [`20261015-rfk-vhh-sft-wave1-002-route-b-conservative-result.md`](20261015-rfk-vhh-sft-wave1-002-route-b-conservative-result.md) — 20261015-rfk-vhh-sft-wave1-002 / route-b-conservative
+- [`20261015-rfk-vhh-sft-wave1-002-summary.md`](20261015-rfk-vhh-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-rfk-vhh-sft-wave1-002-route-a-anchored-gen-result.md`](20261015-rfk-vhh-sft-wave1-002-route-a-anchored-gen-result.md) — 20261015-rfk-vhh-sft-wave1-002 / route-a-anchored-gen
+- [`20261003-evaluation-calibration-001-egfr_repro-result.md`](20261003-evaluation-calibration-001-egfr_repro-result.md) — 20261003-evaluation-calibration-001 / egfr_repro
+- [`20261003-evaluation-calibration-001-summary.md`](20261003-evaluation-calibration-001-summary.md) — run 级总结
+- [`20261008-arc-nl-diagnosis-b-002-sequence-result.md`](20261008-arc-nl-diagnosis-b-002-sequence-result.md) — 20261008-arc-nl-diagnosis-b-002 / sequence
+- [`20261008-arc-nl-diagnosis-b-002-summary.md`](20261008-arc-nl-diagnosis-b-002-summary.md) — run 级总结
+- [`20261013-ctla4-vhh-panel2-001-gen-rfab-result.md`](20261013-ctla4-vhh-panel2-001-gen-rfab-result.md) — 20261013-ctla4-vhh-panel2-001 / gen-rfab
+- [`20261013-ctla4-vhh-panel2-001-summary.md`](20261013-ctla4-vhh-panel2-001-summary.md) — run 级总结
+- [`20261013-gsn-vhh-panel2-001-gen-iggm-rfab-result.md`](20261013-gsn-vhh-panel2-001-gen-iggm-rfab-result.md) — 20261013-gsn-vhh-panel2-001 / gen-iggm-rfab
+- [`20261013-gsn-vhh-panel2-001-summary.md`](20261013-gsn-vhh-panel2-001-summary.md) — run 级总结
+- [`20261014-hsa-d2-vhh-night-r1a-001-gen-a-pose-anchored-result.md`](20261014-hsa-d2-vhh-night-r1a-001-gen-a-pose-anchored-result.md) — 20261014-hsa-d2-vhh-night-r1a-001 / gen-a-pose-anchored
+- [`20261014-hsa-d2-vhh-night-r1a-001-summary.md`](20261014-hsa-d2-vhh-night-r1a-001-summary.md) — run 级总结
+- [`20261014-hsa-d2-vhh-night-r1a-001-gen-b-conservative-result.md`](20261014-hsa-d2-vhh-night-r1a-001-gen-b-conservative-result.md) — 20261014-hsa-d2-vhh-night-r1a-001 / gen-b-conservative
+- [`20261014-cfl1-vhh-night-r1b-001-_main-result.md`](20261014-cfl1-vhh-night-r1b-001-_main-result.md) — 20261014-cfl1-vhh-night-r1b-001 / _main
+- [`20261014-cfl1-vhh-night-r1b-001-summary.md`](20261014-cfl1-vhh-night-r1b-001-summary.md) — run 级总结
+- [`20261014-cfl1-vhh-night-r1b-001-conservative-opt-result.md`](20261014-cfl1-vhh-night-r1b-001-conservative-opt-result.md) — 20261014-cfl1-vhh-night-r1b-001 / conservative-opt
+- [`20261014-cfl1-vhh-night-r1b-001-anchored-gen-result.md`](20261014-cfl1-vhh-night-r1b-001-anchored-gen-result.md) — 20261014-cfl1-vhh-night-r1b-001 / anchored-gen
+- [`20261015-il20-il20rb-sft-wave1-002-route-b-conservative-result.md`](20261015-il20-il20rb-sft-wave1-002-route-b-conservative-result.md) — 20261015-il20-il20rb-sft-wave1-002 / route-b-conservative
+- [`20261015-il20-il20rb-sft-wave1-002-summary.md`](20261015-il20-il20rb-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-il20-il20rb-sft-wave1-002-route-a-pose-anchored-result.md`](20261015-il20-il20rb-sft-wave1-002-route-a-pose-anchored-result.md) — 20261015-il20-il20rb-sft-wave1-002 / route-a-pose-anchored
+- [`20261015-rfk-vhh-sft-wave1-001-route-a-pose-anchored-result.md`](20261015-rfk-vhh-sft-wave1-001-route-a-pose-anchored-result.md) — 20261015-rfk-vhh-sft-wave1-001 / route-a-pose-anchored
+- [`20261015-il15-vhh-sft-wave1b-001-cons-opt-result.md`](20261015-il15-vhh-sft-wave1b-001-cons-opt-result.md) — 20261015-il15-vhh-sft-wave1b-001 / cons-opt
+- [`20261015-il15-vhh-sft-wave1b-001-summary.md`](20261015-il15-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-il15-vhh-sft-wave1b-001-gen-anchored-result.md`](20261015-il15-vhh-sft-wave1b-001-gen-anchored-result.md) — 20261015-il15-vhh-sft-wave1b-001 / gen-anchored
+- [`20261015-hsa-d2-vhh-sft-wave1b-001-track-a-generative-result.md`](20261015-hsa-d2-vhh-sft-wave1b-001-track-a-generative-result.md) — 20261015-hsa-d2-vhh-sft-wave1b-001 / track-a-generative
+- [`20261015-hsa-d2-vhh-sft-wave1b-001-summary.md`](20261015-hsa-d2-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-hsa-d2-vhh-sft-wave1b-001-track-b-conservative-result.md`](20261015-hsa-d2-vhh-sft-wave1b-001-track-b-conservative-result.md) — 20261015-hsa-d2-vhh-sft-wave1b-001 / track-b-conservative
+- [`20261002-egfr-vhh-explore-001-contact_control-result.md`](20261002-egfr-vhh-explore-001-contact_control-result.md) — 20261002-egfr-vhh-explore-001 / contact_control
+- [`20261002-egfr-vhh-explore-001-summary.md`](20261002-egfr-vhh-explore-001-summary.md) — run 级总结
+- [`20261008-cep164-ntd-diagnosis-a-001-reference-result.md`](20261008-cep164-ntd-diagnosis-a-001-reference-result.md) — 20261008-cep164-ntd-diagnosis-a-001 / reference
+- [`20261008-cep164-ntd-diagnosis-a-001-summary.md`](20261008-cep164-ntd-diagnosis-a-001-summary.md) — run 级总结
+- [`20261008-cep164-ntd-diagnosis-a-001-interface-result.md`](20261008-cep164-ntd-diagnosis-a-001-interface-result.md) — 20261008-cep164-ntd-diagnosis-a-001 / interface
+- [`20261008-cep164-ntd-diagnosis-a-001-mpnn-result.md`](20261008-cep164-ntd-diagnosis-a-001-mpnn-result.md) — 20261008-cep164-ntd-diagnosis-a-001 / mpnn
+- [`20261010-cfl1-diagnosis-a-002-seed-affinity-result.md`](20261010-cfl1-diagnosis-a-002-seed-affinity-result.md) — 20261010-cfl1-diagnosis-a-002 / seed-affinity
+- [`20261010-cfl1-diagnosis-a-002-summary.md`](20261010-cfl1-diagnosis-a-002-summary.md) — run 级总结
+- [`20261013-idi2-vhh-panel2-003-bg-win-result.md`](20261013-idi2-vhh-panel2-003-bg-win-result.md) — 20261013-idi2-vhh-panel2-003 / bg-win
+- [`20261013-idi2-vhh-panel2-003-gen-alt-result.md`](20261013-idi2-vhh-panel2-003-gen-alt-result.md) — 20261013-idi2-vhh-panel2-003 / gen-alt
+- [`20261013-pdl1-vhh-panel2-002-iggm-designer-result.md`](20261013-pdl1-vhh-panel2-002-iggm-designer-result.md) — 20261013-pdl1-vhh-panel2-002 / iggm-designer
+- [`20261013-pdl1-vhh-panel2-002-summary.md`](20261013-pdl1-vhh-panel2-002-summary.md) — run 级总结
+- [`20261014-cep164-ntd-vhh-night-r1a-001-anchor-gen-result.md`](20261014-cep164-ntd-vhh-night-r1a-001-anchor-gen-result.md) — 20261014-cep164-ntd-vhh-night-r1a-001 / anchor-gen
+- [`20261014-cep164-ntd-vhh-night-r1a-001-summary.md`](20261014-cep164-ntd-vhh-night-r1a-001-summary.md) — run 级总结
+- [`20261014-arc-nl-vhh-night-r1a-001-lane-b-cons-repair-result.md`](20261014-arc-nl-vhh-night-r1a-001-lane-b-cons-repair-result.md) — 20261014-arc-nl-vhh-night-r1a-001 / lane-b-cons-repair
+- [`20261014-arc-nl-vhh-night-r1a-001-lane-a-pose-gen-result.md`](20261014-arc-nl-vhh-night-r1a-001-lane-a-pose-gen-result.md) — 20261014-arc-nl-vhh-night-r1a-001 / lane-a-pose-gen
+- [`20261014-ctla4-vhh-night-r1b-002-routeB-conservative-result.md`](20261014-ctla4-vhh-night-r1b-002-routeB-conservative-result.md) — 20261014-ctla4-vhh-night-r1b-002 / routeB-conservative
+- [`20261014-ctla4-vhh-night-r1b-002-summary.md`](20261014-ctla4-vhh-night-r1b-002-summary.md) — run 级总结
+- [`20261015-epo-vhh-sft-wave1-002-laneB-conservative-result.md`](20261015-epo-vhh-sft-wave1-002-laneB-conservative-result.md) — 20261015-epo-vhh-sft-wave1-002 / laneB-conservative
+- [`20261015-pmvk-vhh-sft-wave1-002-lane-a-anchored-gen-result.md`](20261015-pmvk-vhh-sft-wave1-002-lane-a-anchored-gen-result.md) — 20261015-pmvk-vhh-sft-wave1-002 / lane-a-anchored-gen
+- [`20261015-pmvk-vhh-sft-wave1-002-summary.md`](20261015-pmvk-vhh-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-pmvk-vhh-sft-wave1-002-lane-b-conservative-result.md`](20261015-pmvk-vhh-sft-wave1-002-lane-b-conservative-result.md) — 20261015-pmvk-vhh-sft-wave1-002 / lane-b-conservative
+- [`20261015-arc-nl-vhh-sft-wave1b-001-route-b-conservative-result.md`](20261015-arc-nl-vhh-sft-wave1b-001-route-b-conservative-result.md) — 20261015-arc-nl-vhh-sft-wave1b-001 / route-b-conservative
+- [`20261015-arc-nl-vhh-sft-wave1b-001-summary.md`](20261015-arc-nl-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-arc-nl-vhh-sft-wave1b-001-route-a-pose-anchored-result.md`](20261015-arc-nl-vhh-sft-wave1b-001-route-a-pose-anchored-result.md) — 20261015-arc-nl-vhh-sft-wave1b-001 / route-a-pose-anchored
+- [`20261015-cfl1-vhh-sft-wave1b-001-routeA-poseanchored-result.md`](20261015-cfl1-vhh-sft-wave1b-001-routeA-poseanchored-result.md) — 20261015-cfl1-vhh-sft-wave1b-001 / routeA-poseanchored
+- [`20261015-cfl1-vhh-sft-wave1b-001-summary.md`](20261015-cfl1-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-cfl1-vhh-sft-wave1b-001-routeB-conservative-result.md`](20261015-cfl1-vhh-sft-wave1b-001-routeB-conservative-result.md) — 20261015-cfl1-vhh-sft-wave1b-001 / routeB-conservative
+- [`20261003-arc-nl-vhh-panel50-001-summary.md`](20261003-arc-nl-vhh-panel50-001-summary.md) — run 级总结
+- [`20261003-arc-nl-vhh-panel50-001-broad_scan-result.md`](20261003-arc-nl-vhh-panel50-001-broad_scan-result.md) — 20261003-arc-nl-vhh-panel50-001 / broad_scan
+- [`20261003-arc-nl-vhh-panel50-001-local_seq-result.md`](20261003-arc-nl-vhh-panel50-001-local_seq-result.md) — 20261003-arc-nl-vhh-panel50-001 / local_seq
+- [`20261008-cfl1-diagnosis-a-001-interface_analysis-result.md`](20261008-cfl1-diagnosis-a-001-interface_analysis-result.md) — 20261008-cfl1-diagnosis-a-001 / interface_analysis
+- [`20261008-cfl1-diagnosis-a-001-summary.md`](20261008-cfl1-diagnosis-a-001-summary.md) — run 级总结
+- [`20261008-cep164-ntd-diagnosis-b-002-summary.md`](20261008-cep164-ntd-diagnosis-b-002-summary.md) — run 级总结
+- [`20261014-ctla4-vhh-night-r1a-001-routeB-conservative-result.md`](20261014-ctla4-vhh-night-r1a-001-routeB-conservative-result.md) — 20261014-ctla4-vhh-night-r1a-001 / routeB-conservative
+- [`20261014-pdl1-vhh-night-r1a-001-conservative-opt-result.md`](20261014-pdl1-vhh-night-r1a-001-conservative-opt-result.md) — 20261014-pdl1-vhh-night-r1a-001 / conservative-opt
+- [`20261014-pdl1-vhh-night-r1a-001-summary.md`](20261014-pdl1-vhh-night-r1a-001-summary.md) — run 级总结
+- [`20261014-il20-il20rb-night-r1a-001-cons-b-repair-result.md`](20261014-il20-il20rb-night-r1a-001-cons-b-repair-result.md) — 20261014-il20-il20rb-night-r1a-001 / cons-b-repair
+- [`20261014-il20-il20rb-night-r1a-001-summary.md`](20261014-il20-il20rb-night-r1a-001-summary.md) — run 级总结
+- [`20261015-il20-il20ra-sft-wave1-002-route-a-anchored-result.md`](20261015-il20-il20ra-sft-wave1-002-route-a-anchored-result.md) — 20261015-il20-il20ra-sft-wave1-002 / route-a-anchored
+- [`20261015-il20-il20ra-sft-wave1-002-summary.md`](20261015-il20-il20ra-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-il20-il20ra-sft-wave1-002-route-b-conservative-result.md`](20261015-il20-il20ra-sft-wave1-002-route-b-conservative-result.md) — 20261015-il20-il20ra-sft-wave1-002 / route-b-conservative
+- [`20261015-mzb1-vhh-sft-wave1-002-route-c-panel-result.md`](20261015-mzb1-vhh-sft-wave1-002-route-c-panel-result.md) — 20261015-mzb1-vhh-sft-wave1-002 / route-c-panel
+- [`20261015-mzb1-vhh-sft-wave1-002-summary.md`](20261015-mzb1-vhh-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-mzb1-vhh-sft-wave1-002-route-b-conservative-result.md`](20261015-mzb1-vhh-sft-wave1-002-route-b-conservative-result.md) — 20261015-mzb1-vhh-sft-wave1-002 / route-b-conservative
+- [`20261015-mzb1-vhh-sft-wave1-002-route-a-anchored-gen-result.md`](20261015-mzb1-vhh-sft-wave1-002-route-a-anchored-gen-result.md) — 20261015-mzb1-vhh-sft-wave1-002 / route-a-anchored-gen
+- [`20261015-ox40-vhh-sft-wave1-002-route-b-conservative-result.md`](20261015-ox40-vhh-sft-wave1-002-route-b-conservative-result.md) — 20261015-ox40-vhh-sft-wave1-002 / route-b-conservative
+- [`20261015-ox40-vhh-sft-wave1-002-summary.md`](20261015-ox40-vhh-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-cfh-vhh-sft-wave1b-001-route-a-pose-anchored-result.md`](20261015-cfh-vhh-sft-wave1b-001-route-a-pose-anchored-result.md) — 20261015-cfh-vhh-sft-wave1b-001 / route-a-pose-anchored
+- [`20261015-cfh-vhh-sft-wave1b-001-summary.md`](20261015-cfh-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-il2-vhh-sft-wave1b-001-lane-b-cons-repose-result.md`](20261015-il2-vhh-sft-wave1b-001-lane-b-cons-repose-result.md) — 20261015-il2-vhh-sft-wave1b-001 / lane-b-cons-repose
+- [`20261015-il2-vhh-sft-wave1b-001-summary.md`](20261015-il2-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-il2-vhh-sft-wave1b-001-lane-a-pose-gen-result.md`](20261015-il2-vhh-sft-wave1b-001-lane-a-pose-gen-result.md) — 20261015-il2-vhh-sft-wave1b-001 / lane-a-pose-gen
+- [`20261002-egfr-vhh-prompt-a-001-task04_mpnn_sequence-result.md`](20261002-egfr-vhh-prompt-a-001-task04_mpnn_sequence-result.md) — 20261002-egfr-vhh-prompt-a-001 / task04_mpnn_sequence
+- [`20261002-egfr-vhh-prompt-a-001-summary.md`](20261002-egfr-vhh-prompt-a-001-summary.md) — run 级总结
+- [`20261002-hsa-d2-vhh-expand-001-cdr3-result.md`](20261002-hsa-d2-vhh-expand-001-cdr3-result.md) — 20261002-hsa-d2-vhh-expand-001 / cdr3
+- [`20261002-hsa-d2-vhh-expand-001-summary.md`](20261002-hsa-d2-vhh-expand-001-summary.md) — run 级总结
+- [`20261013-arc-nl-vhh-panel10-002-gen-iggm-rfab-result.md`](20261013-arc-nl-vhh-panel10-002-gen-iggm-rfab-result.md) — 20261013-arc-nl-vhh-panel10-002 / gen-iggm-rfab
+- [`20261013-arc-nl-vhh-panel10-002-summary.md`](20261013-arc-nl-vhh-panel10-002-summary.md) — run 级总结
+- [`20261013-arc-nl-vhh-panel10-002-gen-boltzgen-result.md`](20261013-arc-nl-vhh-panel10-002-gen-boltzgen-result.md) — 20261013-arc-nl-vhh-panel10-002 / gen-boltzgen
+- [`20261013-hnmt-vhh-panel2-003-bc2-scale-hnmt-result.md`](20261013-hnmt-vhh-panel2-003-bc2-scale-hnmt-result.md) — 20261013-hnmt-vhh-panel2-003 / bc2-scale-hnmt
+- [`20261013-hnmt-vhh-panel2-003-summary.md`](20261013-hnmt-vhh-panel2-003-summary.md) — run 级总结
+- [`20261015-isg15-vhh-sft-wave1-001-routea-pose-anchored-result.md`](20261015-isg15-vhh-sft-wave1-001-routea-pose-anchored-result.md) — 20261015-isg15-vhh-sft-wave1-001 / routea-pose-anchored
+- [`20261015-isg15-vhh-sft-wave1-001-routeb-conservative-repair-result.md`](20261015-isg15-vhh-sft-wave1-001-routeb-conservative-repair-result.md) — 20261015-isg15-vhh-sft-wave1-001 / routeb-conservative-repair
+- [`20261015-phhy-vhh-sft-wave1-002-lane-a-posegen-result.md`](20261015-phhy-vhh-sft-wave1-002-lane-a-posegen-result.md) — 20261015-phhy-vhh-sft-wave1-002 / lane-a-posegen
+- [`20261015-phhy-vhh-sft-wave1-002-summary.md`](20261015-phhy-vhh-sft-wave1-002-summary.md) — run 级总结
+- [`20261015-phhy-vhh-sft-wave1-002-lane-b-climb-result.md`](20261015-phhy-vhh-sft-wave1-002-lane-b-climb-result.md) — 20261015-phhy-vhh-sft-wave1-002 / lane-b-climb
+- [`20261015-cep164-ntd-vhh-sft-wave1b-001-summary.md`](20261015-cep164-ntd-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-cep164-ntd-vhh-sft-wave1b-001-route-a-anchored-result.md`](20261015-cep164-ntd-vhh-sft-wave1b-001-route-a-anchored-result.md) — 20261015-cep164-ntd-vhh-sft-wave1b-001 / route-a-anchored
+- [`20261015-cep164-ntd-vhh-sft-wave1b-001-route-b-seed-patch-result.md`](20261015-cep164-ntd-vhh-sft-wave1b-001-route-b-seed-patch-result.md) — 20261015-cep164-ntd-vhh-sft-wave1b-001 / route-b-seed-patch
+- [`20261015-cd9-ec2-vhh-sft-wave1b-001-route-b-conservative-result.md`](20261015-cd9-ec2-vhh-sft-wave1b-001-route-b-conservative-result.md) — 20261015-cd9-ec2-vhh-sft-wave1b-001 / route-b-conservative
+- [`20261015-cd9-ec2-vhh-sft-wave1b-001-summary.md`](20261015-cd9-ec2-vhh-sft-wave1b-001-summary.md) — run 级总结
+- [`20261015-cd9-ec2-vhh-sft-wave1b-001-route-a-pose-anchored-result.md`](20261015-cd9-ec2-vhh-sft-wave1b-001-route-a-pose-anchored-result.md) — 20261015-cd9-ec2-vhh-sft-wave1b-001 / route-a-pose-anchored

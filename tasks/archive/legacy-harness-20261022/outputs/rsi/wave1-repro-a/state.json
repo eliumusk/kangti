@@ -1,0 +1,106 @@
+{
+  "label": "repro-wave1",
+  "started_at": "2026-10-16T12:17:15.674723+00:00",
+  "episodes": [
+    {
+      "target": "arc-nl",
+      "site": "arc-nl-vhh-exploration",
+      "name": "20261016-arc-nl-vhh-repro-wave1-001",
+      "label": "repro-wave1",
+      "workers": 2,
+      "gpus": "0,1,2,3,4,5,6,7",
+      "hours": 3.0,
+      "history": "all",
+      "task": null,
+      "main_prompt": null,
+      "status": "completed",
+      "observation": {
+        "episode": "20261016-arc-nl-vhh-repro-wave1-001",
+        "target": "arc-nl",
+        "site": "arc-nl-vhh-exploration",
+        "status": "completed",
+        "score": 180,
+        "submitted": 534,
+        "evaluated": 533,
+        "passed": 180,
+        "unfinished": 0,
+        "sessions": 3,
+        "truncated": 0,
+        "failed_rules": {
+          "sc_rmsd": 10,
+          "clashes": 0,
+          "pdockq2": 279,
+          "external_plddt": 170,
+          "external_iptm": 284,
+          "external_ptm": 288,
+          "external_pae": 263,
+          "ipsae": 328,
+          "binder_near_hotspot": 0,
+          "cdr3_hotspot_contacts": 0,
+          "percent_interface_cdr": 0,
+          "interface_shape_comp": 0,
+          "interface_hbonds": 0,
+          "surface_hydrophobicity": 0,
+          "interface_hydrophobicity": 14
+        },
+        "short_circuit": {
+          "stage_i": 332
+        },
+        "seconds": 8517.543,
+        "error": ""
+      },
+      "launcher_status": "completed",
+      "finished_at": "2026-10-16T14:39:18.027721+00:00"
+    },
+    {
+      "target": "rfk",
+      "site": "rfk-vhh-exploration",
+      "name": "20261016-rfk-vhh-repro-wave1-001",
+      "label": "repro-wave1",
+      "workers": 2,
+      "gpus": "0,1,2,3,4,5,6,7",
+      "hours": 3.0,
+      "history": "all",
+      "task": null,
+      "main_prompt": null,
+      "status": "completed",
+      "observation": {
+        "episode": "20261016-rfk-vhh-repro-wave1-001",
+        "target": "rfk",
+        "site": "rfk-vhh-exploration",
+        "status": "completed",
+        "score": 89,
+        "submitted": 555,
+        "evaluated": 536,
+        "passed": 89,
+        "unfinished": 0,
+        "sessions": 3,
+        "truncated": 0,
+        "failed_rules": {
+          "sc_rmsd": 0,
+          "clashes": 0,
+          "pdockq2": 396,
+          "external_plddt": 324,
+          "external_iptm": 405,
+          "external_ptm": 431,
+          "external_pae": 394,
+          "ipsae": 437,
+          "binder_near_hotspot": 0,
+          "cdr3_hotspot_contacts": 0,
+          "percent_interface_cdr": 0,
+          "interface_shape_comp": 0,
+          "interface_hbonds": 0,
+          "surface_hydrophobicity": 4,
+          "interface_hydrophobicity": 1
+        },
+        "short_circuit": {
+          "stage_i": 446
+        },
+        "seconds": 8489.169,
+        "error": ""
+      },
+      "launcher_status": "completed",
+      "finished_at": "2026-10-16T17:00:51.838960+00:00"
+    }
+  ]
+}

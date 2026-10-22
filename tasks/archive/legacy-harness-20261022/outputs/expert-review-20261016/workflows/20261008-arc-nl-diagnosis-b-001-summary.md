@@ -1,0 +1,7 @@
+已完成本次自主探索，并保留全部轨迹、结构、参数和失败记录于 [result.md](/data/fenyiliu/kangti/runs/20261008-arc-nl-diagnosis-b-001/result.md)。
+
+- H11 基线在固定协议下仅通过 5/15；AF3 两个样本都未恢复 binder 折叠，失败不是单纯姿态旋转。详见 [baseline/result.md](/data/fenyiliu/kangti/runs/20261008-arc-nl-diagnosis-b-001/workers/baseline/result.md)。
+- ProteinMPNN 及保守突变共评估 8 条独特新序列。`seq-mpnn005` 和 `seq-mpnn005-r33` 均通过 15/15；后者 B33R→A，固定指标为 sc_rmsd 2.14 Å、pDockQ2 0.8275、ipTM 0.91、ipSAE 0.7879。单独恢复 W53 仅通过 11/15，CDR 分块消融通过 5/15 和 7/15。详见 [sequence/result-02.md](/data/fenyiliu/kangti/runs/20261008-arc-nl-diagnosis-b-001/workers/sequence/result-02.md)。
+- 优先候选为 `seq-mpnn005-r33` 的独立物理修复结构：[cdrflex_s083.pdb](/data/fenyiliu/kangti/runs/20261008-arc-nl-diagnosis-b-001/workers/structure/repair-03/models/cdrflex_s083.pdb)。三次 Rosetta 重排消除了局部 R45/P110 排斥，抗原冻结、CDR3 热点接触保留；fresh fixed reward 仍通过 15/15，sc_rmsd 2.17 Å。详见 [structure/result-03.md](/data/fenyiliu/kangti/runs/20261008-arc-nl-diagnosis-b-001/workers/structure/result-03.md)。
+- 最终核验覆盖 12 份 reward 报告、13 次评估：全部预测实际执行、批次完整、无缺失指标、协议一致，汇总在 [all_scores.json](/data/fenyiliu/kangti/runs/20261008-arc-nl-diagnosis-b-001/workers/coordination/final-evidence/all_scores.json)。
+- 公开文献报告亲本 H11 对 71-aa Arc207–277 的 ITC \(K_D=1.14±0.56\) nM；本次准备抗原是缺少 N 端 PGVD 的 67-aa Arc211–277，不能把该实验值外推到新候选。当前筛选仍是结构模型证据，不是新构建体的实验结合证据。下一步应并列测试精确 67-aa 构建体、亲本 H11 和 r33 候选的 ITC/SPR/BLI、表达及稳定性。

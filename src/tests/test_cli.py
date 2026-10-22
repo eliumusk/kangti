@@ -1,4 +1,4 @@
-"""End-to-end checks of the two commands a sub-agent is told to run.
+"""End-to-end checks of the built-in science command.
 
 These exercise the real interpreters, so they catch wiring mistakes that unit
 tests on the helpers cannot: a tool that suddenly reserves a GPU, a lost
@@ -49,22 +49,6 @@ class BuiltinToolTests(unittest.TestCase):
             report = json.loads(result.stdout.strip().splitlines()[-1])
             self.assertEqual(report["status"], "failed")
             self.assertIn("missing.pdb", report["error"])
-
-
-class GeneratorTests(unittest.TestCase):
-    def test_dry_run_prints_the_resolved_command_without_creating_anything(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            workspace = Path(tmp)
-            result = run_cli([str(SRC / "generate.py"), "--tool", "boltzgen",
-                              "--workspace", str(workspace), "--output", "step-01", "--dry-run",
-                              "--", "run", "design.yaml"], cwd=ROOT)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            plan = json.loads(result.stdout)
-            self.assertEqual(plan["argv"][-2:], ["--use_kernels", "false"])
-            self.assertIn(str(ROOT / "assets/models/boltzgen"), plan["argv"])
-            self.assertEqual(plan["gpu_memory_mb"], 24000)
-            self.assertFalse((workspace / "step-01").exists())
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
-"""The built-in science commands a sub-agent may call.
+"""The pinned science commands called by the lab's science adapter.
 
-Two layers, on purpose. The outer process is `dispatch`: it resolves the run
+Two layers, on purpose. The outer process is `dispatch`: it resolves the campaign
 context, creates the output directory, records `call.json`, leases a GPU and
 enforces the timeout by killing the process group. The inner process is
 `invoke`: it runs under the biology interpreter, where PyRosetta, numpy and
@@ -67,7 +67,7 @@ def dispatch(args):
     workspace = Path(context["workspace"])
     destination = inside(workspace, args.output)
     if args.tool in GPU_TOOLS and not context["gpu_ids"]:
-        raise ValueError("This run has no GPUs; use --gpus when starting it")
+        raise ValueError("This campaign context has no GPUs")
     arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
     env = os.environ.copy()
     env.update({k: v.format(root=ROOT) for k, v in (context["environment"] | context["toolbox"].get("environment", {})).items()})

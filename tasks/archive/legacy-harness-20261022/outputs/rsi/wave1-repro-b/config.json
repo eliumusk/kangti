@@ -1,0 +1,12 @@
+{
+  "run_root": "tasks/outputs/rsi/wave1-repro-b",
+  "label": "repro-wave1",
+  "workers": 2,
+  "gpus": "0,1,2,3,4,5,6,7",
+  "hours": 3.0,
+  "history": "all",
+  "sites": [
+    "cfl1-vhh-exploration",
+    "lyz-vhh-exploration"
+  ]
+}
