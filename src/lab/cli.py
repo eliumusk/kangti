@@ -9,8 +9,10 @@ import sys
 
 from settings import load_config
 
+from .audit import audit as audit_campaign
+from .audit import peers as peers_view
 from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUESTED,
-                     EXPERIMENT_ABANDONED, EXPERIMENT_COMPLETED, EXPERIMENT_RUNNING)
+                      EXPERIMENT_ABANDONED, EXPERIMENT_COMPLETED, EXPERIMENT_RUNNING)
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
@@ -136,6 +138,18 @@ def parser() -> argparse.ArgumentParser:
                           help="diversity-selected designs to materialize, 1..num-designs")
     boltzgen.add_argument("--scaffold", default="7eow")
     boltzgen.add_argument("--experiment")
+
+    audit_cmd = commands.add_parser(
+        "audit", help="Read-only audit projection: freshness, diversity, polish")
+    audit_cmd.add_argument("--also", action="append", default=[],
+                           help="additional campaign roots to include")
+    audit_cmd.add_argument("--history-root", action="append", default=[],
+                           help="directory holding historical runs (default: repo runs/)")
+
+    peers_cmd = commands.add_parser(
+        "peers", help="Cross-campaign claims and conclusions (read-only)")
+    peers_cmd.add_argument("--also", action="append", default=[],
+                           help="additional campaign roots to include")
     return p
 
 
@@ -147,6 +161,14 @@ def main(argv=None) -> int:
                                  metadata=_json_object(args.metadata, "metadata"),
                                  context=_json_object(args.context, "context"))
             _print({"root": str(lab.workspace.root), "campaign": asdict(lab.campaign)})
+            return 0
+        if args.command == "audit":
+            roots = [args.root, *args.also]
+            _print([audit_campaign(root, history_roots=args.history_root or None,
+                                   current_roots=roots) for root in roots])
+            return 0
+        if args.command == "peers":
+            _print(peers_view([args.root, *args.also]))
             return 0
         lab = Lab.open(args.root)
         if args.command == "status":
