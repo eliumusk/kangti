@@ -35,7 +35,8 @@ target + task + fixed reward + read-only history
 - **Codex**：唯一决策者。直接读文件和 artifact，不启动子智能体，不依赖自动策略层。
 - **Lab facade**：唯一事实写入入口；记录 experiment、candidate、evaluation、observation 和 tool run。
 - **Journal**：append-only 事实流；memory 只是从 journal 重建的只读视图，不是第二事实源。
-- **Tools**：可插拔科学动作；当前 `builtin-science` adapter 调用固定 `src/tools.py`。
+- **Tools**：可插拔科学动作；`builtin-science` 调用固定 `src/tools.py`，
+  `boltzgen` 生成新的 VHH backbone/pose 并把候选结构交给同一 evaluator。
 - **Evaluator**：固定 15 规则 reward；不改阈值、不补默认值、不隐藏失败。
 - **GPU**：认为资源充足；不设搜索时间预算或候选配额。超时只用于防止进程挂死。
 

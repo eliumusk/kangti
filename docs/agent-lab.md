@@ -185,11 +185,13 @@ journal 完整恢复，架构就没有变。
 - `ToolService` 在执行前后写 `tool_started/tool_completed`，异常也写失败记录；
 - journal 只保存紧凑 summary 和 artifact 路径，stdout/stderr 等大对象留在文件里。
 
-`src/lab/tools/science.py` 已把固定科学 CLI 的 `inspect / number / design / sample /
-predict / reward / doctor` 接成 adapter；`src/lab/reward_evaluator.py` 只负责把 reward
-结果写回 evaluation，不解释或修改判定。后续生成器按同一窄接口增加 adapter，由 launcher
-组装 registry。工具帮助和必带参数放在工具自身或 registry 描述中，不复制进 agent 主提示词。
-新增工具不能顺带改变搜索策略。
+`src/lab/tools/science.py` 把固定科学 CLI 的 `inspect / number / design / sample /
+predict / reward / doctor` 接成 adapter；`src/lab/tools/boltzgen.py` 把 pinned BoltzGen
+的 `nanobody-anything` 接成 `generate`。生成器只返回候选结构和 metrics，生成结果仍须由
+agent 显式注册并交给固定 evaluator；adapter 不替 agent 选 design、不自动提交 reward。
+`src/lab/reward_evaluator.py` 只负责把 reward 结果写回 evaluation，不解释或修改判定。
+工具帮助和必带参数放在工具自身或 registry 描述中，不复制进 agent 主提示词；新增工具不能
+顺带改变搜索策略。
 
 reward 是批量 evaluator：一次 `evaluation run` 会把候选按可用 GPU 数切成独立 shard，
 并发调用固定 reward，每个 shard 保留自己的 request、output 和续跑状态，最后按 candidate
@@ -223,6 +225,7 @@ src/lab/
   tools/registry.py  名字注册表
   tools/command.py   subprocess adapter
   tools/science.py   固定科学 CLI adapter
+  tools/boltzgen.py  BoltzGen VHH pose generator adapter
   tools/service.py   工具执行 + ToolRun 记录
   reward_evaluator.py fixed reward -> Evaluation 写回
 ```
@@ -292,9 +295,14 @@ agent 需要时可以自己写脚本，但候选必须注册、评分必须走 e
 ## 14. 当前实现和实测结论
 
 已实现：journal、workspace、memory、facade、evaluation 编排、ToolRun、registry、
-command adapter、真实 science/reward adapter、Codex launcher、CLI、GPU reward sharding
-和纵向测试。`evaluation run` 默认复用同一 experiment/candidate/protocol 的 completed
+command adapter、真实 science/reward adapter、BoltzGen pose generator、Codex launcher、
+CLI、GPU reward sharding 和纵向测试。`evaluation run` 默认复用同一
+experiment/candidate/protocol 的 completed
 或 requested 记录；只有显式 `--reevaluate` 才生成重测，避免续跑时重复 request。
+
+BoltzGen smoke（2026-10-22，`cfl1`，4 designs / budget 2）验证了 GPU lease、完整五步
+pipeline、CIF→PDB、目标 A 链/设计 B 链一致性，以及 candidate 注册和 reward 预检。生成
+器自身的 `final_designs_metrics_*.csv` 只用于排序和诊断；是否通过由固定 reward 决定。
 
 2026-10-21 的 `arc-nl` campaign 完成第一次端到端验证：127 个候选、145 次工具调用、
 54 个通过（53 个 exact-sequence fresh、52 个 fresh CDR3）。全 CDR 重采样分支为 48/101

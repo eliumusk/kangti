@@ -14,7 +14,7 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
-from .tools import ToolService, science_registry
+from .tools import ToolService, lab_registry, science_registry
 
 
 def parser() -> argparse.ArgumentParser:
@@ -195,7 +195,7 @@ def _observation(lab: Lab, args) -> int:
 
 
 def _tool(lab: Lab, args) -> int:
-    registry = science_registry()
+    registry = lab_registry()
     if args.tool_command == "list":
         _print(registry.describe())
         return 0

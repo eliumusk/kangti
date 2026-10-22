@@ -96,7 +96,8 @@ class LabCliTests(unittest.TestCase):
         payload = self.root / "inspect.json"
         payload.write_text(json.dumps({"structure": "seed.pdb"}))
         listed = self.invoke("tool", "list")
-        self.assertEqual(listed[0]["name"], "builtin-science")
+        self.assertEqual({item["name"] for item in listed},
+                         {"boltzgen", "builtin-science"})
         described = self.invoke("tool", "describe", "--name", "builtin-science")
         self.assertIn("inspect", described["actions"])
         run = self.invoke("tool", "run", "--name", "builtin-science", "--action", "inspect",

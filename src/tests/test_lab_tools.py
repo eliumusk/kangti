@@ -7,6 +7,7 @@ import unittest
 
 from lab import Lab
 from lab.tools.base import ToolContext, ToolRequest, ToolResult
+from lab.tools import lab_registry
 from lab.tools.command import CommandTool
 from lab.tools.registry import ToolRegistry
 from lab.tools.science import ScienceTool, _find_result, science_registry
@@ -59,6 +60,12 @@ class ToolRegistryTests(unittest.TestCase):
         self.assertEqual(description["name"], "builtin-science")
         self.assertIn("inspect", description["actions"])
         self.assertIn("reward", description["actions"])
+
+    def test_lab_registry_exposes_generation_and_evaluation_tools(self):
+        registry = lab_registry()
+        self.assertEqual(registry.names(), ("boltzgen", "builtin-science"))
+        described = {item["name"]: item for item in registry.describe()}
+        self.assertIn("generate", described["boltzgen"]["actions"])
 
     def test_resumable_tool_result_is_found_in_the_latest_attempt(self):
         with tempfile.TemporaryDirectory() as temporary:
