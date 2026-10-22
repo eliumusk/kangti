@@ -46,6 +46,21 @@ def inside(root, relative):
     return resolved
 
 
+def repo_path(root, relative):
+    """Resolve a repository-pinned resource path (config or manifest entry).
+
+    `inside` guards untrusted artifact paths against escaping the workspace and
+    therefore resolves symlinks; a dev worktree shares `assets/` through a
+    symlink, so repository assets would "escape" it although they are pinned
+    by config.toml or a manifest, not chosen by the agent. This resolver joins
+    without resolving, which also preserves venv interpreter invocation paths.
+    """
+    value = Path(relative)
+    if value.is_absolute():
+        raise ValueError("Repository asset paths must be relative")
+    return Path(root) / value
+
+
 def sequence_changes(original, sequence):
     """1-based (position, before, after) differences between two equal-length sequences."""
     return [(i, a, b) for i, (a, b) in enumerate(zip(original, sequence), 1) if a != b]
@@ -73,7 +88,7 @@ def file_hash(path):
 
 
 def verified_file(root, entry):
-    path = inside(root, entry["path"])
+    path = repo_path(root, entry["path"])
     if not path.is_file() or file_hash(path) != entry["sha256"]:
         raise ValueError(f"Registered artifact checksum mismatch: {entry['path']}")
     return path

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import shutil
 
-from utils import file_hash, inside, read_json, sequence_changes, write_json
+from utils import file_hash, inside, read_json, repo_path, sequence_changes, write_json
 from biology.structures import pdb_sequences
 from runtime import run_process
 
@@ -36,7 +36,7 @@ def verify_installation(root, cfg):
     if manifest["commit"] != cfg["commit"] or manifest["model"] != cfg["model"]:
         raise ValueError("ProteinMPNN version differs from configured installation")
     for entry in manifest["files"]:
-        if file_hash(inside(root, entry["path"])) != entry["sha256"]:
+        if file_hash(repo_path(root, entry["path"])) != entry["sha256"]:
             raise ValueError(f"ProteinMPNN resource changed: {entry['path']}")
     return manifest
 

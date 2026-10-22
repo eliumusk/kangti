@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 
 from runtime import run_process
-from utils import file_hash, inside, verified_file, write_json
+from utils import file_hash, repo_path, verified_file, write_json
 
 # The job name used when a single candidate runs on its own (the standalone `predict`
 # tool). A batch names every job after its candidate id instead.
@@ -89,16 +89,15 @@ def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None):
     script = verified_file(root, cfg["af3_script"])
     weights = verified_file(root, cfg["af3_weights"])
     # A venv interpreter normally symlinks to /usr/bin/python. Preserve its
-    # invocation path (and hence venv) while validating the configured directory.
-    interpreter = Path(cfg["af3_python"])
-    python = inside(root, interpreter.parent) / interpreter.name
+    # invocation path (and hence venv) while accepting worktree-shared assets.
+    python = repo_path(root, cfg["af3_python"])
     argv = [str(python), str(script),
             "--input_dir", str(inputs), "--model_dir", str(weights.parent),
             "--output_dir", str(directory / "output"), "--run_data_pipeline=false", "--run_inference=true",
             "--num_recycles", str(protocol["num_recycles"]), "--num_diffusion_samples", str(protocol["num_diffusion_samples"]),
             "--buckets", ",".join(str(x) for x in protocol["buckets"]),
             "--flash_attention_implementation", protocol["flash_attention_implementation"],
-            "--compress_large_output_files=false", "--jax_compilation_cache_dir", str(inside(root, cfg["jax_cache"]))]
+            "--compress_large_output_files=false", "--jax_compilation_cache_dir", str(repo_path(root, cfg["jax_cache"]))]
     env = af3_environment(root, cfg)
     if not env.get("CUDA_VISIBLE_DEVICES"):
         raise ValueError("Live AF3 evaluator requires a leased GPU")
