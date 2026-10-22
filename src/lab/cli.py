@@ -16,7 +16,8 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
-from .tools import ToolService, boltzgen_registry, rfantibody_registry, science_registry
+from .tools import (ToolService, boltzgen_registry, iggm_registry,
+                    rfantibody_registry, science_registry)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -158,16 +159,26 @@ def parser() -> argparse.ArgumentParser:
     rfantibody.add_argument("--loops", default="H1:7,H2:6,H3:5-13", help="CDR length spec")
     rfantibody.add_argument("--experiment")
 
+    iggm = commands.add_parser(
+        "iggm", help="Pinned IgGM CDR co-design generator (generation is not evaluation)")
+    iggm.add_argument("--num-samples", type=int, default=8,
+                      help="designs per call, 1..32")
+    iggm.add_argument("--temperature", type=float, default=1.0,
+                      help="sampling temperature, 0.1..1.5")
+    iggm.add_argument("--region", choices=("cdr3", "cdr-all"), default="cdr3",
+                      help="CDR region to redesign")
+    iggm.add_argument("--experiment")
+
     audit_cmd = commands.add_parser(
         "audit", help="Read-only audit projection: freshness, diversity, polish")
-    audit_cmd.add_argument("--also", action="append", default=[],
+    audit_cmd.add_argument("--also", action="append", type=Path, default=[],
                            help="additional campaign roots to include")
-    audit_cmd.add_argument("--history-root", action="append", default=[],
+    audit_cmd.add_argument("--history-root", action="append", type=Path, default=[],
                            help="directory holding historical runs (default: repo runs/)")
 
     peers_cmd = commands.add_parser(
         "peers", help="Cross-campaign claims and conclusions (read-only)")
-    peers_cmd.add_argument("--also", action="append", default=[],
+    peers_cmd.add_argument("--also", action="append", type=Path, default=[],
                            help="additional campaign roots to include")
     return p
 
@@ -207,6 +218,8 @@ def main(argv=None) -> int:
             return _boltzgen(lab, args)
         if args.command == "rfantibody":
             return _rfantibody(lab, args)
+        if args.command == "iggm":
+            return _iggm(lab, args)
         raise ValueError(f"unknown command: {args.command}")
     except Exception as exc:
         print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}"},
@@ -341,6 +354,15 @@ def _rfantibody(lab: Lab, args) -> int:
                "loops": args.loops}
     run = ToolService(lab, rfantibody_registry()).run(
         "rfantibody", "generate", payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
+
+
+def _iggm(lab: Lab, args) -> int:
+    payload = {"num_samples": args.num_samples, "temperature": args.temperature,
+               "region": args.region}
+    run = ToolService(lab, iggm_registry()).run(
+        "iggm", "generate", payload, experiment_id=args.experiment)
     _print(asdict(run))
     return 0 if run.status == "completed" else 1
 
