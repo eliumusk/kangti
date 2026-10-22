@@ -16,7 +16,7 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
-from .tools import ToolService, boltzgen_registry, science_registry
+from .tools import ToolService, boltzgen_registry, rfantibody_registry, science_registry
 
 
 def parser() -> argparse.ArgumentParser:
@@ -149,6 +149,15 @@ def parser() -> argparse.ArgumentParser:
     boltzgen.add_argument("--scaffold", default="7eow")
     boltzgen.add_argument("--experiment")
 
+    rfantibody = commands.add_parser(
+        "rfantibody", help="Pinned RFantibody three-stage VHH generator (generation is not evaluation)")
+    rfantibody.add_argument("--num-designs", type=int, default=16,
+                            help="backbones before filtering, 1..128")
+    rfantibody.add_argument("--seqs-per-struct", type=int, default=4,
+                            help="ProteinMPNN sequences per backbone, 1..8")
+    rfantibody.add_argument("--loops", default="H1:7,H2:6,H3:5-13", help="CDR length spec")
+    rfantibody.add_argument("--experiment")
+
     audit_cmd = commands.add_parser(
         "audit", help="Read-only audit projection: freshness, diversity, polish")
     audit_cmd.add_argument("--also", action="append", default=[],
@@ -196,6 +205,8 @@ def main(argv=None) -> int:
             return _atom(lab, args)
         if args.command == "boltzgen":
             return _boltzgen(lab, args)
+        if args.command == "rfantibody":
+            return _rfantibody(lab, args)
         raise ValueError(f"unknown command: {args.command}")
     except Exception as exc:
         print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}"},
@@ -321,6 +332,15 @@ def _boltzgen(lab: Lab, args) -> int:
                "scaffold": args.scaffold}
     run = ToolService(lab, boltzgen_registry()).run(
         "boltzgen", "generate", payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
+
+
+def _rfantibody(lab: Lab, args) -> int:
+    payload = {"num_designs": args.num_designs, "seqs_per_struct": args.seqs_per_struct,
+               "loops": args.loops}
+    run = ToolService(lab, rfantibody_registry()).run(
+        "rfantibody", "generate", payload, experiment_id=args.experiment)
     _print(asdict(run))
     return 0 if run.status == "completed" else 1
 

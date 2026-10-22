@@ -9,6 +9,7 @@ from .base import Tool, ToolContext, ToolRequest, ToolResult
 from .boltzgen import BoltzgenTool, boltzgen_registry
 from .command import CommandTool
 from .registry import ToolRegistry
+from .rfantibody import RfantibodyTool, rfantibody_registry
 from .science import ScienceAtom, science_registry
 from .service import ToolService
 
@@ -17,9 +18,11 @@ def lab_registry() -> ToolRegistry:
     """The complete tool surface used by the lab CLI."""
     registry = science_registry()
     registry.register(BoltzgenTool())
+    registry.register(RfantibodyTool())
     return registry
 
 
 __all__ = ["CommandTool", "Tool", "ToolContext", "ToolRegistry", "ToolRequest",
            "ToolResult", "ToolService", "ScienceAtom", "BoltzgenTool",
-           "lab_registry", "science_registry", "boltzgen_registry"]
+           "RfantibodyTool", "lab_registry", "science_registry",
+           "boltzgen_registry", "rfantibody_registry"]
