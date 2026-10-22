@@ -285,6 +285,7 @@ def audit(root: Path, *, history_roots=None, history=None, current_roots=()) -> 
         "fresh_pass_rate": round(len(fresh) / len(evaluated), 4) if evaluated else None,
         "unique_pass_cdr3": len({cdr3(candidate) for candidate in passed}),
         "unique_fresh_cdr3": len({cdr3(candidate) for candidate in fresh}),
+        "unique_pass_sequences": len({candidate.sequence for candidate in passed}),
         "diversity_fresh_pass": {
             "cdr3": _distance_summary([cdr3(candidate) for candidate in fresh]),
             "full": _distance_summary([candidate.sequence for candidate in fresh]),
