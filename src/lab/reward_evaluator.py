@@ -65,7 +65,7 @@ class RewardEvaluator:
         report = None
         while True:
             tool_run = self.tools.run(
-                "builtin-science", "reward",
+                "reward", "reward",
                 {"candidates": request_relative, "output": output},
                 experiment_id=experiment_id,
             )

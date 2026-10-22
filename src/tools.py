@@ -46,8 +46,11 @@ def parser():
     for name in ("inspect", "number", "design", "sample", "predict", "reward", "doctor"):
         tool = commands.add_parser(name)
         tool.add_argument("--output", required=True, help="New output directory, relative to run/workspace")
-        if name in ("number", "design", "predict"):
+        if name in ("number", "predict"):
             tool.add_argument("--sequence", required=True)
+        if name == "design":
+            tool.add_argument("--sequence", help="Single VHH sequence; exactly one of --sequence/--input")
+            tool.add_argument("--input", help="JSON array file of {sequence, seed?, source?} for batch design")
         if name in ("design", "sample"):
             tool.add_argument("--source", help="A/B PDB relative to workspace; defaults to target seed")
             tool.add_argument("--seed", type=int, default=20260929)

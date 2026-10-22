@@ -18,7 +18,7 @@ PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
 - `src/lab/`：campaign、journal、memory、facade、tool service、evaluation、launcher。
 - `src/biology/`：固定科学计算与 reward rules；不含 agent 决策。
 - `src/tools.py`、`step.py`、`runtime.py`：科学 CLI、GPU 租约、进程与超时；当前 lab 的
-  `builtin-science` adapter 直接调用它们。
+  各科学原子工具（`design`/`sample`/`reward` 等）直接调用它们。
 - `src/settings.py`、`utils.py`：配置、路径、哈希、JSON 与 journal 基础设施。
 - `targets/`：每个抗原/site 的输入与证据；不改证据等级。
 - `prompts/lab.md`：当前 agent 提示词。

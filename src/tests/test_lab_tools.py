@@ -10,7 +10,7 @@ from lab.tools.base import ToolContext, ToolRequest, ToolResult
 from lab.tools import lab_registry
 from lab.tools.command import CommandTool
 from lab.tools.registry import ToolRegistry
-from lab.tools.science import ScienceTool, _find_result, science_registry
+from lab.tools.science import _find_result, science_registry
 from lab.tools.service import ToolService
 
 
@@ -55,17 +55,17 @@ class ToolRegistryTests(unittest.TestCase):
         registry.register(replacement, replace=True)
         self.assertEqual(registry.get("fake"), replacement)
 
-    def test_science_registry_describes_its_actions(self):
-        description = science_registry().describe()[0]
-        self.assertEqual(description["name"], "builtin-science")
-        self.assertIn("inspect", description["actions"])
-        self.assertIn("reward", description["actions"])
+    def test_science_registry_exposes_one_atom_per_command(self):
+        described = {item["name"]: item for item in science_registry().describe()}
+        self.assertEqual(set(described),
+                         {"inspect", "number", "design", "sample", "predict", "reward", "doctor"})
+        self.assertIn("sequence(s)", described["design"]["description"])
 
     def test_lab_registry_exposes_generation_and_evaluation_tools(self):
         registry = lab_registry()
-        self.assertEqual(registry.names(), ("boltzgen", "builtin-science"))
-        described = {item["name"]: item for item in registry.describe()}
-        self.assertIn("generate", described["boltzgen"]["actions"])
+        self.assertIn("boltzgen", registry.names())
+        self.assertIn("design", registry.names())
+        self.assertIn("reward", registry.names())
 
     def test_resumable_tool_result_is_found_in_the_latest_attempt(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -182,12 +182,13 @@ class ToolServiceTests(unittest.TestCase):
         (self.root / "seed.pdb").write_text(
             (Path(__file__).resolve().parents[2] / "targets/cfl1/seed-complex.pdb").read_text())
         run = ToolService(self.lab, science_registry()).run(
-            "builtin-science", "inspect", {"structure": "seed.pdb"},
+            "inspect", "inspect", {"structure": "seed.pdb"},
             experiment_id=self.experiment.id)
         self.assertEqual(run.status, "completed", run.outputs)
         sequences = run.outputs["summary"]["chain_sequences"]
         self.assertEqual(sorted(sequences), ["A", "B"])
         self.assertEqual(len(sequences["B"]), 114)
+        self.assertEqual(run.tool, "inspect")
 
 
 if __name__ == "__main__":

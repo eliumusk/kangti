@@ -186,12 +186,12 @@ journal 完整恢复，架构就没有变。
 - journal 只保存紧凑 summary 和 artifact 路径，stdout/stderr 等大对象留在文件里。
 
 `src/lab/tools/science.py` 把固定科学 CLI 的 `inspect / number / design / sample /
-predict / reward / doctor` 接成 adapter；`src/lab/tools/boltzgen.py` 把 pinned BoltzGen
-的 `nanobody-anything` 接成 `generate`。生成器只返回候选结构和 metrics，生成结果仍须由
-agent 显式注册并交给固定 evaluator；adapter 不替 agent 选 design、不自动提交 reward。
-`src/lab/reward_evaluator.py` 只负责把 reward 结果写回 evaluation，不解释或修改判定。
-工具帮助和必带参数放在工具自身或 registry 描述中，不复制进 agent 主提示词；新增工具不能
-顺带改变搜索策略。
+predict / reward / doctor` 接成七个独立原子工具，每个以 `lab <动词>` 直接暴露；
+`src/lab/tools/boltzgen.py` 把 pinned BoltzGen 的 `nanobody-anything` 接成 `lab boltzgen`。
+生成器只返回候选结构和 metrics，生成结果仍须由 agent 显式注册并交给固定 evaluator；
+adapter 不替 agent 选 design、不自动提交 reward。`src/lab/reward_evaluator.py` 只负责把
+reward 结果写回 evaluation，不解释或修改判定。工具帮助和必带参数由各命令的 `--help`
+提供，不复制进 agent 主提示词；新增工具不能顺带改变搜索策略。
 
 reward 是批量 evaluator：一次 `evaluation run` 会把候选按可用 GPU 数切成独立 shard，
 并发调用固定 reward，每个 shard 保留自己的 request、output 和续跑状态，最后按 candidate
@@ -224,7 +224,7 @@ src/lab/
   tools/base.py      Tool / ToolRequest / ToolResult / ToolContext
   tools/registry.py  名字注册表
   tools/command.py   subprocess adapter
-  tools/science.py   固定科学 CLI adapter
+  tools/science.py   七个科学原子工具（inspect/number/design/sample/predict/reward/doctor）
   tools/boltzgen.py  BoltzGen VHH pose generator adapter
   tools/service.py   工具执行 + ToolRun 记录
   reward_evaluator.py fixed reward -> Evaluation 写回
@@ -240,16 +240,19 @@ src/lab/
 
 ## 10. Agent 接口
 
-CLI 只暴露高频、可校验的动作：
+CLI 只暴露高频、可校验的动作，全部是 `lab <命令>` 的平面形式；科学原子与生成器
+每个一个动词，参数由各命令的 `--help` 提供：
 
 ```bash
 lab --root <campaign> init --target cfl1 --site cfl1-vhh-exploration
 lab --root <campaign> experiment start --hypothesis "..."
 lab --root <campaign> experiment show --id <exp-id>
+lab --root <campaign> inspect --structure seed.pdb
+lab --root <campaign> sample --source parent.pdb --positions cdr3 --count 32 --experiment <exp-id>
+lab --root <campaign> design --input sequences.json --experiment <exp-id>
+lab --root <campaign> boltzgen --num-designs 16 --budget 8 --experiment <exp-id>
 lab --root <campaign> candidate register --experiment <exp-id> --input candidates.json
-lab --root <campaign> evaluation request --experiment <exp-id> --candidate <cand-id>
-lab --root <campaign> evaluation complete --id <eval-id> --status completed --verdict pass
-lab --root <campaign> evaluation list --experiment <exp-id>
+lab --root <campaign> evaluation run --experiment <exp-id> --candidate <cand-id>
 lab --root <campaign> observation add --experiment <exp-id> --text "..."
 lab --root <campaign> experiment close --id <exp-id> --conclusion "..."
 lab --root <campaign> status

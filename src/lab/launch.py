@@ -93,7 +93,6 @@ def build_prompt(lab: Lab, task: str) -> str:
         "journal": str(workspace / "journal.jsonl"),
         "artifacts": str(workspace / "artifacts"),
         "lab_command": str(launcher),
-        "tool_describe_command": f"{launcher} tool describe --name builtin-science",
         "target": target,
         "history": context.get("history", []),
     }
@@ -136,10 +135,11 @@ def install_readme(root: Path) -> Path:
         "console 和最终消息在 `launches/launch-NNN/`。\n\n"
         "```bash\n"
         ".bin/lab status\n"
-        ".bin/lab tool describe --name builtin-science\n"
+        ".bin/lab design --help\n"
         ".bin/lab experiment start --hypothesis \"...\"\n"
         ".bin/lab experiment show --id <exp>\n"
         "```\n\n"
+        "所有工具都是 `lab <名字>` 的平面命令；参数用 `--help` 查看。\n"
         "工具参数中的路径都是本 campaign 内的相对路径；GPU 租约、环境和超时由工具处理。\n",
         encoding="utf-8")
     return path

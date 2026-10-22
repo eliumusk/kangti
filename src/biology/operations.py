@@ -26,8 +26,46 @@ def number(context, args, directory):
 
 
 def design(context, args, directory):
+    """Build one or many VHH structures on a backbone with the pinned repacker.
+
+    Single mode (`--sequence`) keeps the historical result shape. Batch mode
+    (`--input`, a JSON array of {sequence, seed?, source?}) runs the same build
+    per item and returns `{"designs": [...]}` so one call can prepare a whole
+    batch. No item is ever silently skipped: the first invalid item fails the
+    call, exactly as N separate single calls would.
+    """
     workspace = Path(context["workspace"])
     from biology.repack import build
+    if args.get("input") is not None and args.get("sequence") is not None:
+        raise ValueError("design accepts exactly one of --sequence or --input")
+    if args.get("input") is not None:
+        items = read_json(inside(workspace, args["input"]))
+        if not isinstance(items, list) or not items:
+            raise ValueError("design --input must be a nonempty JSON array")
+        designs = []
+        for index, item in enumerate(items, 1):
+            if not isinstance(item, dict):
+                raise ValueError(f"design item {index} must be an object")
+            sequence = item.get("sequence")
+            if not isinstance(sequence, str) or not sequence:
+                raise ValueError(f"design item {index} needs a sequence")
+            seed = item.get("seed", args["seed"])
+            if type(seed) is not int:
+                raise ValueError(f"design item {index} seed must be an integer")
+            source_name = item.get("source", args.get("source"))
+            source = inside(workspace, source_name) if source_name else Path(context["target"]["structure_path"])
+            output = directory / f"design-{index:03d}.pdb"
+            result = build(source, sequence, output, seed)
+            designs.append({
+                "sequence": sequence,
+                "seed": seed,
+                "structure_file": str(output.relative_to(workspace)),
+                "mutation_count": len(result.get("mutations") or ()),
+                "local_rosetta_energy": result.get("local_rosetta_energy"),
+            })
+        return {"designs": designs, "count": len(designs)}
+    if args.get("sequence") is None:
+        raise ValueError("design requires exactly one of --sequence or --input")
     source = inside(workspace, args["source"]) if args.get("source") else Path(context["target"]["structure_path"])
     result = build(source, args["sequence"], directory / "design.pdb", args["seed"])
     result["structure_file"] = str((directory / "design.pdb").relative_to(workspace))

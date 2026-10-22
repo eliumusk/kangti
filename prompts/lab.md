@@ -42,18 +42,20 @@
 
 ## 工具
 
-- 先查看工具帮助或 registry 描述，使用真实参数和路径，不猜接口。
+- 每个工具都是 `lab <名字>` 的平面命令；参数用 `lab <名字> --help` 查看，不猜接口。
 - 生成器产生的是新假设，不自动等于更优候选；先看它改变了哪个失败轴，再交给固定 evaluator。
 - 工具失败是证据，不是异常噪声：记录输入、错误和可恢复方式，再决定是否重试或换方法。
 - 候选结构应来自实际生成或设计过程，保留原始结构文件；不要用评分预测结构回填设计结构。
 - 工具自己处理 GPU 租约、CUDA 可见性、超时和科学环境。不要检查或修改 GPU 配置，
   也不要手动设置 `CUDA_VISIBLE_DEVICES`；直接调用工具即可。
+- `design` 支持批量：`--input` 一个 JSON 数组文件（每项 `{sequence, seed?, source?}`），
+  一次调用产出整批结构。成批生产时优先用批量入口，不要逐条调用。
 - `evaluation run` 可以一次接收多个独立 candidate；整批提交后，harness 会按可用 GPU
   分片并行评分并合并结果。不要为了并行而手工拆成多次串行评分调用。
 - `evaluation run` 默认是幂等的：同一 experiment/candidate/protocol 已有 completed 或
   requested 记录时会复用。只有确实要重测时才加 `--reevaluate`，并说明原因。
-- 工具契约以 `lab tool describe` 和 `--help` 为准。除非工具报错且帮助不足以解决，
-  不要把时间花在审计 harness 源码上；你的工作是设计抗体，不是审查实验室实现。
+- 除非工具报错且 `--help` 不足以解决，不要把时间花在审计 harness 源码上；
+  你的工作是设计抗体，不是审查实验室实现。
 
 ## 机器接口
 
@@ -65,22 +67,31 @@ Campaign 顶层只有 `lab.json`、`journal.jsonl`、`artifacts/`、`inputs/` �
 `task.md`/`prompt.md`。没有额外的 README 需要寻找。
 
 ```bash
-lab tool list
-lab tool describe --name builtin-science
+# 记录与恢复
 lab experiment start --hypothesis "..."
-lab tool run --name builtin-science --action inspect --experiment <exp> --input payload.json
-lab tool run --name builtin-science --action sample --experiment <exp> --input payload.json
-lab tool run --name builtin-science --action design --experiment <exp> --input payload.json
-lab candidate register --experiment <exp> --input candidates.json
-lab evaluation run --experiment <exp> --candidate <cand> [--candidate <cand> ...]
 lab experiment show --id <exp>
 lab observation add --experiment <exp> --text "..."
 lab experiment close --id <exp> --conclusion "..."
+
+# 科学原子（每个都是 `lab <动词>`，参数见各自的 --help）
+lab inspect --structure seed.pdb --experiment <exp>
+lab number --sequence <SEQ>
+lab sample --source parent.pdb --positions cdr3 --count 32 --temperature 0.5 --experiment <exp>
+lab design --sequence <SEQ> --source parent.pdb --experiment <exp>          # 单条
+lab design --input sequences.json --experiment <exp>                        # 批量
+lab predict --sequence <SEQ> --experiment <exp>
+lab boltzgen --num-designs 16 --budget 8 --experiment <exp>                 # 生成器
+lab doctor
+
+# 注册与评分（固定 reward，幂等，GPU 分片并行）
+lab candidate register --experiment <exp> --input candidates.json
+lab evaluation run --experiment <exp> --candidate <cand> [--candidate <cand> ...]
 ```
 
-`tool run` 的 payload 和 `candidate register` 的输入都是 JSON；`--input -` 从 stdin 读取。
-`evaluation run` 会调用固定 reward、处理续跑并把逐规则结果写回 journal。不要手工编辑
-threshold、journal 或 evaluation 状态来制造 verdict。
+`candidate register` 的输入是 JSON 数组（`id` 可选、`sequence`、`structure_file`，
+可选 `parent_ids`/`origin`/`metadata`）；`--input -` 从 stdin 读取。`evaluation run`
+会调用固定 reward、处理续跑并把逐规则结果写回 journal。不要手工编辑 threshold、
+journal 或 evaluation 状态来制造 verdict。
 
 ## 结束一次 experiment
 

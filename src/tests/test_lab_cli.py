@@ -89,23 +89,23 @@ class LabCliTests(unittest.TestCase):
         self.assertEqual(payload["status"], "error")
         self.assertIn("MemoryStateError", payload["error"])
 
-    def test_science_tool_is_discoverable_and_journaled(self):
+    def test_science_commands_are_flat_and_journaled(self):
         self.invoke("init", "--target", "cfl1", "--site", "cfl1-vhh-exploration")
         shutil.copyfile(ROOT / "targets/cfl1/seed-complex.pdb", self.root / "seed.pdb")
         experiment = self.invoke("experiment", "start", "--hypothesis", "inspect seed")
-        payload = self.root / "inspect.json"
-        payload.write_text(json.dumps({"structure": "seed.pdb"}))
-        listed = self.invoke("tool", "list")
-        self.assertEqual({item["name"] for item in listed},
-                         {"boltzgen", "builtin-science"})
-        described = self.invoke("tool", "describe", "--name", "builtin-science")
-        self.assertIn("inspect", described["actions"])
-        run = self.invoke("tool", "run", "--name", "builtin-science", "--action", "inspect",
-                          "--experiment", experiment["id"], "--input", str(payload))
+        run = self.invoke("inspect", "--structure", "seed.pdb",
+                          "--experiment", experiment["id"])
         self.assertEqual(run["status"], "completed", run)
+        self.assertEqual(run["tool"], "inspect")
         self.assertEqual(len(run["outputs"]["summary"]["chain_sequences"]["B"]), 114)
         detail = self.invoke("experiment", "show", "--id", experiment["id"])
         self.assertEqual(detail["tool_runs"][0]["id"], run["id"])
+
+    def test_design_requires_exactly_one_of_sequence_or_input(self):
+        self.invoke("init", "--target", "cfl1", "--site", "cfl1-vhh-exploration")
+        result = run_lab(self.root, "design")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("exactly one", json.loads(result.stderr)["error"])
 
 
 if __name__ == "__main__":

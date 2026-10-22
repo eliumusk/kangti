@@ -15,7 +15,7 @@ task 拼接，原文、哈希和 console 一起归档在 campaign 的 `launches/
 6. near-miss、de novo、换 pose、换生成器都是候选路线，由 agent 根据失败轴选择。
 7. 不因程序没有要求就停止；确认路线无信息增益时写下证据并停止。
 
-具体工具参数、靶点知识和当前任务不写进长期提示词，分别由 `lab tool describe`、target
+具体工具参数、靶点知识和当前任务不写进长期提示词，分别由各 `lab <命令> --help`、target
 context 和 `task.md` 提供。
 
 ## 演进规则

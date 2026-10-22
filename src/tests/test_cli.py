@@ -50,5 +50,29 @@ class BuiltinToolTests(unittest.TestCase):
             self.assertEqual(report["status"], "failed")
             self.assertIn("missing.pdb", report["error"])
 
+    def test_design_batch_input_is_validated_before_any_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            batch = workspace / "batch.json"
+            batch.write_text("[]")
+            result = run_cli([str(SRC / "tools.py"), "--target", "pdl1", "--workspace", str(workspace),
+                              "design", "--output", "call-01", "--input", "batch.json"], cwd=ROOT)
+            self.assertEqual(result.returncode, 1)
+            report = json.loads(result.stdout.strip().splitlines()[-1])
+            self.assertEqual(report["status"], "failed")
+            self.assertIn("nonempty JSON array", report["error"])
+
+    def test_design_rejects_both_sequence_and_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            batch = workspace / "batch.json"
+            batch.write_text(json.dumps([{"sequence": "ACDE"}]))
+            result = run_cli([str(SRC / "tools.py"), "--target", "pdl1", "--workspace", str(workspace),
+                              "design", "--output", "call-01", "--sequence", "ACDE",
+                              "--input", "batch.json"], cwd=ROOT)
+            self.assertEqual(result.returncode, 1)
+            report = json.loads(result.stdout.strip().splitlines()[-1])
+            self.assertIn("exactly one", report["error"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,7 +14,7 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
-from .tools import ToolService, lab_registry, science_registry
+from .tools import ToolService, boltzgen_registry, science_registry
 
 
 def parser() -> argparse.ArgumentParser:
@@ -77,23 +77,65 @@ def parser() -> argparse.ArgumentParser:
     eval_run.add_argument("--reevaluate", action="store_true",
                           help="create new requests instead of reusing completed/pending evaluations")
 
-    tool = commands.add_parser("tool", help="Pluggable science tools")
-    tool_commands = tool.add_subparsers(dest="tool_command", required=True)
-    tool_commands.add_parser("list")
-    tool_describe = tool_commands.add_parser("describe")
-    tool_describe.add_argument("--name", default="builtin-science")
-    tool_run = tool_commands.add_parser("run")
-    tool_run.add_argument("--name", default="builtin-science")
-    tool_run.add_argument("--action", required=True)
-    tool_run.add_argument("--experiment")
-    tool_run.add_argument("--input", required=True, help="JSON payload file, or - for stdin")
-
     observation = commands.add_parser("observation", help="Agent observations")
     obs_commands = observation.add_subparsers(dest="observation_command", required=True)
     obs_add = obs_commands.add_parser("add")
     obs_add.add_argument("--experiment", required=True)
     obs_add.add_argument("--text", required=True)
     obs_add.add_argument("--evidence", action="append", default=[])
+
+    # --- flat science commands: one verb, one atomic tool --------------------
+    inspect = commands.add_parser("inspect", help="Read chain sequences from a PDB")
+    inspect.add_argument("--structure", required=True, help="workspace-relative PDB path")
+    inspect.add_argument("--experiment")
+
+    number = commands.add_parser("number", help="ANARCII numbering check on a VHH sequence")
+    number.add_argument("--sequence", required=True)
+    number.add_argument("--experiment")
+
+    design = commands.add_parser(
+        "design", help="Build structure(s) for sequence(s) with PyRosetta repack")
+    design.add_argument("--sequence", help="single VHH sequence; exactly one of --sequence/--input")
+    design.add_argument("--input",
+                        help="JSON array file of {sequence, seed?, source?} for batch design")
+    design.add_argument("--source",
+                        help="workspace-relative A/B PDB backbone; defaults to target seed")
+    design.add_argument("--seed", type=int, default=20260929)
+    design.add_argument("--experiment")
+
+    sample = commands.add_parser(
+        "sample", help="Sample sequences on a backbone with pinned ProteinMPNN")
+    sample.add_argument("--positions", default="all", help="1-based positions/ranges, or all")
+    sample.add_argument("--count", type=int, default=8)
+    sample.add_argument("--temperature", type=float, default=0.2)
+    sample.add_argument("--seed", type=int, default=20260929)
+    sample.add_argument("--source",
+                        help="workspace-relative A/B PDB backbone; defaults to target seed")
+    sample.add_argument("--experiment")
+
+    predict = commands.add_parser(
+        "predict", help="Fresh pinned AF3 prediction without reward rules")
+    predict.add_argument("--sequence", required=True)
+    predict.add_argument("--experiment")
+
+    reward = commands.add_parser(
+        "reward", help="Fixed AF3 + Rosetta reward protocol on a candidates JSON file")
+    reward.add_argument("--candidates", required=True,
+                        help="workspace-relative JSON array (id, sequence, structure_file)")
+    reward.add_argument("--output", help="existing reward output directory to resume")
+    reward.add_argument("--experiment")
+
+    commands.add_parser("doctor", help="Check the pinned science environment").add_argument(
+        "--experiment")
+
+    boltzgen = commands.add_parser(
+        "boltzgen", help="Pinned BoltzGen fresh VHH pose generator (generation is not evaluation)")
+    boltzgen.add_argument("--num-designs", type=int, default=16,
+                          help="total diffusion designs before filtering, 1..256")
+    boltzgen.add_argument("--budget", type=int, default=8,
+                          help="diversity-selected designs to materialize, 1..num-designs")
+    boltzgen.add_argument("--scaffold", default="7eow")
+    boltzgen.add_argument("--experiment")
     return p
 
 
@@ -118,8 +160,10 @@ def main(argv=None) -> int:
             return _evaluation(lab, args)
         if args.command == "observation":
             return _observation(lab, args)
-        if args.command == "tool":
-            return _tool(lab, args)
+        if args.command in SCIENCE_ATOMS:
+            return _atom(lab, args)
+        if args.command == "boltzgen":
+            return _boltzgen(lab, args)
         raise ValueError(f"unknown command: {args.command}")
     except Exception as exc:
         print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}"},
@@ -194,22 +238,55 @@ def _observation(lab: Lab, args) -> int:
     return 0
 
 
-def _tool(lab: Lab, args) -> int:
-    registry = lab_registry()
-    if args.tool_command == "list":
-        _print(registry.describe())
-        return 0
-    if args.tool_command == "describe":
-        registry.get(args.name)
-        _print(next(item for item in registry.describe() if item["name"] == args.name))
-        return 0
-    if args.tool_command == "run":
-        payload = _json_input(args.input, "payload")
-        run = ToolService(lab, registry).run(
-            args.name, args.action, payload, experiment_id=args.experiment)
-        _print(asdict(run))
-        return 0 if run.status == "completed" else 1
-    raise ValueError(args.tool_command)
+SCIENCE_ATOMS = ("inspect", "number", "design", "sample", "predict", "reward", "doctor")
+
+
+def _atom(lab: Lab, args) -> int:
+    """Run one flat science command through the tool service.
+
+    The journal records the tool under its own flat name; `experiment_id` is
+    optional provenance for `experiment show`.
+    """
+    name = args.command
+    payload = {}
+    if name == "inspect":
+        payload = {"structure": args.structure}
+    elif name == "number":
+        payload = {"sequence": args.sequence}
+    elif name == "design":
+        if (args.sequence is None) == (args.input is None):
+            raise ValueError("design requires exactly one of --sequence or --input")
+        payload = {"seed": args.seed}
+        if args.sequence is not None:
+            payload["sequence"] = args.sequence
+        else:
+            payload["input"] = args.input
+        if args.source is not None:
+            payload["source"] = args.source
+    elif name == "sample":
+        payload = {"positions": args.positions, "count": args.count,
+                   "temperature": args.temperature, "seed": args.seed}
+        if args.source is not None:
+            payload["source"] = args.source
+    elif name == "predict":
+        payload = {"sequence": args.sequence}
+    elif name == "reward":
+        payload = {"candidates": args.candidates}
+        if args.output is not None:
+            payload["output"] = args.output
+    run = ToolService(lab, science_registry()).run(
+        name, name, payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
+
+
+def _boltzgen(lab: Lab, args) -> int:
+    payload = {"num_designs": args.num_designs, "budget": args.budget,
+               "scaffold": args.scaffold}
+    run = ToolService(lab, boltzgen_registry()).run(
+        "boltzgen", "generate", payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
 
 
 def _json_object(text: str, name: str) -> dict:
@@ -220,11 +297,6 @@ def _json_object(text: str, name: str) -> dict:
     if not isinstance(value, dict):
         raise ValueError(f"{name} must be a JSON object")
     return value
-
-
-def _json_input(value: str, name: str) -> dict:
-    text = sys.stdin.read() if value == "-" else Path(value).read_text(encoding="utf-8")
-    return _json_object(text, name)
 
 
 def _print(value) -> None:

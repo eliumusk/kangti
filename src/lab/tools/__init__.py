@@ -1,20 +1,25 @@
-"""Pluggable tool surface for the agent-native lab."""
+"""Flat tool surface for the agent-native lab.
+
+Each tool is one atomic capability with its own name; the CLI exposes them
+directly as `lab <name>` commands. There is no bundled pseudo-tool and no
+agent-facing meta-command.
+"""
 
 from .base import Tool, ToolContext, ToolRequest, ToolResult
 from .boltzgen import BoltzgenTool, boltzgen_registry
 from .command import CommandTool
 from .registry import ToolRegistry
-from .science import ScienceTool, science_registry
+from .science import ScienceAtom, science_registry
 from .service import ToolService
 
 
 def lab_registry() -> ToolRegistry:
-    """The complete tool surface exposed by the lab CLI."""
+    """The complete tool surface used by the lab CLI."""
     registry = science_registry()
     registry.register(BoltzgenTool())
     return registry
 
 
 __all__ = ["CommandTool", "Tool", "ToolContext", "ToolRegistry", "ToolRequest",
-           "ToolResult", "ToolService", "ScienceTool", "BoltzgenTool",
+           "ToolResult", "ToolService", "ScienceAtom", "BoltzgenTool",
            "lab_registry", "science_registry", "boltzgen_registry"]

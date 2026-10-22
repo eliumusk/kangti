@@ -1,15 +1,20 @@
-"""Adapter for the existing pinned science CLI (`src/tools.py`)."""
+"""Atomic science tools, one per pinned `src/tools.py` command.
+
+Every command is an independent tool with its own name, so the journal records
+flat tool names (`design`, `sample`, ...) instead of a bundled pseudo-tool.
+The shared body only knows how to translate one payload into one `src/tools.py`
+subprocess call and read its result back.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
 import json
 from pathlib import Path
 import sys
-from typing import Any, ClassVar
+from typing import Any
 import uuid
 
 from settings import ROOT
-from utils import read_json
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .command import CommandTool
@@ -26,9 +31,14 @@ ACTIONS: dict[str, dict[str, Any]] = {
         "fields": {"sequence": "VHH amino-acid sequence"},
     },
     "design": {
-        "description": "Build a structure for a sequence on a seed/candidate backbone with PyRosetta repack.",
-        "fields": {"sequence": "VHH sequence", "source": "optional workspace-relative A/B PDB",
-                   "seed": "positive integer (default 20260929)"},
+        "description": "Build structure(s) for sequence(s) on a backbone with PyRosetta repack.",
+        "fields": {"sequence": "single VHH sequence; exactly one of sequence/input",
+                   "input": "JSON array file of {sequence, seed?, source?} for batch design; "
+                            "exactly one of sequence/input",
+                   "source": "optional workspace-relative A/B PDB used as the backbone "
+                             "(per-item source overrides it in batch mode)",
+                   "seed": "positive integer (default 20260929; per-item seeds override it "
+                           "in batch mode)"},
     },
     "sample": {
         "description": "Sample sequences on a backbone with the pinned ProteinMPNN model.",
@@ -39,7 +49,7 @@ ACTIONS: dict[str, dict[str, Any]] = {
     },
     "predict": {
         "description": "Run a fresh pinned AF3 prediction without applying Reward rules.",
-        "fields": {"sequence": "VHH sequence"},
+        "fields": {"sequence": "VHH amino-acid sequence"},
     },
     "reward": {
         "description": "Run the fixed AF3 + Rosetta Reward protocol on a candidate JSON file.",
@@ -54,61 +64,65 @@ ACTIONS: dict[str, dict[str, Any]] = {
 
 
 @dataclass(frozen=True)
-class ScienceTool:
-    name: str = "builtin-science"
-    description: str = "Pinned inspect/number/design/sample/predict/reward/doctor commands."
+class ScienceAtom:
+    """One pinned science command exposed as a single flat tool."""
+
+    name: str
+    description: str
     timeout: float = 3700.0
-    actions: ClassVar[dict[str, dict[str, Any]]] = ACTIONS
 
     def run(self, request: ToolRequest, context: ToolContext) -> ToolResult:
-        if request.action not in ACTIONS:
-            raise ValueError(f"unknown science action: {request.action}")
-        payload = dict(request.payload)
-        output = _output_path(context, payload.pop("output", None), request.action)
-        arguments = _arguments(request.action, payload)
-        argv = [
-            sys.executable, str(ROOT / "src/tools.py"),
-            "--target", context.campaign.target,
-            "--site", context.campaign.site,
-            "--workspace", str(context.workspace.root),
-            request.action, "--output", output,
-            *arguments,
-        ]
-        command = CommandTool(
-            name=self.name,
-            description=self.description,
-            build_argv=lambda _request, _context: argv,
-            timeout=self.timeout,
-        )
-        raw = command.run(ToolRequest(request.action, {}), context)
-        parsed = _parse_last_json(context, raw)
-        if raw.status != "completed" or not parsed or parsed.get("status") != "completed":
-            error = ((parsed or {}).get("error") or "science command failed")
-            outputs = dict(raw.outputs)
-            outputs.update({"error": error, "output": output})
-            return ToolResult(status="failed", outputs=outputs, artifacts=raw.artifacts)
-
-        result = parsed.get("result")
-        if not isinstance(result, dict):
-            raise ValueError("science command returned no result object")
-        result_path = _find_result(context.workspace.path(output))
-        if not result_path.is_file():
-            raise ValueError(f"science command did not write a result under {output}")
-        result_relative = result_path.relative_to(context.workspace.root).as_posix()
-        outputs = dict(raw.outputs)
-        outputs.update({"output": output, "result_path": result_relative,
-                        "summary": _summary(request.action, context, output, result)})
-        artifacts = list(raw.artifacts)
-        output_directory = context.workspace.path(output)
-        if output_directory.exists():
-            artifacts.append(output_directory.relative_to(context.workspace.root).as_posix())
-        return ToolResult(status="completed", outputs=outputs, artifacts=tuple(artifacts))
+        return _run_science(self.name, request.payload, context)
 
 
 def science_registry() -> ToolRegistry:
     registry = ToolRegistry()
-    registry.register(ScienceTool())
+    for name, spec in ACTIONS.items():
+        registry.register(ScienceAtom(name=name, description=spec["description"]))
     return registry
+
+
+def _run_science(action: str, payload, context: ToolContext) -> ToolResult:
+    payload = dict(payload or {})
+    output = _output_path(context, payload.pop("output", None), action)
+    arguments = _arguments(action, payload)
+    argv = [
+        sys.executable, str(ROOT / "src/tools.py"),
+        "--target", context.campaign.target,
+        "--site", context.campaign.site,
+        "--workspace", str(context.workspace.root),
+        action, "--output", output,
+        *arguments,
+    ]
+    command = CommandTool(
+        name=action,
+        description=ACTIONS[action]["description"],
+        build_argv=lambda _request, _context: argv,
+        timeout=3700.0,
+    )
+    raw = command.run(ToolRequest(action, {}), context)
+    parsed = _parse_last_json(context, raw)
+    if raw.status != "completed" or not parsed or parsed.get("status") != "completed":
+        error = ((parsed or {}).get("error") or "science command failed")
+        outputs = dict(raw.outputs)
+        outputs.update({"error": error, "output": output})
+        return ToolResult(status="failed", outputs=outputs, artifacts=raw.artifacts)
+
+    result = parsed.get("result")
+    if not isinstance(result, dict):
+        raise ValueError("science command returned no result object")
+    result_path = _find_result(context.workspace.path(output))
+    if not result_path.is_file():
+        raise ValueError(f"science command did not write a result under {output}")
+    result_relative = result_path.relative_to(context.workspace.root).as_posix()
+    outputs = dict(raw.outputs)
+    outputs.update({"output": output, "result_path": result_relative,
+                    "summary": _summary(action, context, output, result)})
+    artifacts = list(raw.artifacts)
+    output_directory = context.workspace.path(output)
+    if output_directory.exists():
+        artifacts.append(output_directory.relative_to(context.workspace.root).as_posix())
+    return ToolResult(status="completed", outputs=outputs, artifacts=tuple(artifacts))
 
 
 def _arguments(action: str, payload: dict) -> list[str]:
@@ -121,8 +135,13 @@ def _arguments(action: str, payload: dict) -> list[str]:
     if action in ("number", "predict"):
         return ["--sequence", _string(payload.get("sequence"), "sequence")]
     if action == "design":
-        arguments = ["--sequence", _string(payload.get("sequence"), "sequence"),
-                     "--seed", str(_integer(payload.get("seed", 20260929), "seed"))]
+        if (payload.get("sequence") is None) == (payload.get("input") is None):
+            raise ValueError("design requires exactly one of sequence or input")
+        if payload.get("sequence") is not None:
+            arguments = ["--sequence", _string(payload.get("sequence"), "sequence")]
+        else:
+            arguments = ["--input", _string(payload.get("input"), "input")]
+        arguments += ["--seed", str(_integer(payload.get("seed", 20260929), "seed"))]
         if payload.get("source") is not None:
             arguments += ["--source", _string(payload.get("source"), "source")]
         return arguments
@@ -180,6 +199,10 @@ def _summary(action: str, context: ToolContext, output: str, result: dict) -> di
                 "sequences_path": sequences_path.relative_to(
                     context.workspace.root).as_posix()}
     if action == "design":
+        designs = result.get("designs")
+        if designs is not None:
+            return {"design_count": len(designs),
+                    "structure_files": [item.get("structure_file") for item in designs]}
         return {"structure_file": result.get("structure_file"),
                 "sequence": result.get("sequence"),
                 "mutation_count": len(result.get("mutations") or ()),
