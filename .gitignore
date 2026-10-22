@@ -10,10 +10,11 @@ __pycache__/
 # SFT 导出产物（samples.jsonl 可达上百 MB）：从 runs/ 重新生成即可，不进 Git
 dataset/
 
-# 模型权重与二进制不进 Git（见 README「依赖环境和模型不提交到 Git」）
-assets/sources/**/weights/
-assets/sources/**/weights_*/
-assets/sources/**/checkpoints/
+# 模型权重与二进制不进 Git（见 README「依赖环境和模型不提交到 Git」）。
+# 模式不带尾部斜杠：同时匹配真实目录与符号链接（dev worktree 用符号链接共享 assets）。
+assets/sources/**/weights
+assets/sources/**/weights_*
+assets/sources/**/checkpoints
 *.npz
 *.pkl
 *.pth
@@ -33,10 +34,10 @@ tasks/archive/smokes/
 
 # 下列工具是上游 git 仓库的本地克隆（含我们的补丁），由 assets/manifests/<tool>.json
 # 钉住 commit 与逐文件 sha256，不纳入本仓库（避免嵌套仓库）；安装方式见各 README.kangti.md。
-assets/sources/easynano/
-assets/sources/iggm/
-assets/sources/mber/
-assets/sources/rfantibody/
+assets/sources/easynano
+assets/sources/iggm
+assets/sources/mber
+assets/sources/rfantibody
 
 # 批次/冒烟日志是现场证据，留在磁盘不进 Git：它们会被持续追加，
 # 纳入版本库只会让每次提交带上无意义的 diff。
