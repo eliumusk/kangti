@@ -72,6 +72,20 @@ def design(context, args, directory):
     return result
 
 
+def perturb(context, args, directory):
+    """Rigid-body pose variants of a parent complex; sequences are untouched."""
+    workspace = Path(context["workspace"])
+    from biology.perturb import perturb
+    source = inside(workspace, args["source"])
+    result = perturb(source, directory, count=args["count"], mode=args["mode"],
+                     angle_max=args["angle_max"])
+    for variant in result["variants"]:
+        variant["structure_file"] = str(
+            (directory / Path(variant["structure_file"]).name).relative_to(workspace))
+    result["source"] = str(source.relative_to(workspace))
+    return result
+
+
 def predict(context, args, directory):
     root = Path(context["root"])
     from biology.predict import predict

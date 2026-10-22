@@ -127,8 +127,18 @@ def parser() -> argparse.ArgumentParser:
     reward.add_argument("--output", help="existing reward output directory to resume")
     reward.add_argument("--experiment")
 
-    commands.add_parser("doctor", help="Check the pinned science environment").add_argument(
-        "--experiment")
+    perturb = commands.add_parser(
+        "perturb", help="Rigid-body pose variants (twist/tilt) of a parent A/B complex")
+    perturb.add_argument("--source", required=True,
+                         help="workspace-relative A/B complex PDB")
+    perturb.add_argument("--count", type=int, default=16)
+    perturb.add_argument("--mode", choices=("twist", "tilt"), default="twist")
+    perturb.add_argument("--angle-max", type=float, default=30.0,
+                         help="rotation magnitude in degrees")
+    perturb.add_argument("--experiment")
+
+    doctor = commands.add_parser("doctor", help="Check the pinned science environment")
+    doctor.add_argument("--experiment")
 
     boltzgen = commands.add_parser(
         "boltzgen", help="Pinned BoltzGen fresh VHH pose generator (generation is not evaluation)")
@@ -260,7 +270,8 @@ def _observation(lab: Lab, args) -> int:
     return 0
 
 
-SCIENCE_ATOMS = ("inspect", "number", "design", "sample", "predict", "reward", "doctor")
+SCIENCE_ATOMS = ("inspect", "number", "design", "sample", "predict", "reward", "doctor",
+                 "perturb")
 
 
 def _atom(lab: Lab, args) -> int:
@@ -296,6 +307,9 @@ def _atom(lab: Lab, args) -> int:
         payload = {"candidates": args.candidates}
         if args.output is not None:
             payload["output"] = args.output
+    elif name == "perturb":
+        payload = {"source": args.source, "count": args.count, "mode": args.mode,
+                   "angle_max": args.angle_max}
     run = ToolService(lab, science_registry()).run(
         name, name, payload, experiment_id=args.experiment)
     _print(asdict(run))

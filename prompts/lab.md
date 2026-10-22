@@ -80,6 +80,7 @@ lab sample --source parent.pdb --positions cdr3 --count 32 --temperature 0.5 --e
 lab design --sequence <SEQ> --source parent.pdb --experiment <exp>          # 单条
 lab design --input sequences.json --experiment <exp>                        # 批量
 lab predict --sequence <SEQ> --experiment <exp>
+lab perturb --source parent.pdb --count 24 --mode twist --angle-max 30 --experiment <exp>
 lab boltzgen --num-designs 16 --budget 8 --experiment <exp>                 # 生成器
 lab doctor
 

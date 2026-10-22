@@ -43,7 +43,8 @@ def parser():
     p.add_argument("--site")
     p.add_argument("--workspace", type=Path, default=Path.cwd(), help="All artifact paths are relative to this workspace")
     commands = p.add_subparsers(dest="tool", required=True)
-    for name in ("inspect", "number", "design", "sample", "predict", "reward", "doctor"):
+    for name in ("inspect", "number", "design", "sample", "predict", "reward", "doctor",
+                 "perturb"):
         tool = commands.add_parser(name)
         tool.add_argument("--output", required=True, help="New output directory, relative to run/workspace")
         if name in ("number", "predict"):
@@ -60,6 +61,13 @@ def parser():
             tool.add_argument("--temperature", type=float, default=0.2)
         if name == "inspect":
             tool.add_argument("--structure", required=True)
+        if name == "perturb":
+            tool.add_argument("--source", required=True,
+                              help="A/B complex PDB relative to workspace")
+            tool.add_argument("--count", type=int, default=16)
+            tool.add_argument("--mode", choices=("twist", "tilt"), default="twist")
+            tool.add_argument("--angle-max", type=float, default=30.0,
+                              help="rotation magnitude in degrees")
         if name == "reward":
             tool.add_argument("--candidates", required=True, help="JSON array: id, sequence, structure_file")
     return p

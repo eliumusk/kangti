@@ -60,6 +60,14 @@ ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Check the pinned numbering, AF3, CUDA and Reward environment.",
         "fields": {},
     },
+    "perturb": {
+        "description": "Rigid-body pose variants (twist/tilt) of a parent A/B complex; "
+                       "sequences are untouched and worth is decided by the evaluator.",
+        "fields": {"source": "workspace-relative A/B complex PDB",
+                   "count": "1..256 variants (default 16)",
+                   "mode": "twist (around the approach axis) or tilt (approach direction)",
+                   "angle_max": "rotation magnitude in degrees, (0, 180] (default 30)"},
+    },
 }
 
 
@@ -155,6 +163,11 @@ def _arguments(action: str, payload: dict) -> list[str]:
         return arguments
     if action == "reward":
         return ["--candidates", _string(payload.get("candidates"), "candidates")]
+    if action == "perturb":
+        return ["--source", _string(payload.get("source"), "source"),
+                "--count", str(_integer(payload.get("count", 16), "count")),
+                "--mode", _string(payload.get("mode", "twist"), "mode"),
+                "--angle-max", str(_number(payload.get("angle_max", 30.0), "angle_max"))]
     return []
 
 
@@ -214,6 +227,12 @@ def _summary(action: str, context: ToolContext, output: str, result: dict) -> di
             "failed_rule_counts", "pending_candidates")}
     if action == "predict":
         return {"ranking": result.get("ranking"), "elapsed_seconds": result.get("elapsed_seconds")}
+    if action == "perturb":
+        variants = result.get("variants") or []
+        return {"variant_count": len(variants),
+                "mode": result.get("mode"),
+                "binder_ca_rmsd": [item.get("binder_ca_rmsd") for item in variants],
+                "structure_files": [item.get("structure_file") for item in variants]}
     return {key: result.get(key) for key in ("status", "reward_version") if key in result}
 
 

@@ -250,6 +250,7 @@ lab --root <campaign> experiment show --id <exp-id>
 lab --root <campaign> inspect --structure seed.pdb
 lab --root <campaign> sample --source parent.pdb --positions cdr3 --count 32 --experiment <exp-id>
 lab --root <campaign> design --input sequences.json --experiment <exp-id>
+lab --root <campaign> perturb --source parent.pdb --count 24 --mode twist --experiment <exp-id>
 lab --root <campaign> boltzgen --num-designs 16 --budget 8 --experiment <exp-id>
 lab --root <campaign> candidate register --experiment <exp-id> --input candidates.json
 lab --root <campaign> evaluation run --experiment <exp-id> --candidate <cand-id>

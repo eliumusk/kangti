@@ -58,7 +58,8 @@ class ToolRegistryTests(unittest.TestCase):
     def test_science_registry_exposes_one_atom_per_command(self):
         described = {item["name"]: item for item in science_registry().describe()}
         self.assertEqual(set(described),
-                         {"inspect", "number", "design", "sample", "predict", "reward", "doctor"})
+                         {"inspect", "number", "design", "sample", "predict", "reward",
+                          "doctor", "perturb"})
         self.assertIn("sequence(s)", described["design"]["description"])
 
     def test_lab_registry_exposes_generation_and_evaluation_tools(self):
