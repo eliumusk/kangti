@@ -109,6 +109,19 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(_flat_tool_name("builtin-science", "reward"), "reward")
         self.assertEqual(_flat_tool_name("boltzgen", "generate"), "boltzgen")
 
+    def test_pass_attribution_names_experiment_and_origin(self):
+        experiment = self.lab.start_experiment("attribution")
+        candidate = self._register(experiment.id, _mutate(BINDER, CDR3[0], "H"),
+                                   name="attr.pdb")
+        self._evaluate(experiment.id, candidate, "pass")
+        row = audit(self.root, history=set(), current_roots=[self.root])
+        self.assertEqual(row["pass_attribution"], [{
+            "candidate": candidate.id,
+            "experiment": experiment.id,
+            "origin_tool": None,
+            "parent_count": 0,
+        }])
+
     def test_participation_ratio_extremes(self):
         identical = _participation_ratio(["ACDE", "ACDE", "ACDE"])
         self.assertAlmostEqual(identical["effective"], 1.0)

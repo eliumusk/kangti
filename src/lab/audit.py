@@ -262,6 +262,14 @@ def audit(root: Path, *, history_roots=None, history=None, current_roots=()) -> 
 
     tools = Counter(_flat_tool_name(run.tool, run.action)
                     for run in lab.memory.tool_runs.values())
+    attribution = [{
+        "candidate": candidate.id,
+        "experiment": sorted(lab.memory.candidate_experiments.get(candidate.id, ()))[0]
+                      or None,
+        "origin_tool": (candidate.origin or {}).get("tool")
+                       or (candidate.metadata or {}).get("design_tool"),
+        "parent_count": len(candidate.parent_ids),
+    } for candidate in passed]
     timing = _reward_timing(lab)
     launch_path = lab.workspace.root / "launch-latest.json"
     launch = json.loads(launch_path.read_text(encoding="utf-8")) \
@@ -313,6 +321,7 @@ def audit(root: Path, *, history_roots=None, history=None, current_roots=()) -> 
         "failed_tool_runs": sum(item.status == "failed"
                                 for item in lab.memory.tool_runs.values()),
         "tool_runs_by_name": dict(tools.most_common()),
+        "pass_attribution": attribution,
         "reward": timing,
         "fresh_pass_per_gpu_hour": round(
             len(fresh) / (timing["gpu_seconds"] / 3600), 2)
