@@ -22,7 +22,7 @@ from lab.audit import audit  # noqa: E402
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--solo", type=Path, required=True)
-    parser.add_argument("--flock-glob", default="runs/20261023-vegfa-flock-a*",
+    parser.add_argument("--flock-glob", default="runs/20261024-il12b-flock-a*",
                         help="glob for flock campaign roots")
     parser.add_argument("--history-root", type=Path, default=ROOT / "runs")
     args = parser.parse_args(argv)

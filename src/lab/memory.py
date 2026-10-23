@@ -123,11 +123,15 @@ class CampaignMemory:
         evaluation = self.evaluations.get(evaluation_id)
         if evaluation is None:
             raise MemoryStateError(f"completion references unknown evaluation: {evaluation_id}")
-        if evaluation.status != EVALUATION_REQUESTED:
-            raise MemoryStateError(f"evaluation is already closed: {evaluation_id}")
         status = data["status"]
         if status not in (EVALUATION_COMPLETED, EVALUATION_FAILED):
             raise MemoryStateError(f"invalid evaluation completion status: {status}")
+        if evaluation.status != EVALUATION_REQUESTED:
+            # Concurrent evaluators can race to close the same request. Keep the
+            # first terminal result, but let a later completed measurement replace
+            # an earlier failed attempt.
+            if not (evaluation.status == EVALUATION_FAILED and status == EVALUATION_COMPLETED):
+                return
         self.evaluations[evaluation_id] = replace(
             evaluation, status=status, completed_at=data["completed_at"],
             verdict=data.get("verdict"), failed_rules=tuple(data.get("failed_rules") or ()),
@@ -171,11 +175,12 @@ class CampaignMemory:
         tool_run = self.tool_runs.get(tool_run_id)
         if tool_run is None:
             raise MemoryStateError(f"completion references unknown tool run: {tool_run_id}")
-        if tool_run.status != TOOL_RUNNING:
-            raise MemoryStateError(f"tool run is already closed: {tool_run_id}")
         status = data["status"]
         if status not in (TOOL_COMPLETED, TOOL_FAILED):
             raise MemoryStateError(f"invalid tool completion status: {status}")
+        if tool_run.status != TOOL_RUNNING:
+            if not (tool_run.status == TOOL_FAILED and status == TOOL_COMPLETED):
+                return
         self.tool_runs[tool_run_id] = replace(
             tool_run, status=status, completed_at=data["completed_at"],
             outputs=dict(data.get("outputs") or {}),
