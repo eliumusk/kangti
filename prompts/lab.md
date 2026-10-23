@@ -82,6 +82,8 @@ lab design --input sequences.json --experiment <exp>                        # �
 lab predict --sequence <SEQ> --experiment <exp>
 lab perturb --source parent.pdb --count 24 --mode twist --angle-max 30 --experiment <exp>
 lab boltzgen --num-designs 16 --budget 8 --experiment <exp>                 # 生成器
+lab rfantibody --num-designs 16 --seqs-per-struct 4 --experiment <exp>      # 生成器（三段链）
+lab iggm --num-samples 8 --region cdr3 --experiment <exp>                  # 生成器（CDR 共设计）
 lab doctor
 
 # 注册与评分（固定 reward，幂等，GPU 分片并行）
