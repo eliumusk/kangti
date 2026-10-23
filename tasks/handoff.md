@@ -1,4 +1,4 @@
-# 交接：当前状态（2026-10-22 UTC）
+# 交接：当前状态（2026-10-23 UTC）
 
 项目入口与运行方式见 `README.md`；架构见 `docs/agent-lab.md` 和
 `docs/agent-pipeline.drawio`。这份只记当前状态与下一步。
@@ -9,41 +9,46 @@
 append-only journal、memory projection、可插拔 science tools、固定 evaluator 和 launcher。
 不启动子智能体，不设 bandit/三臂/搜索时间预算，不让程序替 agent 选择父代或停止时机。
 
-旧 `run.py`/`fleet.py`/子智能体、`loop-v1/v1r2`、旧提示词与旧报告已整体归档到
-`tasks/archive/legacy-harness-20261022/`；2026-10-22 前的 567 个 run 归档到
-`runs/archive/20261022-pre-lab/`。归档不参与测试和运行，只作只读历史。
+工具面已扁平化：每个科学命令是顶级 `lab <动词>`（inspect/number/design[批量]/sample/
+predict/reward/doctor/perturb 八个原子 + boltzgen/rfantibody/iggm 三个生成器），加只读
+投影 `lab audit`（有效独立数、打磨度、fresh、Stage-I 存活）与 `lab peers`（跨 campaign
+认领/结论）。`builtin-science` 与 `lab tool run` 元命令已废除。
 
-## 最新实测（2026-10-22 五靶点波次）
+## 最新实测（2026-10-23 扁平工具面 + flock/组合四站）
 
-`arc-nl` / `cfl1` / `cep164-ntd` / `rfk` / `lyz` 五个 campaign 已正常退出。合计 457 个
-注册候选、456 个 journal 终局评估、80 个 pass、74 个 fresh exact-sequence pass、
-74 个 fresh CDR3 pass。完整口径见 `tasks/reports/lab-five-targets-20261022.md`。
+白天两站 + 晚上四站全部完成，全部在扁平 CLI 上：
 
-| 靶点 | fresh pass | 最大 parent 占比 | CDR3 Hamming | 结论 |
-|---|---:|---:|---:|---|
-| `arc-nl` | 54 | 59.3% | 6.38 | 比旧 loop 5.20 有改善，但仍依赖强势盆地 |
-| `cfl1` | 12 | 50% direct / 66.7% lineage | 4.80 | 发现第三个 AF3-stable pose P3c |
-| `cep164-ntd` | 5 | 40% | 4.60 | 4 个 parent，但 hydrophobicity 边界窄 |
-| `rfk` | 3 | 66.7% | 2.67 | motif 强约束，near-miss 只能局部救回 |
-| `lyz` | 0 | — | — | 阴性对照成立，agent 主动停止已证伪路线 |
+- **arc-nl 对照**（`20261023-arcnl-flat-cli-001`）：82 候选，有效独立数 2.42
+  （基线 2.15，+12.6%），perturb 形成跨盆地分离（CDR3 Hamming 11.05）。
+- **tnf 冷启动**（`20261023-tnf-flat-cli-coldstart-001`）：首个 15/15 pass；新指标揭示
+  7 pass = 1 序列 + 6 姿态变体（effective 1.0、打磨度 4.86）。赢家过生物物理检查
+  （三热点 2.6–2.9 Å、247 接触对、seed 同姿态），但新引入 2 个 N-糖基化模体。
+- **组合实验**（`20261023-arcnl-combo-001`，2h 看门狗截断）：431 候选 / 30 pass /
+  **effective 3.98（+64%）** / 7 姿态簇。主力 = perturb×MPNN 重采样；生成器直出
+  全灭（BoltzGen 0/16、RFantibody 0/32、IgGM 0/32）。
+- **Flock 试点**（agent-1/2/3 预分配序列/姿态/骨架三轴）：**3 条互不重叠轨迹、
+  0 共享谱系**。agent-3 用 BoltzGen 128→64 规模拿到 **seed H11 家族外第一个过门
+  backbone `bz7-50`**（Cα RMSD 10.7 Å、one-shot、无糖基化模体）；agent-1 拿到
+  8 Hamming CDR3 逃逸者；agent-2 姿态轴诚实负结果（0 新姿态族）。跨 agent 协调
+  真实发生（agent-3 通过 peers 避开 agent-1 已证死的 IgGM 路线）。
 
-`cfl1` 的 P3c 相对 P2 binder Cα RMSD 3.41 Å；`LLTSEAV`/`LLKKEAM` 两条独立 CDR3 均 15/15，
-P3a 0/4。P2 内部仍有 6 个近邻 pass，所以“新 pose”和“pose 内多样性”必须分开报告。
+完整口径见 `tasks/reports/lab-overnight-flat-cli-20261023.md` 与
+`tasks/reports/lab-combo-flock-20261023.md`。同日 arc-nl 合计 8 个姿态簇。
 
 ## 工程状态
 
-- `evaluation run` 默认幂等：复用同一 experiment/candidate/protocol 的 completed 或
-  requested 记录；只有显式 `--reevaluate` 才重测。
-- `tasks/tools/lab_campaign_audit.py` 已支持 archive 历史扫描、candidate-level/unique CDR3
-  两种距离口径，以及混合长度序列的 edit distance。
-- 全量测试通过；当前没有 `src/lab` campaign、reward 或 tool 进程。另有一个不属于本次波次的
-  Arbor `egfr-vhh-exploration-pilot-001` 进程在跑，未触碰其目录或状态。
+- `dev/harness` 已合并回 main（`90609dd`，含扁平化、perturb、rfantibody/iggm adapter、
+  audit/peers 投影、worktree 符号链接修复）。138 项测试全过。
+- dev worktree（`/data/fenyiliu/kangti-dev`）保留，assets 符号链接共享，GPU 锁物理同源。
+- 遗留接口缺口：iggm adapter 只能从 campaign seed binder 构造 FASTA，不能用于生成
+  骨架；evaluator 拒绝同序列批量注册（姿态扫描绕路）；combo 的 7 个实验因看门狗未关闭。
 
 ## 下一步
 
-1. 暂不扩靶点。先把 parent/pose basin 覆盖、fresh CDR3 距离和重复 evaluation 做成 journal
-   的只读 projection，固定进入每次 campaign 的收尾表。
-2. `cfl1` 只测试 P2/P3c 之外的真正新姿态或 de novo backbone；不再对 P3c 做近邻重采样。
-   `arc-nl` 做 CDR3-only 温度折中，`rfk` 转 pose/epitope 假设，`lyz` 暂停。
-3. 把 launcher 接入现成 Docker 环境；campaign 可写，Codex 凭证只读挂载。
-4. 等真实查询变慢后，再考虑 SQLite/embedding 只读索引；不改变 journal 的事实地位。
+1. **修两个接口缺口**：iggm 支持 `--source`（生成骨架上的 CDR 重设计）；同序列不同
+   结构的显式注册（姿态探针不再被预检拒绝）。
+2. `bz7-50` 与 agent-1 逃逸者是首批**跨家族候选**：做正交验证（新 AF3 seed / 独立
+   predictor），并纳入湿实验锚点批次（tnf 赢家 + arc-nl 各簇代表）。
+3. 生成器路线要规模（flock 128→1 命中 vs combo 16→0）：下一轮任务书把 BoltzGen
+   的 num-designs 默认提高，rfantibody 的 near-miss 修复谨慎使用（0/32 教训）。
+4. flock 的可扩展形态已验证（3 轨迹/0 共享）；等 N>10 时再做增量索引与 GPU 队列。
