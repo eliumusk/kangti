@@ -76,7 +76,7 @@ lab experiment close --id <exp> --conclusion "..."
 # 科学原子（每个都是 `lab <动词>`，参数见各自的 --help）
 lab inspect --structure seed.pdb --experiment <exp>
 lab number --sequence <SEQ>
-lab sample --source parent.pdb --positions cdr3 --count 32 --temperature 0.5 --experiment <exp>
+lab sample --source parent.pdb --positions 95-112 --count 32 --temperature 0.5 --experiment <exp>
 lab design --sequence <SEQ> --source parent.pdb --experiment <exp>          # 单条
 lab design --input sequences.json --experiment <exp>                        # 批量
 lab predict --sequence <SEQ> --experiment <exp>
