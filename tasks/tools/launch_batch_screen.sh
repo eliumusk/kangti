@@ -13,7 +13,7 @@ TARGETS_FILE="${1:-/tmp/batch-targets.txt}"
 if [ ! -f "$TARGETS_FILE" ]; then
   echo "targets file missing: $TARGETS_FILE" >&2; exit 1
 fi
-mapfile -t TARGETS < "$TARGETS_FILE"
+mapfile -t TARGETS < <(tr -s "[:space:]" "\n" < "$TARGETS_FILE" | grep -v "^$")
 
 echo "batch: ${#TARGETS[@]} targets, $CONCURRENT concurrent, ${TIMEOUT}s timeout, harness=$HARNESS"
 echo "started at $(date '+%H:%M:%S')"
