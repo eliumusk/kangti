@@ -16,8 +16,8 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
-from .tools import (ToolService, boltzgen_registry, iggm_registry,
-                    rfantibody_registry, science_registry)
+from .tools import (ToolService, boltzgen_registry, germinal_registry,
+                    iggm_registry, rfantibody_registry, science_registry)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -169,6 +169,14 @@ def parser() -> argparse.ArgumentParser:
                       help="CDR region to redesign")
     iggm.add_argument("--experiment")
 
+    germinal = commands.add_parser(
+        "germinal", help="Pinned Germinal iterative VHH designer (generation is not evaluation)")
+    germinal.add_argument("--trajectories", type=int, default=8,
+                          help="hallucination attempts, 1..64")
+    germinal.add_argument("--passing-designs", type=int, default=2,
+                          help="stop after this many accepted designs")
+    germinal.add_argument("--experiment")
+
     audit_cmd = commands.add_parser(
         "audit", help="Read-only audit projection: freshness, diversity, polish")
     audit_cmd.add_argument("--also", action="append", type=Path, default=[],
@@ -220,6 +228,8 @@ def main(argv=None) -> int:
             return _rfantibody(lab, args)
         if args.command == "iggm":
             return _iggm(lab, args)
+        if args.command == "germinal":
+            return _germinal(lab, args)
         raise ValueError(f"unknown command: {args.command}")
     except Exception as exc:
         print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}"},
@@ -363,6 +373,15 @@ def _iggm(lab: Lab, args) -> int:
                "region": args.region}
     run = ToolService(lab, iggm_registry()).run(
         "iggm", "generate", payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
+
+
+def _germinal(lab: Lab, args) -> int:
+    payload = {"max_trajectories": args.trajectories,
+               "max_passing_designs": args.passing_designs}
+    run = ToolService(lab, germinal_registry()).run(
+        "germinal", "generate", payload, experiment_id=args.experiment)
     _print(asdict(run))
     return 0 if run.status == "completed" else 1
 
