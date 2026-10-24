@@ -96,10 +96,24 @@ def build_prompt(lab: Lab, task: str) -> str:
         "target": target,
         "history": context.get("history", []),
     }
+    # The target prior card: experience sedimentation from every historical
+    # campaign of this target, rendered into the prompt automatically. It is
+    # a read-only projection over journals; the agent decides what to do with it.
+    prior_section = ""
+    try:
+        from lab.priors import prior_card, render_card
+        card = prior_card(lab.campaign.target)
+        if card["campaigns"]:
+            prior_section = ("## 靶点先验卡（历史经验蒸馏，只读投影；"
+                             "据此选择路线，不必重复已证伪的死路）\n\n"
+                             + render_card(card) + "\n\n")
+    except Exception:
+        pass  # a broken history must never block a launch
     return (template.rstrip() + "\n\n## 当前 campaign\n\n```json\n" +
             json.dumps(payload, ensure_ascii=False, indent=2) + "\n```\n\n"
             "`lab` 命令已经绑定到本 campaign，可直接运行；工作目录也是本 campaign。\n"
             "实验开始、候选注册、评分和观察都必须经过它记录。\n\n"
+            + prior_section +
             "## 本次任务\n\n" + task.strip() + "\n")
 
 

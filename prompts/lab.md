@@ -84,6 +84,8 @@ lab perturb --source parent.pdb --count 24 --mode twist --angle-max 30 --experim
 lab boltzgen --num-designs 16 --budget 8 --experiment <exp>                 # 生成器
 lab rfantibody --num-designs 16 --seqs-per-struct 4 --experiment <exp>      # 生成器（三段链）
 lab iggm --num-samples 8 --region cdr3 --experiment <exp>                  # 生成器（CDR 共设计）
+lab germinal --trajectories 8 --passing-designs 2 --experiment <exp>       # 生成器（迭代式，~6min/轨迹）
+lab chai --structure candidate.pdb --experiment <exp>                     # Chai-1 正交第二意见
 lab doctor
 
 # 注册与评分（固定 reward，幂等，GPU 分片并行）

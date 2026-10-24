@@ -11,6 +11,7 @@ from settings import load_config
 
 from .audit import audit as audit_campaign
 from .audit import peers as peers_view
+from .priors import prior_card, render_card
 from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUESTED,
                       EXPERIMENT_ABANDONED, EXPERIMENT_COMPLETED, EXPERIMENT_RUNNING)
 from .evaluation import EvaluationService
@@ -196,6 +197,15 @@ def parser() -> argparse.ArgumentParser:
         "peers", help="Cross-campaign claims and conclusions (read-only)")
     peers_cmd.add_argument("--also", action="append", type=Path, default=[],
                            help="additional campaign roots to include")
+
+    priors_cmd = commands.add_parser(
+        "priors", help="Target prior card: what worked and what died (read-only)")
+    priors_cmd.add_argument("--target", required=True,
+                            help="target name (e.g. rfk)")
+    priors_cmd.add_argument("--history-root", action="append", type=Path, default=[],
+                            help="directory holding historical runs (default: repo runs/)")
+    priors_cmd.add_argument("--render", action="store_true",
+                            help="markdown rendering instead of JSON")
     return p
 
 
@@ -215,6 +225,13 @@ def main(argv=None) -> int:
             return 0
         if args.command == "peers":
             _print(peers_view([args.root, *args.also]))
+            return 0
+        if args.command == "priors":
+            card = prior_card(args.target, history_roots=args.history_root or None)
+            if args.render:
+                print(render_card(card))
+            else:
+                _print(card)
             return 0
         lab = Lab.open(args.root)
         if args.command == "status":
