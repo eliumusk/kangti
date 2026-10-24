@@ -78,6 +78,9 @@ model = "deepseek-v4.1-flash"  # dawnfm 端点；该模型上的 Codex 工具调
 web_search = "live"
 codex = "assets/codex/bin/codex-0.158.0"
 codex_version = "0.158.0"
+# DSH harness 备选（dsh --profile <profile>，模型由 profile 定义）。
+# 用法：lab.launch --harness dsh
+dsh_profile = "kangti-dsh"
 
 # 4090 集群注册表（2026-10-13 六台收拢）：全部 ssh 免密、NFS 同路径、
 # kangti-tools 镜像与 codex 凭证已同步；供后续 Docker/远程工具执行使用。

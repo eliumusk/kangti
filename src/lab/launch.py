@@ -29,6 +29,8 @@ def parser() -> argparse.ArgumentParser:
                    help="Path to a prior run/report that the agent may read; repeatable")
     p.add_argument("--model")
     p.add_argument("--codex", type=Path, help="Override the pinned Codex executable")
+    p.add_argument("--harness", choices=("codex", "dsh"), default=None,
+                   help="Agent harness (default: config runtime, currently codex)")
     p.add_argument("--timeout-seconds", type=int,
                    help="External process watchdog only; not a search budget")
     p.add_argument("--dry-run", action="store_true", help="Write prompt and exit")
@@ -203,26 +205,37 @@ def run(args) -> int:
 
     home = prepare_codex_home(root)
     runtime = load_config()["runtime"]
+    harness = args.harness or runtime.get("harness", "codex")
     model = args.model or runtime["model"]
     codex = (args.codex or ROOT / runtime["codex"]).resolve()
-    if not codex.is_file():
-        raise ValueError(f"Codex executable not found: {codex}")
     console = session / "agent-console.jsonl"
     stderr = session / "agent-stderr.log"
     summary = session / "summary.md"
-    argv = codex_argv(root, model, codex, summary, runtime.get("web_search", "live"))
+    if harness == "dsh":
+        # DSH headless: prompt on stdin, final answer on stdout, stderr for
+        # diagnostics. The profile owns model selection and authentication;
+        # the launcher only provides the working directory and the prompt.
+        argv = ["dsh", "--profile", runtime.get("dsh_profile", "kangti-dsh"), "-"]
+        if not codex.is_file():
+            pass  # codex path unused for DSH; kept in record for provenance
+    else:
+        if not codex.is_file():
+            raise ValueError(f"Codex executable not found: {codex}")
+        argv = codex_argv(root, model, codex, summary, runtime.get("web_search", "live"))
     record = {
         "status": "running", "started_at": now(), "target": args.target,
-        "site": args.site, "model": model, "codex": str(codex),
-        "argv": argv, "prompt_sha256": file_hash(prompt_path),
+        "site": args.site, "model": model, "harness": harness,
+        "codex": str(codex), "argv": argv,
+        "prompt_sha256": file_hash(prompt_path),
         "task_sha256": hashlib.sha256(task.encode("utf-8")).hexdigest(),
         "timeout_seconds": args.timeout_seconds,
         "session": session.relative_to(root).as_posix(),
     }
     write_json(session / "launch.json", record)
     environment = os.environ.copy()
-    environment.update(PYTHONPATH=str(ROOT / "src"), CODEX_HOME=str(home),
-                       KANGTI_HOST=os.uname().nodename)
+    environment.update(PYTHONPATH=str(ROOT / "src"), KANGTI_HOST=os.uname().nodename)
+    if harness == "codex":
+        environment["CODEX_HOME"] = str(home)
     started = time.time()
     with console.open("w", encoding="utf-8") as stdout, stderr.open(
             "w", encoding="utf-8") as errors:
@@ -247,6 +260,10 @@ def run(args) -> int:
                   summary=summary.relative_to(root).as_posix())
     write_json(session / "launch.json", record)
     write_json(root / "launch-latest.json", record)
+    if harness == "dsh" and status == "completed" and console.is_file():
+        # DSH headless writes the final answer to stdout (the console file);
+        # copy it to summary.md so downstream tooling sees the same shape.
+        shutil.copyfile(console, summary)
     if summary.is_file():
         shutil.copyfile(summary, root / "summary.md")
     print(json.dumps({"campaign": str(root), **record}, ensure_ascii=False))

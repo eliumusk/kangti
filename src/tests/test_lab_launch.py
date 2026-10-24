@@ -31,6 +31,7 @@ class LabLaunchTests(unittest.TestCase):
             "history": [],
             "model": "test-model",
             "codex": None,
+            "harness": "codex",
             "timeout_seconds": 30,
             "dry_run": False,
         }
