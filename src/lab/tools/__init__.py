@@ -7,6 +7,7 @@ agent-facing meta-command.
 
 from .base import Tool, ToolContext, ToolRequest, ToolResult
 from .boltzgen import BoltzgenTool, boltzgen_registry
+from .chai import ChaiTool, chai_registry
 from .command import CommandTool
 from .germinal import GerminalTool, germinal_registry
 from .iggm import IggmTool, iggm_registry
@@ -23,11 +24,13 @@ def lab_registry() -> ToolRegistry:
     registry.register(RfantibodyTool())
     registry.register(IggmTool())
     registry.register(GerminalTool())
+    registry.register(ChaiTool())
     return registry
 
 
 __all__ = ["CommandTool", "Tool", "ToolContext", "ToolRegistry", "ToolRequest",
            "ToolResult", "ToolService", "ScienceAtom", "BoltzgenTool",
-           "RfantibodyTool", "IggmTool", "GerminalTool", "lab_registry",
-           "science_registry", "boltzgen_registry", "rfantibody_registry",
-           "iggm_registry", "germinal_registry"]
+           "RfantibodyTool", "IggmTool", "GerminalTool", "ChaiTool",
+           "lab_registry", "science_registry", "boltzgen_registry",
+           "rfantibody_registry", "iggm_registry", "germinal_registry",
+           "chai_registry"]
