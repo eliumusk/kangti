@@ -4,8 +4,8 @@
 set -euo pipefail
 cd /data/fenyiliu/kangti
 
-CONCURRENT=10
-TIMEOUT=2700  # 45 min
+CONCURRENT=8
+TIMEOUT=7200  # 2 h — one full design loop (45 min cannot fit generation + evaluation)
 SHEET="tasks/sheets/batch-screen-20261024.md"
 HARNESS="dsh"
 
@@ -59,7 +59,8 @@ import json, sys
 from pathlib import Path
 sys.path.insert(0, "src")
 
-targets = [line.strip() for line in open("/tmp/batch-targets.txt") if line.strip()]
+targets_file = sys.argv[1] if len(sys.argv) > 1 else "/tmp/batch-targets.txt"
+targets = [line.strip() for line in open(targets_file) if line.strip()]
 print(f"{'target':<16} {'eval':>4} {'pass':>4} {'rate':>6} {'fresh':>5} {'eff':>5} {'uniq':>4} {'1shot':>5} {'stg1':>5}")
 total_eval = total_pass = total_fresh = 0
 for target in targets:
@@ -79,3 +80,4 @@ for target in targets:
     print(f"{target:<16} {ev:>4} {passes:>4} {rate:>6}")
 print(f"{'TOTAL':<16} {total_eval:>4} {total_pass:>4}")
 PYEOF
+"$TARGETS_FILE"
