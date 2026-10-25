@@ -172,12 +172,17 @@ def fetch_msa(sequence, out_a3m, label):
     else:
         raise TimeoutError(f"MSA ticket {ticket} for {label}")
     import urllib.request, tarfile, io
+    sys.path.insert(0, str(ROOT / "tasks/tools"))
+    from fetch_binder_msa import split_records
     archive_bytes = request(f"https://api.colabfold.com/result/download/{ticket}")
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as tar:
         member = next(item for item in tar.getmembers() if item.name.endswith("uniref.a3m"))
-        a3m = tar.extractfile(member).read()
-    Path(out_a3m).write_bytes(a3m)
-    return len(a3m)
+        records = split_records(tar.extractfile(member).read().decode())
+    record = records.get(">target_" + label)
+    if record is None:
+        raise ValueError(f"{label}: missing target record in ColabFold result")
+    Path(out_a3m).write_text(record)
+    return len(record)
 
 
 def _skip(ws, reason):
@@ -216,8 +221,9 @@ def prepare_entry(entry, force=False):
     msa_sha = hashlib.sha256(a3m.read_bytes()).hexdigest()
     proto = json.load(open(ROOT / PROTOCOL_TEMPLATE))["measurement_protocol"]
     proto["msa_mode"] = "target"
-    proto["target_msa"] = {"path": str(a3m), "sha256": msa_sha}
+    proto["target_msa"] = {"path": str(a3m.relative_to(ROOT)), "sha256": msa_sha}
     spec = {
+        "reward_version": "germinal-af3-affinity-panel-20261025",
         "targets": [{
             "id": f"{entry['pdb']}-affinity-panel", "antigen_id": entry["pdb"],
             "name": f"{entry['pdb']} {entry['ag']}",
@@ -225,7 +231,7 @@ def prepare_entry(entry, force=False):
             "hotspot_chain": "A", "hotspots": hotspots,
             "cdr_positions": cdr.get("cdr_positions"),
             "cdr3_positions": cdr.get("cdr3_positions"),
-            "structure_path": str(seed),
+            "structure_path": str(seed.relative_to(ROOT)),
         }],
         "measurement_protocol": proto,
     }
@@ -248,10 +254,10 @@ def run_reward(entry, gpu, force=False):
     spec = json.load(open(ws / "target.json"))
     config = load_config()
     reward = json.load(open(ROOT / "src/biology/reward.json"))
-    reward.update(measurement_protocol=spec["measurement_protocol"])
+    reward.update(version=spec.get("reward_version"),
+                  measurement_protocol=spec["measurement_protocol"])
     context = config | {"root": str(ROOT), "workspace": str(ws.resolve()),
-                        "target": spec["targets"][0] | {
-                            "structure_path": str(ws / "seed.pdb")},
+                        "target": spec["targets"][0],  # spec holds repo-relative paths
                         "reward": reward, "gpu_ids": [gpu]}
     write_json(ws / "context.json", context)
     cmd = [sys.executable, str(ROOT / "src/tools.py"),
