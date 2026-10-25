@@ -18,8 +18,8 @@ from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
 from .tools import (ToolService, boltzgen_registry, chai_registry,
-                    germinal_registry, iggm_registry, rfantibody_registry,
-                    science_registry)
+                    esmfold2_registry, germinal_registry, iggm_registry,
+                    rfantibody_registry, science_registry)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -185,6 +185,13 @@ def parser() -> argparse.ArgumentParser:
                       help="workspace-relative A/B complex PDB")
     chai.add_argument("--seed", type=int, default=0)
     chai.add_argument("--experiment")
+    esmfold2 = commands.add_parser(
+        "esmfold2",
+        help="Pinned ESMFold2-Fast orthogonal predictor, score-only fast triage "
+             "(evidence, not a verdict)")
+    esmfold2.add_argument("--structure", required=True,
+                          help="workspace-relative A/B complex PDB")
+    esmfold2.add_argument("--experiment")
 
     audit_cmd = commands.add_parser(
         "audit", help="Read-only audit projection: freshness, diversity, polish")
@@ -257,6 +264,8 @@ def main(argv=None) -> int:
             return _germinal(lab, args)
         if args.command == "chai":
             return _chai(lab, args)
+        if args.command == "esmfold2":
+            return _esmfold2(lab, args)
         raise ValueError(f"unknown command: {args.command}")
     except Exception as exc:
         print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}"},
@@ -417,6 +426,14 @@ def _chai(lab: Lab, args) -> int:
     payload = {"structure": args.structure, "seed": args.seed}
     run = ToolService(lab, chai_registry()).run(
         "chai", "predict", payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
+
+
+def _esmfold2(lab: Lab, args) -> int:
+    payload = {"structure": args.structure}
+    run = ToolService(lab, esmfold2_registry()).run(
+        "esmfold2", "predict", payload, experiment_id=args.experiment)
     _print(asdict(run))
     return 0 if run.status == "completed" else 1
 

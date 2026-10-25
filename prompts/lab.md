@@ -44,7 +44,9 @@ lab experiment close --id <exp> --conclusion "..."
 
 科学原子：`inspect` `number` `sample` `design` `predict` `perturb` `reward` `doctor`
 生成器：`boltzgen` `rfantibody` `iggm` `germinal`
-投影：`audit` `peers` `chai`（Chai-1 正交第二意见）
+正交预测器（廉价分诊/第二意见，不是评分）：`chai`（Chai-1 全预测）、
+`esmfold2`（ESMFold2-Fast score-only，最快——批量分诊首选）
+投影：`audit` `peers` `priors`（只读地图）
 
 `candidate register` 输入 JSON 数组（`sequence`、`structure_file`，可选 `id`/`parent_ids`/`origin`）；
 `--input -` 从 stdin 读。不要手工编辑 threshold、journal 或 evaluation 状态。

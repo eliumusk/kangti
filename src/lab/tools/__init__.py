@@ -12,6 +12,7 @@ from .command import CommandTool
 from .germinal import GerminalTool, germinal_registry
 from .iggm import IggmTool, iggm_registry
 from .registry import ToolRegistry
+from .esmfold2 import EsmFold2Tool, esmfold2_registry
 from .rfantibody import RfantibodyTool, rfantibody_registry
 from .science import ScienceAtom, science_registry
 from .service import ToolService
@@ -25,12 +26,13 @@ def lab_registry() -> ToolRegistry:
     registry.register(IggmTool())
     registry.register(GerminalTool())
     registry.register(ChaiTool())
+    registry.register(EsmFold2Tool())
     return registry
 
 
 __all__ = ["CommandTool", "Tool", "ToolContext", "ToolRegistry", "ToolRequest",
            "ToolResult", "ToolService", "ScienceAtom", "BoltzgenTool",
-           "RfantibodyTool", "IggmTool", "GerminalTool", "ChaiTool",
+           "RfantibodyTool", "IggmTool", "GerminalTool", "ChaiTool", "EsmFold2Tool",
            "lab_registry", "science_registry", "boltzgen_registry",
            "rfantibody_registry", "iggm_registry", "germinal_registry",
            "chai_registry"]
