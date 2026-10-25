@@ -140,9 +140,14 @@ DSH 强"的结论与 A/B 一致。
 的证伪精确刻画了 interface_hydrophobicity ≥ 45 与界面几何/姿态召回的耦合——两条
 证伪都是 L3"疏水边界"原型的标准案例，也是 reward 阈值讨论的直接证据。
 
-**遗留观察（待受控验证）**：gsn 父代候选（batch ipTM 0.87, 14/15）在 finisher 重评
-得 0.13（Stage-I 短路）——同序列跨 campaign 评估可能不可复现。AF3 路径无显式
-seed 处理，需做同候选 × N 次重评的方差实验后结论。
+**遗留观察（已查明：agent 总结的归因错误，评估可复现性无损）**：finisher 总结 prose
+声称父代重评得 ipTM 0.13，与 batch 的 0.87 矛盾。journal（唯一事实源）核查结果：
+父代在 finisher 的任何 reward-run 工件中都不存在、也无数次评估记录——0.13 是
+**种子原序列**（未突变 Nb11，batch eval#1 同值）的分数，被 agent 在总结里误归因到
+父代。反证：父代姿态家族可复现——基于父代单突变的 R26F 在 finisher 评得 0.84、
+同姿态盆地。协议层面 af3_seeds=[20260929]、num_diffusion_samples=2、
+sample_selection=best、rosetta_seed 钉死，评估是确定性设计。教训入档：**总结 prose
+不是事实源，journal 才是**（宪法第 2 条在实战中被验证）。
 
 ## 结论
 
