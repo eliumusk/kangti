@@ -1,7 +1,7 @@
-# 10-靶点优先级选择 + Reward 合理性评估（2026-10-25）
+# 10-靶点优先级选择 + Reward 合理性评估（2026-10-25，外部格局已核实）
 
-基于 50-target 批处理数据 + 种子证据分级 + 外部格局调研（知识库截至 2025 年中，
-搜索插件 401 待修，标注 ⚠ 处需复核）。
+基于 50-target 批处理数据 + 种子证据分级 + finisher 转化结果 + 外部格局调研
+（2026-10-25 联网核实，来源见各条）。
 
 ## 核心发现：种子证据等级是最强的单变量预测器
 
@@ -15,23 +15,22 @@
 "天生好做"在本管线的定义：**①有真实复合物种子 ② AF3 能重新确认它（ipTM ≥0.8 区间）**。
 全部 6 个 T1/T2 满足这两条；31 个虚构姿态零产出。
 
-## 选定的 10 个（5 收割 + 1 深挖 + 2 信号 + 2 价值）
+## 选定的 10 个（3 收割 + 2 再攻 + 1 深挖 + 2 信号 + 2 价值）
 
-| # | 靶点 | 层级 | 管线证据 | 外部格局 |
+| # | 靶点 | 层级 | 管线证据 | 外部格局（2026-10-25 核实） |
 |---|---|---|---|---|
-| 1 | cfl1 | T1 | 6 fresh pass，厚 0.76 | cofilin-1，肿瘤转移标志物；研究抗体市场，商业上限中等 |
-| 2 | cep164-ntd | T1 | 8 pass（4 fresh） | 纤毛病/DNA 损伤应答研究工具，7O0S；niche 但需求稳定 |
-| 3 | gsn | T2 | finisher 转化中；near-miss pDockQ2 0.86 | 凝胶蛋白 D187N（遗传性凝胶蛋白淀粉样变性，正是种子的域）⚠芬兰 Nb 研究线 |
-| 4 | isg15 | T2 | finisher 转化中 | 干扰素标志物，TB/脓毒症/肿瘤诊断抗体角度 |
-| 5 | dcx | T2 | finisher 转化中 | doublecortin，神经发生/无脑回；神经科学研究抗体 |
-| 6 | klrk1/NKG2D | T3 | 119 evals，深度 15 差 3 条 | NKG2D 轴免疫治疗热点（NKG2D CAR）⚠ |
-| 7 | hla-e | T4 最佳信号 | best ipTM 0.77，差 2 条 Stage-I | 移植耐受 + 肿瘤免疫逃逸（NKG2A/CD94 轴）；HLA 结构生物学极厚 |
-| 8 | cxcl13 | T4 | ipTM 0.69，差 2 条 | 自免（干燥/RA/MS）+ 淋巴瘤；小可溶蛋白=可做 ⚠临床管线待核 |
-| 9 | her2-d4-fragment | T4 | ipTM 0.63，68 evals 高努力 | HER2=肿瘤最大市场；D4 片段=对 trastuzumab(D4)/pertuzumab(D2) 的差异化设计 |
-| 10 | bcma | T4（8HXQ 真实种子） | AF3 不认真实复合物（0.12），见下节 | 骨髓瘤核心靶（ide-cel/cilta-cel/teclistamab 均重磅）⚠Nb 先例 |
+| 1 | cfl1 | T1 | 6 fresh pass，厚 0.76 | 肿瘤转移标志物；研究抗体市场 |
+| 2 | cep164-ntd | T1 | 8 pass（4 fresh） | 纤毛病/DNA 损伤研究工具，niche 稳定 |
+| 3 | dcx | **T1（finisher 转化）** | 2 fresh 厚 pass（pDockQ2 0.63/0.65） | **DCX 抗体是神经发生 IHC 广用标记**，"important research tools for neuroscience"（JBC 有 DCX-抗体复合物晶体，即我们种子 5IP4 的来源）——可售研究工具 |
+| 4 | gsn | T2（局部修补已证伪） | 增量饱和 28.57；下一轮：生成器疏水偏置 CDR3 重设计 | **凝胶蛋白淀粉样变 Nb 治疗概念已存在**：ER 靶向 Nb 小鼠模型改善病症（FAF Nb2-MSA21），我们的 near-miss 正在 D187N 第二域=疾病相关域 |
+| 5 | isg15 | T2（局部修补已证伪） | 姿态召回门；下一轮：姿态+序列协同设计 | **活动性 TB 严重度生物标志物**（ISG15/IL-10 轴）；NK 增殖因子；诊断抗体角度 |
+| 6 | klrk1/NKG2D | T3 | 15 规则差 3 条，119 evals | **NKG2D 配体（MICA）Nb CAR-NK 已发表**（PNAS Nexus 2024）；MICA 特异 Nb 诊断+免疫治疗 |
+| 7 | hla-e | T4 最佳信号 | ipTM 0.77，差 2 条 Stage-I | **CD94/NKG2A-HLA-E 轴临床热**（monalizumab ph2/3；HLA-E 肿瘤免疫逃逸轴综述 2026） |
+| 8 | cxcl13 | T4 | ipTM 0.69 | **TJX7（I-Mab）抗 CXCL13 中和抗体管线 + 广阔专利格局**（自免/淋巴瘤） |
+| 9 | her2-d4-fragment | T4 | ipTM 0.63，68 evals | HER2=最大市场；D4 片段=对 trastuzumab(D1)/pertuzumab(D2) 差异化 |
+| 10 | bcma | T4（8HXQ 真实种子） | AF3 重预测 ipTM 0.12——见 reward 问题 1 | **2025 年多个 Nb-CAR 临床**（SL1703 双特异 Nb CAR NCT07003555、S103 Nb CAR-T、NPB5005-V283）——Nb 形态正是主流 |
 
-候补：cd38（daratumumab 市场，MU10 转移种子但 T5）、tnfrsf8/CD30（Adcetris）、
-cd3e（双抗引擎）、caix-catalytic（肾癌 ADC 浪潮）。
+候补：cd38（daratumumab 市场）、tnfrsf8/CD30、cd3e、caix。
 
 ## Reward 合理性（对这 10 个）
 
