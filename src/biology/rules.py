@@ -47,6 +47,8 @@ def validate_reward(config):
         precision = rule.get("rounding_decimals")
         if precision is not None and (type(precision) is not int or not 0 <= precision <= 10):
             raise ValueError("Invalid metric-specific precision")
+        if "advisory" in rule and type(rule["advisory"]) is not bool:
+            raise ValueError("Rule advisory flag must be boolean")
     if config.get("contract_version") != CONTRACT_VERSION:
         raise ValueError(f"Reward contract_version must be {CONTRACT_VERSION}")
     precision = config.get("measurement_protocol", {}).get("metric_rounding_decimals")
@@ -130,8 +132,19 @@ def evaluate(candidates, measured, config, expected_count, target):
             precision = rule.get("rounding_decimals", default_precision)
             displayed = round(value, precision) if (precision is not None and type(value) is float) else value
             passed = passes(rule, value, default_precision)
-            checks[name] = {"value": displayed, "raw_value": value, "status": "pass" if passed else "fail"}
-            if not passed:
+            advisory = rule.get("advisory") is True
+            if passed:
+                check_status = "pass"
+            elif advisory:
+                # V4: advisory rules are measured and reported but do not gate.
+                # Calibration 2026-10-25: interface_hydrophobicity>=45 rejects real
+                # binders on polar epitopes (isg15's own binder sits at 26.09) and
+                # is structurally unsatisfiable on rigid interfaces (gsn 28.57).
+                check_status = "advisory_fail"
+            else:
+                check_status = "fail"
+            checks[name] = {"value": displayed, "raw_value": value, "status": check_status}
+            if not passed and not advisory:
                 failures.append(name)
         status = "incomplete" if missing else ("fail" if (failures or not_evaluated) else "pass")
         for rule in config["rules"]:

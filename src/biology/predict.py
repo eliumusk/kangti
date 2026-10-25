@@ -25,43 +25,67 @@ def af3_environment(root, cfg):
     return env
 
 
+def _validated_a3m(root, entry, sequence, label):
+    """Read and validate a registered A3M: query row must equal the chain sequence."""
+    msa = verified_file(root, entry).read_text()
+    rows = []
+    for line in msa.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith(">"):
+            rows.append("")
+        elif rows:
+            rows[-1] += line
+        else:
+            raise ValueError("Target MSA must be A3M with FASTA headers")
+    if len(rows) < 2 or rows[0] != sequence:
+        raise ValueError(f"{label} MSA query must exactly match the sequence and include homologs")
+    alphabet = set("ACDEFGHIKLMNPQRSTVWYXBZJUO-")
+    for row in rows:
+        aligned = re.sub("[a-z]", "", row)
+        if not row or set(aligned) - alphabet or len(aligned) != len(sequence):
+            raise ValueError(f"{label} MSA contains invalid residues or aligned row length")
+    return msa
+
+
 def prediction_input(root, protocol, target, candidate, name=AF3_JOB):
-    """Build a pinned input; a requested target MSA never falls back to none."""
+    """Build a pinned input; a requested target MSA never falls back to none.
+
+    V4 adds the ``target_binder`` mode: the binder chain also gets its own
+    registered UniRef MSA. Calibration (2026-10-25, rounds 2-4) showed this
+    recovers real immune-derived binder interfaces (2/33 -> 16/33 at
+    ipTM>=0.75) while same-epitope scaffold decoys still fail Stage-I in
+    both modes (12/12); designed candidates keep the ``target`` mode to
+    hold the Adaptyv-measured specificity.
+    """
     mode = protocol["msa_mode"]
-    if mode not in ("none", "target") or protocol["templates"] != "none":
+    if mode not in ("none", "target", "target_binder") or protocol["templates"] != "none":
         raise ValueError("Unsupported MSA/template protocol")
     target_sequence = target["chain_sequences"]["A"]
     msa = ""
-    if mode == "target":
+    if mode in ("target", "target_binder"):
         entry = protocol.get("target_msa")
         if not isinstance(entry, dict):
             raise ValueError("Target MSA protocol requires a registered file and checksum")
-        msa = verified_file(root, entry).read_text()
-        rows = []
-        for line in msa.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            if line.startswith(">"):
-                rows.append("")
-            elif rows:
-                rows[-1] += line
-            else:
-                raise ValueError("Target MSA must be A3M with FASTA headers")
-        if len(rows) < 2 or rows[0] != target_sequence:
-            raise ValueError("Target MSA query must exactly match the target and include homologs")
-        alphabet = set("ACDEFGHIKLMNPQRSTVWYXBZJUO-")
-        for row in rows:
-            aligned = re.sub("[a-z]", "", row)
-            if not row or set(aligned) - alphabet or len(aligned) != len(target_sequence):
-                raise ValueError("Target MSA contains invalid residues or aligned row length")
-    elif protocol.get("target_msa") is not None:
+        msa = _validated_a3m(root, entry, target_sequence, "Target")
+    binder_msa = ""
+    if mode == "target_binder":
+        entry = protocol.get("binder_msa")
+        if not isinstance(entry, dict):
+            raise ValueError("target_binder protocol requires a registered binder MSA")
+        binder_msa = _validated_a3m(root, entry, candidate["sequence"], "Binder")
+    elif protocol.get("binder_msa") is not None and mode == "target":
+        raise ValueError("target protocol cannot silently ignore a registered binder MSA")
+    elif protocol.get("target_msa") is not None and mode == "none":
         raise ValueError("No-MSA protocol cannot silently ignore a registered target MSA")
     data = {"name": name, "dialect": "alphafold3", "version": 3,
             "modelSeeds": protocol["af3_seeds"], "sequences": [
                 {"protein": {"id": chain, "sequence": sequence, "unpairedMsa": "", "pairedMsa": "", "templates": []}}
                 for chain, sequence in (("A", target_sequence), ("B", candidate["sequence"]))]}
     data["sequences"][0]["protein"]["unpairedMsa"] = msa
+    if binder_msa:
+        data["sequences"][1]["protein"]["unpairedMsa"] = binder_msa
     return data
 
 

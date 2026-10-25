@@ -22,7 +22,13 @@ def load_context(target, workspace, site=None):
     if selected is None:
         raise ValueError(f"Unknown site; choose from {[t['id'] for t in choices]}")
     selected = selected | {"structure_path": str(inside(ROOT, selected["structure_file"]))}
-    reward = read_json(ROOT / "src/biology/reward.json")
+    # V4 ruleset selection (2026-10-25 calibration): spec["reward_ruleset"]="v4"
+    # selects reward_v4.json (interface_hydrophobicity demoted to advisory).
+    # Absent field keeps the frozen V2 — every historical spec stays bit-identical.
+    ruleset = spec.get("reward_ruleset", "v2")
+    if ruleset not in ("v2", "v4"):
+        raise ValueError(f"Unknown reward_ruleset: {ruleset}")
+    reward = read_json(ROOT / ("src/biology/reward_v4.json" if ruleset == "v4" else "src/biology/reward.json"))
     reward.update(version=spec["reward_version"], measurement_protocol=spec["measurement_protocol"])
     return config | {"root": str(ROOT), "workspace": str(Path(workspace).resolve()),
                      "target": selected, "reward": reward}
