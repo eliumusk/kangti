@@ -48,7 +48,7 @@ def main() -> int:
     rows = []
     for root in roots:
         try:
-            a = audit(root)
+            a = audit(root, current_roots=[root])  # same semantics as `lab audit`
         except Exception as exc:  # a broken run must not sink the report
             rows.append({"campaign": root.name, "error": str(exc)})
             continue
