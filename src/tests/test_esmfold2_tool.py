@@ -26,23 +26,23 @@ class EsmFold2RegistrationTests(unittest.TestCase):
         self.assertIn("score-only", tool.actions["predict"]["description"])
 
     def test_run_requires_weights(self):
-        # When weights are absent the tool must fail loudly with a clear
+        # When assets are absent the tool must fail loudly with a clear
         # error rather than attempting a network download (HF offline rule).
         from lab.tools import esmfold2 as module
         tool = module.EsmFold2Tool()
-        original = module.ESMFOLD2_WEIGHTS
+        original = module.ESM_WEIGHTS
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
             try:
-                module.ESMFOLD2_WEIGHTS = Path(raw) / "missing"
+                module.ESM_WEIGHTS = Path(raw) / "missing"
                 with self.assertRaises(ValueError) as caught:
                     tool.run(
                         __import__("lab.tools.base", fromlist=["ToolRequest"]).ToolRequest(
                             "predict", {"structure": "x.pdb"}),
                         None)
-                self.assertIn("weights missing", str(caught.exception))
+                self.assertIn("assets missing", str(caught.exception))
             finally:
-                module.ESMFOLD2_WEIGHTS = original
+                module.ESM_WEIGHTS = original
 
     def test_cli_parser_accepts_esmfold2(self):
         from lab.cli import parser
