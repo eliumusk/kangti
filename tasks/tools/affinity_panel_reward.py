@@ -23,8 +23,11 @@ import math
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
+
+_MSA_LOCK = threading.Lock()  # serialize ColabFold ticket submissions (429 guard)
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
@@ -155,12 +158,23 @@ def number_cdrs(sequence, ws):
     return json.load(open(out / "numbering.json"))
 
 
-def fetch_msa(sequence, out_a3m, label):
-    """Target MSA via the ColabFold host path (same as fetch_msa_manifest)."""
+def fetch_msa(sequence, out_a3m, label, retries=5):
+    """Target MSA via the ColabFold host path (same as fetch_msa_manifest).
+
+    429-aware: the shared endpoint rate-limits concurrent tickets; back off.
+    """
     sys.path.insert(0, str(ROOT / "tasks/tools"))
     from fetch_binder_msa import request  # host-side urllib wrapper (urlencode inside)
     data = {"q": f">target_{label}\n{sequence}", "mode": "uniref"}
-    raw = request("https://api.colabfold.com/ticket/msa", data)
+    for attempt in range(retries):
+        try:
+            with _MSA_LOCK:
+                raw = request("https://api.colabfold.com/ticket/msa", data)
+            break
+        except Exception as exc:
+            if "429" not in str(exc) or attempt == retries - 1:
+                raise
+            time.sleep(60 * (attempt + 1))
     ticket = json.loads(raw)["id"]
     for _ in range(120):
         time.sleep(5)
@@ -298,11 +312,109 @@ def collect():
     return rows
 
 
+ARM_SPECS = {
+    # v2 = production protocol (target MSA only, 2 diffusion samples)
+    "binder_msa": {"binder_msa": True, "num_diffusion_samples": None},
+    "samples8": {"binder_msa": False, "num_diffusion_samples": 8},
+}
+
+
+def run_arm(entry, arm, gpu, force=False):
+    """Protocol A/B arm on one panel complex: direct pinned-AF3 invocation.
+
+    Mirrors adaptyv_stage1's calibration path: builds the AF3 input with an
+    optional binder MSA and/or more diffusion samples, runs the pinned script,
+    extracts confidence metrics + ipSAE. AF3-side only (no Rosetta) — the arms
+    vary only inputs that AF3 sees.
+    """
+    import step  # noqa: WPS433 (tasks/tools module)
+    from biology import rules as rules_mod  # noqa: WPS433
+    from biology.af3 import confidence_metrics  # noqa: WPS433
+    from biology.ipsae import calculate as ipsae_calculate  # noqa: WPS433
+    from biology.predict import af3_environment, selected_artifacts  # noqa: WPS433
+    from stage1_protocol_ab import input_payload, read_a3m  # noqa: WPS433
+    from utils import read_json, verified_file, inside  # noqa: WPS433
+
+    ws = OUTDIR / entry["pdb"]
+    result_path = ws / f"arm-{arm}" / "result.json"
+    if result_path.exists() and not force:
+        return read_json(result_path)
+    if not (ws / "prepared.json").exists():
+        return None
+    spec = json.load(open(ws / "target.json"))
+    target_spec = spec["targets"][0]
+    protocol = spec["measurement_protocol"]
+    config = load_config()
+    cfg = config["calculator"]
+    target_seq = target_spec["chain_sequences"]["A"]
+    binder_seq = json.load(open(ws / "candidates.json"))[0]["sequence"]
+
+    target_msa = read_a3m(ws / "target.a3m", target_seq, f"{entry['pdb']} target")
+    arm_spec = ARM_SPECS[arm]
+    binder_msa = ""
+    if arm_spec["binder_msa"]:
+        binder_path = ws / "binder.a3m"
+        if not binder_path.exists():
+            fetch_msa(binder_seq, binder_path, entry["pdb"] + "-binder")
+        binder_msa = read_a3m(binder_path, binder_seq, f"{entry['pdb']} binder")
+
+    directory = ws / f"arm-{arm}"
+    directory.mkdir(parents=True, exist_ok=True)
+    inputs = directory / "inputs"
+    if inputs.exists():
+        shutil.rmtree(inputs)
+    inputs.mkdir(parents=True)
+    payload = input_payload(
+        {"modelSeeds": protocol["af3_seeds"], "target_sequence": target_seq},
+        binder_seq, binder_msa, target_msa, {})
+    payload["name"] = "seed"
+    write_json(inputs / "seed.json", payload)
+
+    n_samples = arm_spec["num_diffusion_samples"] or protocol["num_diffusion_samples"]
+    script = verified_file(ROOT, cfg["af3_script"])
+    weights = verified_file(ROOT, cfg["af3_weights"])
+    interpreter = Path(cfg["af3_python"])
+    python = inside(ROOT, interpreter.parent) / interpreter.name
+    argv = [str(python), str(script), "--input_dir", str(inputs),
+            "--model_dir", str(weights.parent), "--output_dir", str(directory / "af3-output"),
+            "--run_data_pipeline=false", "--run_inference=true",
+            "--num_recycles", str(protocol["num_recycles"]),
+            "--num_diffusion_samples", str(n_samples),
+            "--buckets", ",".join(str(v) for v in protocol["buckets"]),
+            "--flash_attention_implementation", protocol["flash_attention_implementation"],
+            "--compress_large_output_files=false",
+            "--jax_compilation_cache_dir", str(inside(ROOT, cfg["jax_cache"]))]
+    env = af3_environment(ROOT, cfg)
+    af3_record = directory / "af3" / "af3.json"
+    if not af3_record.exists() or read_json(af3_record).get("status") != "completed":
+        for stale in (directory / "af3", directory / "af3-output"):
+            if stale.exists():
+                shutil.rmtree(stale)
+        step.run(ROOT, directory / "af3", argv,
+                 environment=lambda uuid: env | {"CUDA_VISIBLE_DEVICES": uuid or ""},
+                 timeout=cfg["prediction_timeout_seconds"], gpus=[gpu], minimum_free_mb=12000,
+                 lease_timeout=3600, record_name="af3.json")
+    base = (directory / "af3-output" / "seed").resolve()
+    protocol_eff = dict(protocol, num_diffusion_samples=n_samples)
+    paths, ranking = selected_artifacts(base, protocol_eff, "seed")
+    values, missing = confidence_metrics(read_json(paths["full_data"]), read_json(paths["summary"]))
+    if missing:
+        raise ValueError(f"AF3 output lacks {sorted(missing)}")
+    if (directory / "ipsae").exists():
+        shutil.rmtree(directory / "ipsae")
+    ipsae, _ = ipsae_calculate(ROOT, cfg["ipsae"], paths, (directory / "ipsae").resolve(), "A", "B")
+    values.update(ipsae)
+    result = {"pdb": entry["pdb"], "kd": entry["kd"], "arm": arm, "metrics": values}
+    write_json(result_path, result)
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["prepare", "run", "collect", "status"])
+    ap.add_argument("phase", choices=["prepare", "run", "ab", "collect", "status"])
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--gpus", default="0,1")
+    ap.add_argument("--arms", default="binder_msa,samples8")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
     panel = load_panel()
@@ -325,6 +437,20 @@ def main():
             for line in ex.map(work, list(enumerate(panel))):
                 print(line)
         collect()
+    elif args.phase == "ab":
+        gpus = [int(g) for g in args.gpus.split(",")]
+        arms = args.arms.split(",")
+        from concurrent.futures import ThreadPoolExecutor
+
+        def work(item):
+            i, (arm, entry) = item
+            rep = run_arm(entry, arm, gpus[i % len(gpus)], force=args.force)
+            return f"{entry['pdb']}[{arm}]: {'ok' if rep else 'SKIPPED'}"
+
+        jobs = [(arm, entry) for arm in arms for entry in panel]
+        with ThreadPoolExecutor(max_workers=len(gpus)) as ex:
+            for line in ex.map(work, list(enumerate(jobs))):
+                print(line)
     elif args.phase == "collect":
         collect()
     elif args.phase == "status":
