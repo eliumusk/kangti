@@ -1,0 +1,29 @@
+{
+  "target": "isg15",
+  "arm": "v2",
+  "version": "anchors-v4.1-20261025",
+  "anchor_source": "stage1_control-v2",
+  "metrics": {
+    "external_iptm": {
+      "class": "separating",
+      "threshold": 0.23,
+      "decoy_max": 0.18,
+      "decoy_sigma": 0.01,
+      "anchor": 0.83
+    },
+    "ipsae": {
+      "class": "separating",
+      "threshold": 0.05,
+      "decoy_max": 0.0,
+      "decoy_sigma": 0.0,
+      "anchor": 0.6666
+    },
+    "pdockq2": {
+      "class": "separating",
+      "threshold": 0.0438,
+      "decoy_max": 0.0138,
+      "decoy_sigma": 0.0011,
+      "anchor": 0.7137
+    }
+  }
+}

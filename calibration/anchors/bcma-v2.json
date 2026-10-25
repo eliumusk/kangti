@@ -1,0 +1,26 @@
+{
+  "target": "bcma",
+  "arm": "v2",
+  "version": "anchors-v4.1-20261025",
+  "anchor_source": "stage1_control-v2",
+  "metrics": {
+    "external_iptm": {
+      "class": "non-separating",
+      "threshold": null,
+      "decoy_max": 0.21,
+      "anchor": 0.12
+    },
+    "ipsae": {
+      "class": "non-separating",
+      "threshold": null,
+      "decoy_max": 0.013,
+      "anchor": 0.0
+    },
+    "pdockq2": {
+      "class": "non-separating",
+      "threshold": null,
+      "decoy_max": 0.0191,
+      "anchor": 0.0099
+    }
+  }
+}

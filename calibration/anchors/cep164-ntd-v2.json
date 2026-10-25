@@ -1,0 +1,27 @@
+{
+  "target": "cep164-ntd",
+  "arm": "v2",
+  "version": "anchors-v4.1-20261025",
+  "anchor_source": "stage1_control-v2",
+  "metrics": {
+    "external_iptm": {
+      "class": "non-separating",
+      "threshold": null,
+      "decoy_max": 0.63,
+      "anchor": 0.86
+    },
+    "ipsae": {
+      "class": "separating",
+      "threshold": 0.3153,
+      "decoy_max": 0.2653,
+      "decoy_sigma": 0.1327,
+      "anchor": 0.7702
+    },
+    "pdockq2": {
+      "class": "non-separating",
+      "threshold": null,
+      "decoy_max": 0.2497,
+      "anchor": 0.4035
+    }
+  }
+}

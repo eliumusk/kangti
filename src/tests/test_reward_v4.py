@@ -159,7 +159,59 @@ def _sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-class RulesetSelectionTests(unittest.TestCase):
+class AnchoredCardTests(unittest.TestCase):
+    def _spec(self, ruleset=None):
+        spec = json.load(open(ROOT / "targets/isg15/target.json"))
+        if ruleset:
+            spec["reward_ruleset"] = ruleset
+        return spec
+
+    def _load(self, ruleset=None):
+        from settings import load_context
+        import tempfile
+        with tempfile.TemporaryDirectory() as raw:
+            return load_context("isg15", raw), self._spec(ruleset)
+
+    def test_v2_ignores_anchor_cards(self):
+        context, spec = self._load(ruleset="v2")
+        iptm = [r for r in context["reward"]["rules"] if r["name"] == "external_iptm"][0]
+        self.assertEqual(iptm["threshold"], 0.75)
+        self.assertNotIn("anchored", iptm)
+
+    def test_v4_applies_separating_anchor(self):
+        from settings import _apply_anchor_card
+        spec = self._spec()
+        reward = json.load(open(ROOT / "src/biology/reward_v4.json"))
+        reward.update(version="test-v4", measurement_protocol=spec["measurement_protocol"])
+        target = json.load(open(ROOT / "targets/isg15/target.json"))["targets"][0]
+        _apply_anchor_card(reward, target, spec)
+        by_name = {r["name"]: r for r in reward["rules"]}
+        # isg15 card: external_iptm separating -> threshold 0.23
+        self.assertEqual(by_name["external_iptm"]["threshold"], 0.23)
+        self.assertIn("anchored", by_name["external_iptm"])
+        self.assertEqual(by_name["external_iptm"]["anchored"]["anchor"], 0.83)
+        self.assertEqual(by_name["ipsae"]["threshold"], 0.05)
+        self.assertEqual(by_name["pdockq2"]["threshold"], 0.0438)
+        # non-separating metrics keep global V4 values
+        self.assertEqual(by_name["external_plddt"]["threshold"], 0.8)
+
+    def test_no_card_target_keeps_v4_globals(self):
+        from settings import load_context
+        import tempfile
+        with tempfile.TemporaryDirectory() as raw:
+            spec = json.load(open(ROOT / "targets/isg15/target.json"))
+            context = load_context("isg15", raw)  # default v2: untouched
+        iptm = [r for r in context["reward"]["rules"] if r["name"] == "external_iptm"][0]
+        self.assertEqual(iptm["threshold"], 0.75)
+
+    def test_anchor_cards_only_touch_confidence_rules(self):
+        card = json.load(open(ROOT / "calibration/anchors/isg15-v2.json"))
+        allowed = {"external_iptm", "ipsae", "pdockq2"}
+        self.assertTrue(set(card["metrics"]) <= allowed)
+        for metric, derived in card["metrics"].items():
+            if derived["class"] == "separating":
+                self.assertIsInstance(derived["threshold"], float)
+                self.assertLessEqual(derived["threshold"], derived["anchor"])
     def test_v4_ruleset_loads_iphob_advisory(self):
         from settings import load_context
         import tempfile
