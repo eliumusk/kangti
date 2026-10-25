@@ -54,7 +54,7 @@ echo "=== batch complete at $(date '+%H:%M:%S') ==="
 # Aggregate results
 echo ""
 echo "=== RESULTS ==="
-python3 - <<'PYEOF'
+python3 - "$TARGETS_FILE" <<'PYEOF'
 import json, sys
 from pathlib import Path
 sys.path.insert(0, "src")
@@ -80,4 +80,3 @@ for target in targets:
     print(f"{target:<16} {ev:>4} {passes:>4} {rate:>6}")
 print(f"{'TOTAL':<16} {total_eval:>4} {total_pass:>4}")
 PYEOF
-"$TARGETS_FILE"
