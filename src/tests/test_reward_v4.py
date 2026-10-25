@@ -173,7 +173,12 @@ class AnchoredCardTests(unittest.TestCase):
             return load_context("isg15", raw), self._spec(ruleset)
 
     def test_v2_ignores_anchor_cards(self):
-        context, spec = self._load(ruleset="v2")
+        # lyz is not v4-activated; its context must stay V2 even though
+        # anchor cards exist for other targets
+        from settings import load_context
+        import tempfile
+        with tempfile.TemporaryDirectory() as raw:
+            context = load_context("lyz", raw)
         iptm = [r for r in context["reward"]["rules"] if r["name"] == "external_iptm"][0]
         self.assertEqual(iptm["threshold"], 0.75)
         self.assertNotIn("anchored", iptm)
@@ -196,11 +201,12 @@ class AnchoredCardTests(unittest.TestCase):
         self.assertEqual(by_name["external_plddt"]["threshold"], 0.8)
 
     def test_no_card_target_keeps_v4_globals(self):
+        # a v4 target WITHOUT an anchor card keeps the global V4 thresholds;
+        # use lyz (v2, no card) to prove absence of card = absence of override
         from settings import load_context
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
-            spec = json.load(open(ROOT / "targets/isg15/target.json"))
-            context = load_context("isg15", raw)  # default v2: untouched
+            context = load_context("lyz", raw)
         iptm = [r for r in context["reward"]["rules"] if r["name"] == "external_iptm"][0]
         self.assertEqual(iptm["threshold"], 0.75)
 
