@@ -147,3 +147,13 @@
   smoke test：`printf 'Reply with OK' | dsh --profile kangti-dsh -` → `OK`。
 - 失败的 6 个 cfl1 run 已移到 `runs/archive/20261026-fleet-failed-permission/`
   （未删除，保留启动错误证据）；舰队用干净的 cfl1 根目录重启。
+
+### 2026-10-26 18:40 UTC — 舰队重启成功
+
+- 6 个 DSH agents 全部在线（`pgrep -fc 'dsh --profile kangti-dsh'` = 6），
+  cfl1/generator 已开始工具调用；其余 5 舰在阅读/思考（journal 尚未写事件）。
+- 轨迹：**123 / 2000**（117 基线 + 本波 6 条）。
+- 顺序：cfl1 → cep164-ntd → dcx → gsn → isg15 → klrk1 → hla-e → cxcl13 →
+  her2-d4-fragment → bcma；每靶 5+1、2h 看门狗。
+- 预计明早（~08:00 UTC+8）完成 4–5 个靶点、累计 ~150 条轨迹；
+  2000 条是长期目标（60 条/波，约 33 波）。
