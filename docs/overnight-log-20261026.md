@@ -273,3 +273,24 @@ cfl1 六舰最终审计（`lab audit --portfolio`）：
 | framework | 12 | 6 | **20:58 后无事件**（~40 分钟）；可能长思考/空转，2h 看门狗会收束 |
 
 合计 144 eval / 29 pass；cep164 22:27 收尾，最终 audit 会按实际记录。
+
+### 2026-10-26 22:30 UTC — cep164 收尾（final portfolio）+ dcx 启动
+
+cep164 六舰最终审计：
+
+| 舰 | eval | pass | fresh | eff_cdr3 | GPU-h | 状态 |
+|---|---:|---:|---:|---:|---:|---|
+| cdr3 | 98 | 28 | 25 | 2.51 | 2.95 | timeout |
+| convert | 51 | 7 | 6 | 1.96 | 1.57 | timeout |
+| fin | 20 | 4 | 3 | 1.28 | 0.74 | completed |
+| framework | 12 | 6 | 5 | 1.00 | 0.46 | completed |
+| generator | 25 | 1 | 0 | 1.00 | 0.49 | completed |
+| pose | 7 | 1 | 0 | 1.00 | 1.06 | timeout |
+| **合计** | **213** | **47** | **39** | — | **7.26** | 6/6 有产出 |
+
+- **6/6 舰都有 pass**（比 cfl1 的 4/6 更广），但 47 个 pass 里只有 39 fresh；
+  full-seq eff 1.21、**CDR3 eff 2.50**（cfl1 是 5.05）。
+- cep164 的已知问题（锚定 ipSAE 0.3153 偏松、35 pass/eff 1.83）在舰队里复现：
+  cdr3 98 eval/28 pass，但多是同家族近邻；pass 数会高估产出，CDR3 eff 才是真口径。
+- 1 个跨舰共享序列/CDR3（generator/pose 的 pass 是历史序列重评，fresh=0）。
+- dcx 22:27 启动，6 agents stderr 0；轨迹 **135 / 2000**（117 + 3×6）。
