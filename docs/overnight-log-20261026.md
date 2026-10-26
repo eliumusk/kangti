@@ -227,3 +227,24 @@ paratope 的口径。
 - `pose` 31 次工具、0 次正式评估：它跑了 27 分钟的 BoltzGen（budget 12/32）+
   design，但还没走到 `evaluation run`。这是路线失败风险，最终审计会如实记 0。
 - cfl1 20:27 看门狗结束；调度器随后切 cep164-ntd。
+
+### 2026-10-26 20:30 UTC — cfl1 收尾（final portfolio）+ cep164-ntd 启动
+
+cfl1 六舰最终审计（`lab audit --portfolio`）：
+
+| 舰 | eval | pass | fresh | eff_cdr3 | GPU-h | 状态 |
+|---|---:|---:|---:|---:|---:|---|
+| framework | 41 | 10 | 10 | 1.09 | 2.33 | completed |
+| cdr3 | 30 | 10 | 10 | 3.15 | 1.49 | completed |
+| convert | 31 | 5 | 5 | 2.79 | 1.21 | completed |
+| fin | 7 | **7** | 7 | 1.19 | 2.74 | timeout |
+| generator | 65 | 0 | 0 | — | 0.78 | timeout |
+| pose | 16 | 0 | 0 | — | 0.31 | timeout |
+| **合计** | **190** | **32** | **32** | — | **8.86** | 4/6 有产出 |
+
+- 31 个唯一 pass 序列、0 跨舰共享；full-sequence eff **1.45**（同一 framework），
+  CDR3 层：cdr3 轴 3.15、convert 2.79、framework 1.09、fin 1.19。
+- **fin 7 pass / 7 eval**：最高转化效率，补完者角色成立。
+- **generator 65/0、pose 16/0**：两条生成/姿态轴在 cfl1 上失败；如实记录，不粉饰。
+- cep164-ntd 20:27 启动，6 agents 已拉起，stderr 0，journal 尚未写事件（阅读期）。
+- 轨迹：**129 / 2000**（cfl1 6 + cep164 6；117 基线）。
