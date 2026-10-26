@@ -85,7 +85,7 @@ def codex_argv(root: Path, model: str, codex: Path,
 
 def build_prompt(lab: Lab, task: str) -> str:
     context = lab.workspace.context()
-    template = (ROOT / "prompts" / "lab.md").read_text(encoding="utf-8")
+    template = (ROOT / "docs" / "prompts" / "lab.md").read_text(encoding="utf-8")
     workspace = lab.workspace.root
     launcher = workspace / ".bin" / "lab"
     target = dict(context.get("target") or {})

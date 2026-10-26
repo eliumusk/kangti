@@ -48,8 +48,8 @@ target + task + reward (V2 frozen / V4 by spec) + read-only history
   见 `src/biology/reward_v4.json` 与 `calibration/anchors/`）。
 - **GPU**：认为资源充足；不设搜索时间预算或候选配额。超时只用于防止进程挂死。
 
-可编辑流程图：[`docs/agent-pipeline.drawio`](docs/agent-pipeline.drawio)。架构与职责边界见
-[`docs/agent-lab.md`](docs/agent-lab.md)，agent 提示词见 [`prompts/lab.md`](prompts/lab.md)。
+架构与职责边界见 [`src/README.md`](src/README.md)，agent 提示词见
+[`docs/prompts/lab.md`](docs/prompts/lab.md)。
 
 ## 目录
 

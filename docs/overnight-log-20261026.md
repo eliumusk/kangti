@@ -75,3 +75,11 @@
 
 - commit：`feat: flock portfolio audit + knowledge priors; docs: rejected indicators`
 - 目的：给夜间工作一个可回退点；不包含工作区里与本轮无关的既有删除。
+
+### 2026-10-26 17:48 UTC — 修复 launcher 的 prompt 路径（关键）
+
+- 发现 `src/lab/launch.py` 仍读 `prompts/lab.md`，但该文件在 docs 合并中已移到
+  `docs/prompts/lab.md`；直接启动舰队会 FileNotFoundError。
+- 修复：`launch.py` 改读 `docs/prompts/lab.md`；README 的旧链接同步。
+- 验证：`test_lab_launch` 4/4 通过；`lab.launch` 的 prompt 构建恢复正常。
+- 这是今晚舰队能启动的前提。
