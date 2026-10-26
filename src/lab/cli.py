@@ -17,9 +17,9 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator
-from .tools import (ToolService, boltzgen_registry, chai_registry,
-                    esmfold2_registry, germinal_registry, iggm_registry,
-                    rfantibody_registry, science_registry)
+from .tools import (ToolService, bindcraft2_registry, boltzgen_registry,
+                    chai_registry, esmfold2_registry, germinal_registry,
+                    iggm_registry, rfantibody_registry, science_registry)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -192,6 +192,15 @@ def parser() -> argparse.ArgumentParser:
     esmfold2.add_argument("--structure", required=True,
                           help="workspace-relative A/B complex PDB")
     esmfold2.add_argument("--experiment")
+    bindcraft2 = commands.add_parser(
+        "bindcraft2",
+        help="Pinned BindCraft2 gradient-based VHH designer, forced targeting "
+             "(hypotheses, not passes; zero accepted is a legitimate result)")
+    bindcraft2.add_argument("--final-designs", type=int, default=2)
+    bindcraft2.add_argument("--max-trajectories", type=int, default=40)
+    bindcraft2.add_argument("--hotspots",
+                            help="comma-separated target residues (default: target spec)")
+    bindcraft2.add_argument("--experiment")
 
     audit_cmd = commands.add_parser(
         "audit", help="Read-only audit projection: freshness, diversity, polish")
@@ -266,6 +275,8 @@ def main(argv=None) -> int:
             return _chai(lab, args)
         if args.command == "esmfold2":
             return _esmfold2(lab, args)
+        if args.command == "bindcraft2":
+            return _bindcraft2(lab, args)
         raise ValueError(f"unknown command: {args.command}")
     except Exception as exc:
         print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}"},
@@ -434,6 +445,17 @@ def _esmfold2(lab: Lab, args) -> int:
     payload = {"structure": args.structure}
     run = ToolService(lab, esmfold2_registry()).run(
         "esmfold2", "predict", payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
+
+
+def _bindcraft2(lab: Lab, args) -> int:
+    payload = {"final_designs": args.final_designs,
+               "max_trajectories": args.max_trajectories}
+    if args.hotspots:
+        payload["hotspots"] = args.hotspots
+    run = ToolService(lab, bindcraft2_registry()).run(
+        "bindcraft2", "design", payload, experiment_id=args.experiment)
     _print(asdict(run))
     return 0 if run.status == "completed" else 1
 
