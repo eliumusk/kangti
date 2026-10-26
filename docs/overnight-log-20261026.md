@@ -157,3 +157,13 @@
   her2-d4-fragment → bcma；每靶 5+1、2h 看门狗。
 - 预计明早（~08:00 UTC+8）完成 4–5 个靶点、累计 ~150 条轨迹；
   2000 条是长期目标（60 条/波，约 33 波）。
+
+### 2026-10-26 18:55 UTC — cfl1 运行中；交接入口更新
+
+- cfl1 六舰全部在线并开始产出：generator 已 1 次 evaluation，framework 5 次工具、
+  cdr3 有 observation，fin/pose 已开始；其余在阅读/思考。
+- 舰队 prompt 已含 `lab verify` 第二意见（只读，不改 verdict）。
+- 轨迹 **123 / 2000**；`tasks/handoff.md` 顶部已加夜间入口。
+- 关键提交：`a3f12cb`（launch prompt 路径）、`e24aa07`（verify）、
+  `98408c8`/`0bc320b`（fleet launcher/task sheets）、
+  `d6d03aa`（DSH permission 修复）、`252b913`（fleet restart）。

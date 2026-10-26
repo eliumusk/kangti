@@ -1,7 +1,11 @@
-# 交接：当前状态（2026-10-26 下午 UTC+8）
+# 交接：当前状态（2026-10-26 夜间更新）
 
-项目入口与运行方式见 `README.md`；架构见 `docs/agent-lab.md` 和
-`docs/agent-pipeline.drawio`。这份只记当前状态与下一步。
+> 夜间进展与决策见 `docs/overnight-log-20261026.md`；Adaptyv pilot 结论见
+> `tasks/reports/adaptyv-pilot-20261026.md`；10 靶点 5+1 舰队运行中
+> （`runs/20261026-fleet-*`，一靶 2h，顺序 cfl1 → … → bcma）。
+
+项目入口与运行方式见 `README.md`；架构见 `src/README.md`；agent 提示词见
+`docs/prompts/lab.md`。这份只记当前状态与下一步。
 
 ## 正在干什么（最高优先）
 
