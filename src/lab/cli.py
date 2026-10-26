@@ -11,6 +11,7 @@ from settings import load_config
 
 from .audit import audit as audit_campaign
 from .audit import peers as peers_view
+from .audit import portfolio as portfolio_view
 from .priors import prior_card, render_card
 from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUESTED,
                       EXPERIMENT_ABANDONED, EXPERIMENT_COMPLETED, EXPERIMENT_RUNNING)
@@ -208,6 +209,9 @@ def parser() -> argparse.ArgumentParser:
                            help="additional campaign roots to include")
     audit_cmd.add_argument("--history-root", action="append", type=Path, default=[],
                            help="directory holding historical runs (default: repo runs/)")
+    audit_cmd.add_argument("--portfolio", action="store_true",
+                           help="aggregate all listed roots as one flock (coverage, "
+                                "shared basins, unique value)")
 
     peers_cmd = commands.add_parser(
         "peers", help="Cross-campaign claims and conclusions (read-only)")
@@ -236,6 +240,9 @@ def main(argv=None) -> int:
             return 0
         if args.command == "audit":
             roots = [args.root, *args.also]
+            if args.portfolio:
+                _print(portfolio_view(roots, history_roots=args.history_root or None))
+                return 0
             _print([audit_campaign(root, history_roots=args.history_root or None,
                                    current_roots=roots) for root in roots])
             return 0

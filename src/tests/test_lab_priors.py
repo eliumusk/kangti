@@ -60,6 +60,25 @@ class PriorCardTests(unittest.TestCase):
         self.assertIn("sequence-resampling", text)
         self.assertIn("1/2 pass", text)
 
+    def test_route_falsification_is_projected(self):
+        experiment = self.lab.start_experiment("second direction, falsified")
+        candidate = self.lab.register_candidates(experiment.id, [
+            {"sequence": "ACDG", "structure_file": "seed.pdb"}])[0]
+        evaluation = self.lab.request_evaluations(experiment.id, [candidate.id])[0]
+        self.lab.complete_evaluation(evaluation.id, status="completed",
+                                     verdict="fail", failed_rules=("ipsae",))
+        run = self.lab.start_tool_run("sample", "sample", {"positions": "1-4"},
+                                       experiment_id=experiment.id)
+        self.lab.complete_tool_run(run.id, status="completed",
+                                   outputs={"sequence_count": 1})
+        self.lab.close_experiment(experiment.id, "route falsified: zero pass")
+        card = prior_card("cfl1", history_roots=[self.history])
+        route = next(item for item in card["routes"]
+                     if item["route"] == "sequence-resampling")
+        self.assertEqual(route["confirmed"], 1)
+        self.assertEqual(route["falsified"], 1)
+        self.assertIn("1 证伪", render_card(card))
+
     def test_unknown_target_is_empty_not_error(self):
         card = prior_card("no-such-target", history_roots=[self.history])
         self.assertEqual(card["campaigns"], 0)

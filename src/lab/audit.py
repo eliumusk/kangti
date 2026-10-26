@@ -6,6 +6,9 @@ different moments, so there is one projection, never a second fact source.
 Measurement conventions follow `tasks/tools/lab_campaign_audit.py` (the
 five-target report's tooling): final evaluation per candidate, exact-sequence
 and CDR3 freshness against historical runs, parent concentration from lineage.
+CDR3 freshness is only defined for candidates that share the reference binder's
+length; a different scaffold is reported as not evaluable instead of being
+sliced with the seed's indices.
 On top of that this module adds what the agent needs while deciding:
 
 - effective independent solution counts: participation ratio over a
@@ -226,11 +229,23 @@ def audit(root: Path, *, history_roots=None, history=None, current_roots=()) -> 
     fresh = [candidate for candidate in passed if candidate.sequence not in history]
 
     def cdr3(candidate):
-        return (candidate.sequence[cdr3_positions[0] - 1:cdr3_positions[-1]]
-                if cdr3_positions else candidate.sequence)
+        """Seed-relative CDR3 slice, or None when it is not defined.
 
-    fresh_cdr3 = [candidate for candidate in fresh if not cdr3_positions or
-                  cdr3(candidate) not in history_cdr3]
+        The stored positions are indices into the reference binder. A design
+        of another length (a different scaffold, an insertion) cannot be
+        sliced with them without renumbering, so the projection says "not
+        evaluable" instead of cutting an arbitrary window. The reward numbers
+        every candidate itself with ANARCI; this read-only audit does not,
+        so it must not pretend the seed window applies.
+        """
+        if not cdr3_positions or len(candidate.sequence) != binder_length:
+            return None
+        return candidate.sequence[cdr3_positions[0] - 1:cdr3_positions[-1]]
+
+    evaluable_pass = [candidate for candidate in passed if cdr3(candidate) is not None]
+    evaluable_fresh = [candidate for candidate in fresh if cdr3(candidate) is not None]
+    fresh_cdr3 = [candidate for candidate in evaluable_fresh
+                  if cdr3(candidate) not in history_cdr3]
 
     parents = Counter(_lineage_key(candidate) for candidate in fresh)
     failures = Counter(rule for candidate in evaluated for rule in
@@ -289,19 +304,24 @@ def audit(root: Path, *, history_roots=None, history=None, current_roots=()) -> 
         "pass": len(passed),
         "fresh_pass": len(fresh),
         "fresh_cdr3": len(fresh_cdr3),
+        "fresh_cdr3_unevaluable": len(fresh) - len(evaluable_fresh),
+        "cdr3_evaluable": {
+            "pass": len(evaluable_pass), "pass_total": len(passed),
+            "fresh": len(evaluable_fresh), "fresh_total": len(fresh),
+        },
         "pass_rate": round(len(passed) / len(evaluated), 4) if evaluated else None,
         "fresh_pass_rate": round(len(fresh) / len(evaluated), 4) if evaluated else None,
-        "unique_pass_cdr3": len({cdr3(candidate) for candidate in passed}),
-        "unique_fresh_cdr3": len({cdr3(candidate) for candidate in fresh}),
+        "unique_pass_cdr3": len({cdr3(candidate) for candidate in evaluable_pass}),
+        "unique_fresh_cdr3": len({cdr3(candidate) for candidate in evaluable_fresh}),
         "unique_pass_sequences": len({candidate.sequence for candidate in passed}),
         "diversity_fresh_pass": {
-            "cdr3": _distance_summary([cdr3(candidate) for candidate in fresh]),
+            "cdr3": _distance_summary([cdr3(candidate) for candidate in evaluable_fresh]),
             "full": _distance_summary([candidate.sequence for candidate in fresh]),
         },
         "effective_independent": {
-            "pass_cdr3": _participation_ratio([cdr3(c) for c in passed]),
+            "pass_cdr3": _participation_ratio([cdr3(c) for c in evaluable_pass]),
             "pass_full": _participation_ratio([c.sequence for c in passed]),
-            "fresh_cdr3": _participation_ratio([cdr3(c) for c in fresh]),
+            "fresh_cdr3": _participation_ratio([cdr3(c) for c in evaluable_fresh]),
         },
         "polish": polish,
         "parents": {
@@ -328,6 +348,71 @@ def audit(root: Path, *, history_roots=None, history=None, current_roots=()) -> 
         if timing["gpu_seconds"] else None,
         "launch_status": launch.get("status"),
         "launch_elapsed_seconds": launch.get("elapsed_seconds"),
+    }
+
+
+def portfolio(roots, *, history_roots=None, history=None) -> dict:
+    """Read-only aggregate over a flock: N independent journals, usually one target.
+
+    The per-campaign audit answers "what did this agent produce". A flock also
+    needs the portfolio questions: how much unique value the whole group
+    produced, how much of it is the same sequence found twice (shared basins),
+    and whether the effort is spread over agents or concentrated in one. This
+    projection never writes and never assigns work.
+    """
+    roots = [Path(root) for root in roots]
+    if not roots:
+        raise ValueError("portfolio needs at least one campaign root")
+    rows = [audit(root, history_roots=history_roots, history=history,
+                  current_roots=roots) for root in roots]
+
+    per_agent_sequences = []
+    for root in roots:
+        lab = Lab.open(root)
+        final = {candidate.id: _final_evaluation(lab, candidate.id)
+                 for candidate in lab.memory.candidates.values()}
+        per_agent_sequences.append([
+            candidate.sequence for candidate in lab.memory.candidates.values()
+            if final[candidate.id] is not None
+            and final[candidate.id].verdict == "pass"])
+
+    sequences = [set(group) for group in per_agent_sequences]
+    all_passes = [sequence for group in per_agent_sequences for sequence in group]
+    unique = sorted(set(all_passes))
+    shared = {sequence for sequence in unique
+              if sum(sequence in group for group in sequences) > 1}
+    gpu_hours = sum((row["reward"]["gpu_seconds"] or 0) for row in rows) / 3600
+
+    return {
+        "agents": len(rows),
+        "totals": {
+            "evaluated": sum(row["evaluated"] for row in rows),
+            "pass_records": len(all_passes),
+            "fresh_pass": sum(row["fresh_pass"] for row in rows),
+            "unique_pass_sequences": len(unique),
+            "gpu_hours": round(gpu_hours, 2),
+            "effective_independent": _participation_ratio(unique),
+        },
+        "coverage": {
+            "passing_agents": sum(1 for group in sequences if group),
+            "share": round(sum(1 for group in sequences if group) / len(rows), 4),
+        },
+        "cross_agent": {
+            "shared_sequences": len(shared),
+            "shared_share": round(len(shared) / len(unique), 4) if unique else 0.0,
+            "unique_to_one_agent": len(unique) - len(shared),
+        },
+        "per_agent": [{
+            "campaign": row["campaign"],
+            "target": row["target"],
+            "evaluated": row["evaluated"],
+            "pass": row["pass"],
+            "fresh_pass": row["fresh_pass"],
+            "unique_pass_sequences": row["unique_pass_sequences"],
+            "effective_pass_cdr3": row["effective_independent"]["pass_cdr3"]["effective"],
+            "gpu_hours": round((row["reward"]["gpu_seconds"] or 0) / 3600, 2),
+            "launch_status": row["launch_status"],
+        } for row in rows],
     }
 
 

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from lab import Lab
-from lab.audit import audit, peers
+from lab.audit import audit, peers, portfolio
 from lab.audit import _flat_tool_name, _participation_ratio
 
 
@@ -96,6 +96,20 @@ class AuditTests(unittest.TestCase):
         novel_is_fresh_cdr3 = novel.sequence[CDR3[0] - 1:CDR3[-1]] != history_cdr3
         self.assertEqual(row["fresh_cdr3"], 1 if novel_is_fresh_cdr3 else 0)
 
+    def test_cross_length_candidate_has_no_seed_relative_cdr3(self):
+        experiment = self.lab.start_experiment("different scaffold")
+        # The stored CDR3 window indexes the reference binder; a design of
+        # another length has no defensible slice without renumbering.
+        longer = "QVQL" + BINDER + "GGGGS"
+        candidate = self._register(experiment.id, longer, name="long.pdb")
+        self._evaluate(experiment.id, candidate, "pass")
+        row = audit(self.root, history=set(), current_roots=[self.root])
+        self.assertEqual(row["fresh_pass"], 1)
+        self.assertEqual(row["fresh_cdr3"], 0)
+        self.assertEqual(row["fresh_cdr3_unevaluable"], 1)
+        self.assertEqual(row["cdr3_evaluable"]["fresh"], 0)
+        self.assertEqual(row["effective_independent"]["pass_cdr3"]["effective"], 0.0)
+
     def test_tool_names_are_flat_for_old_and_new_runs(self):
         experiment = self.lab.start_experiment("tool names")
         legacy = self.lab.start_tool_run("builtin-science", "design",
@@ -129,6 +143,41 @@ class AuditTests(unittest.TestCase):
         self.assertAlmostEqual(far["effective"], 3.0)
         empty = _participation_ratio([])
         self.assertEqual(empty["effective"], 0.0)
+
+
+class PortfolioTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root_a = Path(self.temporary.name) / "flock-a"
+        self.root_b = Path(self.temporary.name) / "flock-b"
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def _campaign(self, root, sequences):
+        lab = Lab.initialize(root, "cfl1", "cfl1-vhh-exploration")
+        (root / "pose.pdb").write_text("ATOM      1  CA  ALA A   1\n")
+        experiment = lab.start_experiment("flock portfolio")
+        candidates = lab.register_candidates(experiment.id, [
+            {"sequence": sequence, "structure_file": "pose.pdb"}
+            for sequence in sequences])
+        for candidate in candidates:
+            evaluation = lab.request_evaluations(experiment.id, [candidate.id])[0]
+            lab.complete_evaluation(evaluation.id, status="completed", verdict="pass")
+
+    def test_portfolio_counts_shared_and_unique_value(self):
+        shared, unique_a, unique_b = "ACDE", "ACDF", "ACDG"
+        self._campaign(self.root_a, [shared, unique_a])
+        self._campaign(self.root_b, [shared, unique_b])
+        row = portfolio([self.root_a, self.root_b], history=set())
+        self.assertEqual(row["agents"], 2)
+        self.assertEqual(row["totals"]["pass_records"], 4)
+        self.assertEqual(row["totals"]["unique_pass_sequences"], 3)
+        self.assertEqual(row["cross_agent"]["shared_sequences"], 1)
+        self.assertEqual(row["cross_agent"]["unique_to_one_agent"], 2)
+        self.assertEqual(row["coverage"]["passing_agents"], 2)
+        self.assertEqual([item["pass"] for item in row["per_agent"]], [2, 2])
+        self.assertGreater(row["totals"]["effective_independent"]["effective"], 1.0)
 
 
 class PeersTests(unittest.TestCase):

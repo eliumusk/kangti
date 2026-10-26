@@ -1,0 +1,77 @@
+# 夜间推进日志（2026-10-26 起）
+
+> 目的：记录每个关键动作、决策、资源状态和回退点，供次日早上快速接手。
+> 约定：只记关键动作，不记流水账；每条带时间（UTC）和对应 git 提交（如有）。
+
+## 0. 本轮目标（用户 2026-10-26 17:44 UTC 指令）
+
+1. 按既定计划推进：pilot 校准 → 最小 reward 工具/配置 → 更新 prompt。
+2. 每个关键步骤/动作在 docs 维护日志（本文件）。
+3. reward 优化完成后，把工具补上并配置好；agent 需要时可自行调用。
+4. 更新 prompt 文件。
+5. 启动 10 靶点探索，启动 5+1 小舰队；最终目标收集 **2000 条 DSH 轨迹**。
+6. 代码库保持简洁（如无必要，勿增实体）；关键节点 git 提交，方便回退。
+7. 繁杂小问题可调用子智能体。
+
+## 1. 当前基线（开工时）
+
+- 代码基线：`5cb7bbb`（README rewrite）；工作区有本轮未提交改动。
+- 已有 DSH 轨迹：**117 条**（`find runs -name agent-console.jsonl | wc -l`）。
+  - 轨迹定义：一次 campaign 启动的 `launches/launch-*/agent-console.jsonl`
+    + `task.md` + `prompt.md`；一次 launch = 一条轨迹。
+  - 目标 2000 条 ⇒ 还差 1883 条。
+- 资源：8×RTX 4090；5+1 舰队 = 6 agents/target 是已验证的尺寸
+  （rfk 5+1：447 eval / 5 pass / 5.46 GPU-h / 零争用；10 站会争用）。
+- 10 靶点：cfl1、cep164-ntd、dcx、gsn、isg15、klrk1、hla-e、cxcl13、
+  her2-d4-fragment、bcma。
+- 当前 reward：V4（iphob advisory）；V5.1 尚未实现。
+- 已放弃指标：pose stability 等 8 条，见 `docs/reward-rejected-indicators.md`。
+
+## 2. 计划（按顺序）
+
+### Phase A：Adaptyv pilot 校准（进行中）
+
+- 40 条（20 正 + 20 负，按靶点分层），4 路并行，PyRosetta 几何。
+- 输出：`tasks/outputs/adaptyv-geometry-pilot-20261026/part-{1..4}`。
+- 完成后：算 family score vs ipSAE-only 的 AUC / sens@FPR / top-N precision。
+- 判定：跑赢 → 扩到 110 条；跑不赢 → 停止堆 reward 复杂度，记录结论。
+
+### Phase B：V5.1 最小工具/配置
+
+- 只加一个**只读**的 binding-evidence 评分工具（不替换 V4 门，不写 verdict）：
+  输入已有 metrics，输出 `binding_evidence` + family 分解 + band。
+- 配置放 `src/biology/reward_v5.json`（或 spec 字段），默认关闭；
+  agent 可通过 `lab <verb>` 主动调用。
+- 更新 `prompts/lab.md`（或 `docs/prompts/lab.md`，以实际入口为准），
+  加入工具说明和"V4 仍是门、V5.1 只是第二意见"的纪律。
+- 目标：如无必要勿增实体；一个工具、一个配置、一次 prompt 更新。
+
+### Phase C：10 靶点 5+1 舰队
+
+- 每个靶点 6 个 agent（5 探索轴 + 1 finisher），任务书按方向拆分；
+  方向来自该靶点的 prior card / 历史失败轴，不重新发明。
+- 调度：8 卡一次只跑一个靶点的 6 agents（5+1），2h 波次；
+  10 靶点约 20h，今晚先跑能跑完的波次，次日继续。
+- 轨迹：每个 launch 计 1 条；目标 2000 条是长期目标，今晚记录实际速率。
+- 每波结束：`lab audit --portfolio`、轨迹计数、日志、必要时 commit。
+
+### Phase D：收尾与交接
+
+- 汇总每靶点 pass/fresh/eff_ind/GPU-h；失败照实写。
+- 更新本日志 + `tasks/handoff.md`。
+- 关键 commit；次日早上给出"跑到哪、还差多少、下一步"。
+
+## 3. 执行记录
+
+### 2026-10-26 17:45 UTC — 开工
+
+- 建立 goal / todo；写本日志。
+- 代码现状：`audit.py` 加 `--portfolio`；`priors.py` 改 confirmed/falsified；
+  `audit.py` 修 `fresh_cdr3` 跨 scaffold；测试 17/17 过。
+- 已删除 pose 回放工具与报告；只留 `docs/reward-rejected-indicators.md`。
+- Adaptyv pilot：4 路已启动，17:33 时完成 4/40。
+
+### 2026-10-26 17:50 UTC — 阶段提交
+
+- commit：`feat: flock portfolio audit + knowledge priors; docs: rejected indicators`
+- 目的：给夜间工作一个可回退点；不包含工作区里与本轮无关的既有删除。

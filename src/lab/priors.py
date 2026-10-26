@@ -118,7 +118,7 @@ def prior_card(target: str, *, history_roots=None) -> dict:
     history_roots = [Path(item) for item in (history_roots or [ROOT / "runs"])]
     roots = _campaign_roots(target, history_roots)
 
-    campaigns, routes = [], Counter()
+    campaigns, routes = [], {}
     total = {"evaluated": 0, "passes": 0, "candidates": 0}
     axes = Counter()
     ledger = []
@@ -141,14 +141,26 @@ def prior_card(target: str, *, history_roots=None) -> dict:
         experiments = _experiment_ledger(lab)
         ledger.extend(experiments)
         for entry in experiments:
-            routes[(entry["route"], entry["passes"] > 0)] = entry["candidates"]
+            route = routes.setdefault(entry["route"], {
+                "candidates": 0, "experiments": 0,
+                "confirmed": 0, "falsified": 0})
+            route["candidates"] += entry["candidates"]
+            route["experiments"] += 1
+            if entry["passes"] > 0:
+                route["confirmed"] += 1
+            elif entry["conclusion"]:
+                # A completed experiment with a conclusion and no pass is a
+                # falsification record, not empty effort. This is the signal
+                # a flock should share; a pass leaderboard pulls every agent
+                # into the same basin.
+                route["falsified"] += 1
 
     route_table = []
-    for (route, productive), candidates in sorted(routes.items()):
+    for route, data in sorted(routes.items()):
         route_table.append({
             "route": route,
-            "productive": productive,
-            "candidates": candidates,
+            "productive": data["confirmed"] > 0,
+            **data,
         })
 
     return {
@@ -175,10 +187,12 @@ def render_card(card: dict, *, hypothesis_limit: int = 90,
     axes = ", ".join(f"{k}×{v}" for k, v in list(card["failure_axes"].items())[:3])
     lines.append(f"- 主失败轴: {axes or '—'}")
     lines.append("")
-    lines.append("**路线结果**（productive = 至少产出一个 pass）：")
+    lines.append("**路线结果**（确认 = 至少一个 pass；证伪 = 有结论且零 pass）：")
     for entry in card["routes"]:
         mark = "✓" if entry["productive"] else "✗"
-        lines.append(f"- {mark} {entry['route']}: {entry['candidates']} 候选")
+        lines.append(f"- {mark} {entry['route']}: {entry['candidates']} 候选"
+                     f"（{entry.get('confirmed', 0)} 确认 / "
+                     f"{entry.get('falsified', 0)} 证伪）")
     lines.append("")
     lines.append("**实验台账**（近期，结论详情读各 campaign journal）：")
     for entry in card["experiments"][-experiments_limit:]:
