@@ -208,3 +208,22 @@
 同质。最终报告应同时报"full-sequence eff"与"CDR3 eff"，避免把 6 个 CDR3 说成
 一个家族。audit 的 per-agent `effective_pass_cdr3`（cdr3 轴 2.73）是更贴近
 paratope 的口径。
+
+### 2026-10-26 19:48 UTC — cfl1 后段：generator 128 eval/0 pass，pose 0 eval
+
+| 舰 | eval | pass | tools |
+|---|---:|---:|---:|
+| framework | 47 | 10 | 33 |
+| cdr3 | 31 | 10 | 35 |
+| convert | 15 | 3 | 23 |
+| fin | 20 | 1 | 21 |
+| generator | **128** | **0** | 37 |
+| pose | **0** | 0 | 31 |
+| 合计 | 241 | 24 | — |
+
+- 主力是 framework + cdr3（各 10 pass）；convert/fin 各 3/1。
+- `generator` 评估 128 个候选、0 pass：生成器直出在这靶点仍无效，符合历史
+  "生成器轴弱"的画像；成本要记入最终 GPU-h。
+- `pose` 31 次工具、0 次正式评估：它跑了 27 分钟的 BoltzGen（budget 12/32）+
+  design，但还没走到 `evaluation run`。这是路线失败风险，最终审计会如实记 0。
+- cfl1 20:27 看门狗结束；调度器随后切 cep164-ntd。
