@@ -177,3 +177,19 @@
   读到 failed evaluation，预期自行重试；目前只出现 1 次，不是系统性问题。
 - `fin` 仍以读 peers/audit 为主（1 次工具）；符合补完者角色。
 - 轨迹 123/2000；舰队按计划继续，cfl1 预计 20:27 结束，随后自动切 cep164-ntd。
+
+### 2026-10-26 19:05 UTC — cfl1 组合审计（mid-run）
+
+`lab audit --portfolio`（6 舰，仍在运行）：
+
+| 指标 | 值 |
+|---|---|
+| evaluated | 42 |
+| pass_records | 9（全部 fresh、全部唯一序列） |
+| effective_independent | **1.34**（9 个 pass 基本同一家族） |
+| GPU | 2.14 h |
+| 有产出的 agent | 3/6（cdr3 6 pass / eff 2.73；framework 2 pass / eff 1.0；convert 1） |
+| 跨 agent 共享序列 | 0 |
+
+读法：pass 数看起来好，但 eff_ind 只有 1.34；cdr3 轴的 6 个 pass 里有效独立 2.73，
+是目前唯一像"多个解"的轴。pose/generator/fin 还没产出（在跑）。
