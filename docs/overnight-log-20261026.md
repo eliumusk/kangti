@@ -134,3 +134,16 @@
   `lab verify` 保持 advisory。下一步 reward 方向是靶点级校准或新信号类别，
   不是继续加特征。
 - 报告：`tasks/reports/adaptyv-pilot-20261026.md`。
+
+### 2026-10-26 18:35 UTC — 舰队首次启动失败：DSH permission preset
+
+- 症状：6 个 DSH agent 全部在启动时报
+  `permission: composed sandbox and approval defaults match no preset;
+  configure defaultPreset explicitly`，console 0 字节。
+- 根因：profile `~/.dsh/profiles/kangti-dsh` 的 sandbox=danger-full-access，
+  但 approval 默认 ask；组合不匹配任何 preset。
+- 修复：在 `cordis.patch.yml` 追加 permission preset 配置
+  `defaultPreset: danger-full-access`；备份 `cordis.patch.yml.bak-20261026`。
+  smoke test：`printf 'Reply with OK' | dsh --profile kangti-dsh -` → `OK`。
+- 失败的 6 个 cfl1 run 已移到 `runs/archive/20261026-fleet-failed-permission/`
+  （未删除，保留启动错误证据）；舰队用干净的 cfl1 根目录重启。
