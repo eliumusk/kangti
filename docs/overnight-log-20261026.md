@@ -249,7 +249,7 @@ cfl1 六舰最终审计（`lab audit --portfolio`）：
 - cep164-ntd 20:27 启动，6 agents 已拉起，stderr 0，journal 尚未写事件（阅读期）。
 - 轨迹：**129 / 2000**（cfl1 6 + cep164 6；117 基线）。
 
-### 2026-10-26 21:10 UTC — portfolio 补 CDR3 口径；cfl1 真实多样性 5.05
+### 2026-10-26 20:56 UTC — portfolio 补 CDR3 口径；cfl1 真实多样性 5.05
 
 - 给 `lab audit --portfolio` 增加 `effective_independent_cdr3`（同长度候选按
   seed CDR3 窗口；跨 scaffold 标 not evaluable）与 `cdr3_shared_sequences`。
