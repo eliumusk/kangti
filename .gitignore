@@ -52,3 +52,8 @@ tasks/archive/**/fleet-*/
 
 # 审计与复核包是从 runs/ 重新生成的产物（脚本：tasks/tools/reward_audit.py、tasks/tools/expert_review.py）
 tasks/outputs/
+# mosaic vendored weights (large binaries, tracked by manifest instead)
+assets/sources/mosaic/.venv/
+assets/sources/mosaic/src/mosaic/proteinmpnn/weights/*.pt
+assets/sources/mosaic/stability.eqx
+assets/sources/mosaic/src/mosaic/data/
