@@ -13,6 +13,7 @@ from .audit import audit as audit_campaign
 from .audit import peers as peers_view
 from .audit import portfolio as portfolio_view
 from .priors import prior_card, render_card
+from .verify import verify_candidate
 from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUESTED,
                       EXPERIMENT_ABANDONED, EXPERIMENT_COMPLETED, EXPERIMENT_RUNNING)
 from .evaluation import EvaluationService
@@ -226,6 +227,11 @@ def parser() -> argparse.ArgumentParser:
                             help="directory holding historical runs (default: repo runs/)")
     priors_cmd.add_argument("--render", action="store_true",
                             help="markdown rendering instead of JSON")
+
+    verify_cmd = commands.add_parser(
+        "verify", help="Read-only binding-evidence second opinion (not a gate)")
+    verify_cmd.add_argument("--candidate", required=True,
+                            help="registered candidate id with a completed evaluation")
     return p
 
 
@@ -255,6 +261,9 @@ def main(argv=None) -> int:
                 print(render_card(card))
             else:
                 _print(card)
+            return 0
+        if args.command == "verify":
+            _print(verify_candidate(args.root, args.candidate))
             return 0
         lab = Lab.open(args.root)
         if args.command == "status":

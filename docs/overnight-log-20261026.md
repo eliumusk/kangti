@@ -94,3 +94,16 @@
   临时 campaign 已删除，未污染 runs。
 - 角色：framework / cdr3 / pose / generator / convert / fin（补完者）。
 - 注意：当前 prompt 路径已修为 `docs/prompts/lab.md`；舰队会用这份。
+
+### 2026-10-26 18:00 UTC — V5.1 binding-evidence 第二意见上线
+
+- 新增 `lab verify --candidate <id>`（只读；不改 verdict、不写 journal）：
+  - AF3 family（ipSAE/ipTM/pDockQ2/PAE）
+  - physical family（shape comp / hbonds）
+  - epitope family（percent_interface_cdr / cdr3 contacts / near hotspot）
+  - 输出 `binding_evidence` + `band` + family 分解 + `missing`。
+- 配置 `src/biology/reward_v5.json`（v5.1-consensus；权重/锚点/band）。
+- 缺失 AF3 → 分数 `null`、band `insufficient`，不静默默认。
+- prompt 更新：工具面加 `verify`，明确"V4 verdict 才是门，verify 只决定补哪类证据"。
+- 测试：verify/CLI/launch/audit/priors 25/25 通过。
+- 实测：gsn pass 0.969 strong；gsn seed fail 0.0 weak（缺几何，missing 如实列出）。

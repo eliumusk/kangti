@@ -28,6 +28,11 @@
 pass 数不是目标。收尾时跑 `lab audit --history-root /data/fenyiliu/kangti/runs`，
 把**通过率 / 有效独立数 / 打磨度**写进 conclusion。
 
+`lab verify --candidate <id>` 是只读的 binding-evidence 第二意见：把已有 metrics 按
+AF3 / physical / epitope 三个 family 聚合成一个分数和 band。它**不改变 verdict、不写
+journal**；V4 的 evaluation verdict 才是门。band 只用来决定"下一步补哪一类证据"，
+不要为了抬高 band 反复评估同一候选。
+
 ## 接口
 
 `lab` 已绑定本 campaign（`./.bin/lab`），工作目录也是 campaign。路径用 campaign 内相对路径；
@@ -46,7 +51,7 @@ lab experiment close --id <exp> --conclusion "..."
 生成器：`boltzgen` `rfantibody` `iggm` `germinal` `bindcraft2`（梯度设计，接受率 1-5%，零接受是合法负结果）
 正交预测器（廉价分诊/第二意见，不是评分）：`chai`（Chai-1 全预测）、
 `esmfold2`（ESMFold2-Fast score-only，最快——批量分诊首选）
-投影：`audit` `peers` `priors`（只读地图）
+投影：`audit` `peers` `priors` `verify`（只读地图/第二意见；`verify` 不改 verdict）
 
 `candidate register` 输入 JSON 数组（`sequence`、`structure_file`，可选 `id`/`parent_ids`/`origin`）；
 `--input -` 从 stdin 读。不要手工编辑 threshold、journal 或 evaluation 状态。
