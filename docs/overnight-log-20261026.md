@@ -193,3 +193,18 @@
 
 读法：pass 数看起来好，但 eff_ind 只有 1.34；cdr3 轴的 6 个 pass 里有效独立 2.73，
 是目前唯一像"多个解"的轴。pose/generator/fin 还没产出（在跑）。
+
+### 2026-10-26 19:20 UTC — cfl1 9 个 pass 的 CDR3 构成（修正"同一家族"的读法）
+
+逐条取 pass 的 CDR3（cfl1 spec cdr3 窗口）：
+
+- `cdr3` 轴 6 个 pass：**6 个不同 CDR3**
+  （VAVGNSF / VAIGSPY / VAVGHPY / VSVGFPF / VALGHKE / VVVGETY）；
+- `convert` 轴 1 个：VTLESGL（near-miss 转化）；
+- `framework` 轴 2 个：共享 VRVGAEY（同一序列的两次注册）。
+
+所以 **paratope 层大约 8 个不同 CDR3**，但都共享同一个 framework；portfolio 的
+`effective_independent=1.34` 是全序列 PR，反映的是 framework 同源，不是 CDR3
+同质。最终报告应同时报"full-sequence eff"与"CDR3 eff"，避免把 6 个 CDR3 说成
+一个家族。audit 的 per-agent `effective_pass_cdr3`（cdr3 轴 2.73）是更贴近
+paratope 的口径。
