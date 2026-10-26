@@ -122,3 +122,15 @@
 - fin 任务书里的 `<wave>/<target>/<role>` 占位符会原样交给 agent；
   改为在 `task_text()` 里生成真实的 5 个 `--also ../<wave>-fleet-<target>-<role>`。
 - gsn/fin dry-run 验证：peers/audit 的兄弟路径完整；临时 campaign 已删除。
+
+### 2026-10-26 18:25 UTC — Adaptyv pilot 结论：不扩、不改门
+
+- 39/40 可分析（1 条 tnf CIF 异常）：20 正 / 19 负。
+- AUC：ipsae 0.586、AF3 family 0.580、binding_evidence **0.618**；
+  sens@FPR5% 0.20；top-5 precision 0.80（prevalence 0.51）。
+- **pmvk 反向**（pos median 0.340 vs neg 0.506），top-6 里 2 个强负例都是 pmvk；
+  pdl1 方向正确。信号是 target-specific。
+- 决定：不把 pilot 扩到 110（问题不是样本量，是靶点特异）；不改 V4 门；
+  `lab verify` 保持 advisory。下一步 reward 方向是靶点级校准或新信号类别，
+  不是继续加特征。
+- 报告：`tasks/reports/adaptyv-pilot-20261026.md`。
