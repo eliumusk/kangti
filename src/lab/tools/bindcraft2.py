@@ -171,6 +171,35 @@ def _materialize(context: ToolContext, directory: Path, project: Path,
                  base_outputs: dict[str, Any]) -> dict[str, Any]:
     from biology.structures import cif_to_pdb, pdb_sequences
 
+    def _normalized_cif(source: Path, target: Path) -> Path:
+        # BindCraft2 CIFs omit _atom_site.occupancy, which Bio.PDB requires.
+        # gemmi reads them leniently (occ defaults to 1.0); rewrite a
+        # normalized mmCIF before the standard converter.
+        import gemmi
+        structure = gemmi.read_structure(str(source))
+        document = gemmi.cif.Document()
+        block = document.add_new_block("design")
+        loop = block.init_mmcif_loop("_atom_site.", [
+            "group_PDB", "id", "type_symbol", "label_atom_id", "label_alt_id",
+            "label_comp_id", "label_asym_id", "label_entity_id", "label_seq_id",
+            "pdbx_PDB_ins_code", "Cartn_x", "Cartn_y", "Cartn_z", "occupancy",
+            "B_iso_or_equiv", "pdbx_PDB_model_num"])
+        serial = 0
+        for model_num, model in enumerate(structure, start=1):
+            for chain in model:
+                for residue in chain:
+                    for atom in residue:
+                        serial += 1
+                        loop.add_row([
+                            "ATOM", str(serial), atom.element.name,
+                            atom.name, ".", residue.name, chain.name, "1",
+                            str(residue.seqid.num), "?",
+                            f"{atom.pos.x:.3f}", f"{atom.pos.y:.3f}",
+                            f"{atom.pos.z:.3f}", f"{atom.occ:.2f}",
+                            f"{atom.b_iso:.2f}", str(model_num)])
+        document.write_file(str(target))
+        return target
+
     ranked_csv = project / "3_Ranked" / "!_Ranked.csv"
     trajectories_csv = project / "1_Trajectories" / "!_Trajectories.csv"
     designs = []
@@ -190,7 +219,8 @@ def _materialize(context: ToolContext, directory: Path, project: Path,
             if not design or not cif.is_file():
                 continue
             pdb = outputs / f"{design}.pdb"
-            sequences = cif_to_pdb(cif, pdb, drop_zero=True)
+            sequences = cif_to_pdb(_normalized_cif(cif, outputs / f"{design}.norm.cif"),
+                                   pdb, drop_zero=True)
             # internal chain names are target/binder; relabel to A/B
             names = sorted(sequences)
             if names == ["binder", "target"]:
