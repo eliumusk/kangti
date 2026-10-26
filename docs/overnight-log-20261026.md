@@ -167,3 +167,13 @@
 - 关键提交：`a3f12cb`（launch prompt 路径）、`e24aa07`（verify）、
   `98408c8`/`0bc320b`（fleet launcher/task sheets）、
   `d6d03aa`（DSH permission 修复）、`252b913`（fleet restart）。
+
+### 2026-10-26 19:00 UTC — cfl1 中段检查
+
+- 六舰均在运行；GPU 0/4/5 有负载（其余在思考/生成），无崩溃。
+- 累计 34 次工具完成、2 次 evaluation；无 pass。
+- `convert` 第一次 evaluation 失败：`Design coordinates do not match candidate
+  and target sequences`（6 点 CDR3 编辑的父代 PDB 与候选序列不一致）。agent 已
+  读到 failed evaluation，预期自行重试；目前只出现 1 次，不是系统性问题。
+- `fin` 仍以读 peers/audit 为主（1 次工具）；符合补完者角色。
+- 轨迹 123/2000；舰队按计划继续，cfl1 预计 20:27 结束，随后自动切 cep164-ntd。
