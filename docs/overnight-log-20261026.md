@@ -107,3 +107,12 @@
 - prompt 更新：工具面加 `verify`，明确"V4 verdict 才是门，verify 只决定补哪类证据"。
 - 测试：verify/CLI/launch/audit/priors 25/25 通过。
 - 实测：gsn pass 0.969 strong；gsn seed fail 0.0 weak（缺几何，missing 如实列出）。
+
+### 2026-10-26 18:05 UTC — Adaptyv binding-score 分析工具
+
+- 新增 `tasks/tools/adaptyv_binding_score.py`：合并 Stage-I + geometry metrics，
+  调 `lab.verify` 的 family score，报 AUC / sens@FPR5%/10% / top-N precision。
+- 在已有 16 条 Stage-I passers 上（8 正/8 负）基线：
+  ipsae AUC 0.555、AF3 family 0.555、binding_evidence 0.578；
+  top-5 precision 0.60（prevalence 0.50）。信号很弱，和 V4 precision 报告一致。
+- pilot 进度 23/40；预计 ~30 分钟后完成，届时跑同口径分析。
