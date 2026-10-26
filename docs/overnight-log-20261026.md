@@ -83,3 +83,14 @@
 - 修复：`launch.py` 改读 `docs/prompts/lab.md`；README 的旧链接同步。
 - 验证：`test_lab_launch` 4/4 通过；`lab.launch` 的 prompt 构建恢复正常。
 - 这是今晚舰队能启动的前提。
+
+### 2026-10-26 17:50 UTC — 舰队调度器 + 任务书模板
+
+- 新增 `tasks/tools/launch_fleet10.py`：10 靶点 × 6 角色（5+1），
+  一次一个靶点、6 进程并行、2h 看门狗；任务书写入
+  `tasks/sheets/fleet-<wave>/<target>-<role>.md`，日志
+  `tasks/logs/fleet-<wave>.log`；每次 launch 计 1 条 DSH 轨迹。
+- dry-run（gsn/framework）通过：prompt 含先验卡 + 本舰方向 + 纪律；
+  临时 campaign 已删除，未污染 runs。
+- 角色：framework / cdr3 / pose / generator / convert / fin（补完者）。
+- 注意：当前 prompt 路径已修为 `docs/prompts/lab.md`；舰队会用这份。
