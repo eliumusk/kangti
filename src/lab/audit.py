@@ -366,21 +366,35 @@ def portfolio(roots, *, history_roots=None, history=None) -> dict:
     rows = [audit(root, history_roots=history_roots, history=history,
                   current_roots=roots) for root in roots]
 
-    per_agent_sequences = []
+    per_agent_sequences, per_agent_cdr3 = [], []
     for root in roots:
         lab = Lab.open(root)
+        spec = _target_spec(lab)
+        positions = spec.get("cdr3_positions") or []
+        binder_length = len(spec["seed_binder_sequence"])
         final = {candidate.id: _final_evaluation(lab, candidate.id)
                  for candidate in lab.memory.candidates.values()}
-        per_agent_sequences.append([
-            candidate.sequence for candidate in lab.memory.candidates.values()
-            if final[candidate.id] is not None
-            and final[candidate.id].verdict == "pass"])
+        sequences = [candidate.sequence for candidate in lab.memory.candidates.values()
+                     if final[candidate.id] is not None
+                     and final[candidate.id].verdict == "pass"]
+        per_agent_sequences.append(sequences)
+        # The seed-relative window is defined only for same-length candidates;
+        # cross-scaffold passes are reported as not evaluable, never sliced
+        # with arbitrary indices (same convention as audit.fresh_cdr3).
+        per_agent_cdr3.append([
+            sequence[positions[0] - 1:positions[-1]] for sequence in sequences
+            if positions and len(sequence) == binder_length])
 
     sequences = [set(group) for group in per_agent_sequences]
     all_passes = [sequence for group in per_agent_sequences for sequence in group]
     unique = sorted(set(all_passes))
     shared = {sequence for sequence in unique
               if sum(sequence in group for group in sequences) > 1}
+    cdr3_groups = [set(group) for group in per_agent_cdr3]
+    all_cdr3 = [item for group in per_agent_cdr3 for item in group]
+    unique_cdr3 = sorted(set(all_cdr3))
+    cdr3_shared = {item for item in unique_cdr3
+                   if sum(item in group for group in cdr3_groups) > 1}
     gpu_hours = sum((row["reward"]["gpu_seconds"] or 0) for row in rows) / 3600
 
     return {
@@ -392,6 +406,9 @@ def portfolio(roots, *, history_roots=None, history=None) -> dict:
             "unique_pass_sequences": len(unique),
             "gpu_hours": round(gpu_hours, 2),
             "effective_independent": _participation_ratio(unique),
+            "effective_independent_cdr3": _participation_ratio(unique_cdr3),
+            "cdr3_evaluable_pass": len(all_cdr3),
+            "cdr3_unevaluable_pass": len(all_passes) - len(all_cdr3),
         },
         "coverage": {
             "passing_agents": sum(1 for group in sequences if group),
@@ -401,6 +418,7 @@ def portfolio(roots, *, history_roots=None, history=None) -> dict:
             "shared_sequences": len(shared),
             "shared_share": round(len(shared) / len(unique), 4) if unique else 0.0,
             "unique_to_one_agent": len(unique) - len(shared),
+            "cdr3_shared_sequences": len(cdr3_shared),
         },
         "per_agent": [{
             "campaign": row["campaign"],

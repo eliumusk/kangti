@@ -248,3 +248,15 @@ cfl1 六舰最终审计（`lab audit --portfolio`）：
 - **generator 65/0、pose 16/0**：两条生成/姿态轴在 cfl1 上失败；如实记录，不粉饰。
 - cep164-ntd 20:27 启动，6 agents 已拉起，stderr 0，journal 尚未写事件（阅读期）。
 - 轨迹：**129 / 2000**（cfl1 6 + cep164 6；117 基线）。
+
+### 2026-10-26 21:10 UTC — portfolio 补 CDR3 口径；cfl1 真实多样性 5.05
+
+- 给 `lab audit --portfolio` 增加 `effective_independent_cdr3`（同长度候选按
+  seed CDR3 窗口；跨 scaffold 标 not evaluable）与 `cdr3_shared_sequences`。
+- cfl1 重算：
+  - full-sequence eff **1.45**（31 唯一序列，共享 framework）；
+  - **CDR3 eff 5.05**（32 个 pass 里 20 个唯一 CDR3，跨舰共享 0）。
+- 结论：full-seq eff 会把"同一 framework 的多个 CDR3"误读成"一个家族"；
+  最终报告必须同时报 full-seq 与 CDR3 两个口径。cfl1 的真实产出是
+  **~5 个独立 CDR3 家族**，不是 1.45 暗示的"一个解"。
+- 测试：audit/portfolio 8/8 通过。
