@@ -52,8 +52,8 @@ RFantibody / IgGM / Germinal），不要全家桶；输出先用自带 metrics/�
 目标：至少转化 1 个 14/15；转化不了就写清楚"为什么这条规则在这个姿态下不可满足"。
 不要碰 seed 原点；不要重复已知失败的替换。""",
     "fin": """本舰角色：**finisher（补完者）**。先读同靶点其他 5 舰的
-`lab peers --also ../<wave>-fleet-<target>-<role>` 和
-`lab audit --also ...`；只做两件事：
+`lab peers {siblings}` 和 `lab audit {siblings} --history-root /data/fenyiliu/kangti/runs`；
+只做两件事：
 1) 收割别人留下的 near-miss（14/15、差 1 条、贴着阈值），做最小修补；
 2) 如果所有近失都不可转化，写"证伪报告"（哪条规则在哪个姿态下不可满足）。
 不做新的大范围生成；目标是转化率，不是评估量。""",
@@ -93,6 +93,9 @@ DISCIPLINE = """## 纪律（与全局 prompt 一致，不重复展开）
 
 
 def task_text(target: str, role: str, wave: str) -> str:
+    siblings = " ".join(f"--also ../{wave}-fleet-{target}-{sibling}"
+                        for sibling in ROLES if sibling != "fin")
+    direction = ROLE_TEXT[role].replace("{siblings}", siblings)
     return f"""# 10 靶点舰队 · {target} · {role}（{wave}）
 
 ## 靶点地形
@@ -101,7 +104,7 @@ def task_text(target: str, role: str, wave: str) -> str:
 
 ## 本舰方向
 
-{ROLE_TEXT[role]}
+{direction}
 
 {DISCIPLINE}
 """

@@ -116,3 +116,9 @@
   ipsae AUC 0.555、AF3 family 0.555、binding_evidence 0.578；
   top-5 precision 0.60（prevalence 0.50）。信号很弱，和 V4 precision 报告一致。
 - pilot 进度 23/40；预计 ~30 分钟后完成，届时跑同口径分析。
+
+### 2026-10-26 18:12 UTC — 舰队任务书 finisher 路径修正
+
+- fin 任务书里的 `<wave>/<target>/<role>` 占位符会原样交给 agent；
+  改为在 `task_text()` 里生成真实的 5 个 `--also ../<wave>-fleet-<target>-<role>`。
+- gsn/fin dry-run 验证：peers/audit 的兄弟路径完整；临时 campaign 已删除。
