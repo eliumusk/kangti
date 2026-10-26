@@ -33,7 +33,9 @@ PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
    候选配额或搜索时间预算。进程超时和 watchdog 只用于运行安全。
 2. **Journal 是事实源。** 候选、评分、观察必须经 `src/lab/` 写入；memory 只能是 journal
    的只读 projection。不要让第二份状态、缓存摘要或索引成为事实。
-3. **Reward 固定。** 不自行修改 `src/biology/reward.json`、15 条规则、AF3/Rosetta 参数或
+3. **Reward 版本化固定。** V2 原文件 `src/biology/reward.json` 不动（历史逐位不变）；
+   V4 通过 spec 字段 `reward_ruleset: "v4"` 选择（iphob advisory + per-target 锚定卡），
+   见 `src/biology/reward_v4.json` 与 `calibration/anchors/`。不自行修改 AF3/Rosetta 参数或
    evaluator protocol。校准结论见 `calibration/`。
 4. **GPU 锁。** 锁名 `gpu-<主机名>-<N>.lock`；删锁前必须用非阻塞 flock 确认无人持有。
 5. **HF 离线。** 容器强制 `HF_HUB_OFFLINE=1`；下载只在宿主经 hf-mirror.com。

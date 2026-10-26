@@ -1,0 +1,104 @@
+{
+  "targets": [
+    {
+      "id": "4wen-affinity-panel",
+      "antigen_id": "4wen",
+      "name": "4wen k88 fimbrial protein ac",
+      "chain_sequences": {
+        "A": "RQKWEWKVGTGLNGFGNVLNDLTNGGTKLTITVTGNKPILLGRTKEAFATVDGIPHIAFTDYEGASVVLRNPNKKGLAYFVLPMKNAEGTKVGSVKVNASYAGVLGRGGVTSADGELLSLFADGLSSIFYGGLPRGSELSAGSAAAARTKLFGSLSRNDILGQIQRVNANITSLVDVAGSYRENMEYTDGTVVSAAYALGIANGQTIEATFNQAVTTSTQWSAPLNVAITYYDNKQMTGDFNGSVDIGGSITA"
+      },
+      "binder_chain": "B",
+      "hotspot_chain": "A",
+      "hotspots": [
+        9,
+        10,
+        153
+      ],
+      "cdr_positions": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110
+      ],
+      "cdr3_positions": [
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110
+      ],
+      "structure_path": "calibration/affinity-panel/4wen/seed.pdb"
+    }
+  ],
+  "measurement_protocol": {
+    "predictor": "AF3",
+    "scope": "Gelsolin D187N second domain / Nb11",
+    "metric_rounding_decimals": 4,
+    "upstream_config": "configs/run/vhh_pdl1.yaml",
+    "note": "Frozen target-only UniRef MSA; no binder/paired MSA or templates. Existing 15 structural-screening rules, not a calibrated cross-target binding classifier. Structural source evidence and experimental measurement evidence are recorded separately.",
+    "sample_selection": "best",
+    "relax_mode": "single",
+    "clash_ca_distance_angstrom": 2.4,
+    "hotspot_distance_angstrom": 5.3,
+    "residue_contact_distance_angstrom": 6.0,
+    "min_cdr_hotspot_contacts": 3,
+    "protocol_status": "research_candidate_target_msa",
+    "upstream_default_warning": "Pinned upstream examples use other predictor/selection defaults; only target-MSA versus no-MSA has been isolated here.",
+    "rmsd_atom_selection_status": "Pinned PyRosetta RMSDMetric default all-heavy; align target only; 2-decimal metric",
+    "msa_mode": "target",
+    "templates": "none",
+    "af3_seeds": [
+      20260929
+    ],
+    "num_recycles": 10,
+    "num_diffusion_samples": 2,
+    "buckets": [
+      256
+    ],
+    "flash_attention_implementation": "triton",
+    "rosetta_seed": 20260929,
+    "ipsae_pae_cutoff": 10,
+    "ipsae_distance_cutoff": 10,
+    "target_msa": {
+      "path": "calibration/affinity-panel/4wen/target.a3m",
+      "sha256": "cf5f1fa61985e9153518f9f9189c8d368ed5d05e386cfd122eb266403887ae59"
+    }
+  },
+  "reward_version": "germinal-af3-affinity-panel-20261025"
+}

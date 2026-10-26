@@ -1,0 +1,104 @@
+{
+  "reward_version": "germinal-af3-affinity-panel-20261025",
+  "provenance": {
+    "evaluator": "germinal-af3-live",
+    "version": "1.0.0",
+    "definition_revision": "germinal-af3-live-pdl1-v1",
+    "candidate_sha256": "262ff65beca0fb41f53cbbde06d13f2700ad93c6ad6631c66cfcfe8b833603bd",
+    "target_sha256": "a45203cbcd5adee2c15f7a28cba3a532a42b3c8c5b75b31c1c60d93c7433f9ec",
+    "reward_sha256": "2834ca2be42f9ad2365bbe16fb0f675ca0e44ff29005e94e1a01971e0a4de306",
+    "protocol_sha256": "e2c50c9e01d79ebced89b10f371a334f10d0b65ecbd33003852ab0e65f43cf5f",
+    "calculator_sha256": "0bb726d7d0b4a41b1c48fa49564fb1c0ac4ad06615131a2611fb78050dcb37b5",
+    "prediction_executed": true,
+    "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+    "af3_weights_sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff",
+    "pyrosetta_version": "2026.29+releasequarterly.80a0635615"
+  },
+  "candidates": [
+    {
+      "id": "seed-5hvf",
+      "metrics": {
+        "external_plddt": 0.7756277877009442,
+        "external_pae": 17.184389004581423,
+        "external_iptm": 0.15,
+        "external_ptm": 0.6,
+        "ipsae": 0.0,
+        "pdockq2": 0.0103
+      },
+      "metric_models": {
+        "external_plddt": "AF3",
+        "external_pae": "AF3",
+        "external_iptm": "AF3",
+        "external_ptm": "AF3",
+        "ipsae": "AF3",
+        "pdockq2": "AF3"
+      },
+      "artifact_provenance": {
+        "mutations": [
+          "different_length_from_reference"
+        ],
+        "design_sha256": "961b8a05e2bbc0df95b40c68c3bdcbfe9b6bb0ea545eae5f6270caa9f7b98063",
+        "af3_files": {
+          "structure": {
+            "path": "/data/fenyiliu/kangti/calibration/affinity-panel/5hvf/reward-run/af3/seed-5hvf/output/seed-5hvf/seed-5hvf_model.cif",
+            "sha256": "d65d237897e49aec1b1309782afb7c52b579b6397f3e190b11d504bae0c3d9cb"
+          },
+          "full_data": {
+            "path": "/data/fenyiliu/kangti/calibration/affinity-panel/5hvf/reward-run/af3/seed-5hvf/output/seed-5hvf/seed-5hvf_confidences.json",
+            "sha256": "a70ecaf46515b9d646a598d2806752a73e63cd843886274446c357d04b6f8c0b"
+          },
+          "summary": {
+            "path": "/data/fenyiliu/kangti/calibration/affinity-panel/5hvf/reward-run/af3/seed-5hvf/output/seed-5hvf/seed-5hvf_summary_confidences.json",
+            "sha256": "c14f56ba708b525130e848cf5c2f2fe4eb5204154a4710878a95f388c69d9b90"
+          }
+        },
+        "ranking": [
+          {
+            "seed": "20260929",
+            "sample": "0",
+            "ranking_score": "0.2368992087697756"
+          },
+          {
+            "seed": "20260929",
+            "sample": "1",
+            "ranking_score": "0.24211828794586607"
+          }
+        ],
+        "prediction_elapsed_seconds": 97.312,
+        "af3_batch_size": 1,
+        "ipsae": {
+          "table": "/data/fenyiliu/kangti/calibration/affinity-panel/5hvf/reward-run/candidates/seed-5hvf/ipsae/complex_10_10.txt",
+          "selected_row": {
+            "Chn1": "A",
+            "Chn2": "B",
+            "PAE": "10",
+            "Dist": "10",
+            "Type": "max",
+            "ipSAE": "0.000000",
+            "ipSAE_d0chn": "0.000000",
+            "ipSAE_d0dom": "0.000000",
+            "ipTM_af": "0.150",
+            "ipTM_d0chn": "0.090181",
+            "pDockQ": "0.1015",
+            "pDockQ2": "0.0103",
+            "LIS": "0.0000",
+            "n0res": "0",
+            "n0chn": "490",
+            "n0dom": "0",
+            "d0res": "1.00",
+            "d0chn": "7.88",
+            "d0dom": "1.00",
+            "nres1": "0",
+            "nres2": "0",
+            "dist1": "0",
+            "dist2": "0",
+            "Model": "/data/fenyiliu/kangti/calibration/affinity-panel/5hvf/reward-run/candidates/seed-5hvf/ipsae/complex"
+          },
+          "script_sha256": "10cf9b08c68c91e06cb28526cf2026f47a3980c9048fd3226d13e3304eaf1c27"
+        }
+      },
+      "short_circuited": "stage_i"
+    }
+  ],
+  "pending_candidates": []
+}

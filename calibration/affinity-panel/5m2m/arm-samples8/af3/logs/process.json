@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "/data/fenyiliu/kangti/assets/envs/af3/bin/python",
+    "/data/fenyiliu/kangti/assets/tools/alphafold3/run_alphafold.py",
+    "--input_dir",
+    "/data/fenyiliu/kangti/calibration/affinity-panel/5m2m/arm-samples8/inputs",
+    "--model_dir",
+    "/data/fenyiliu/kangti/assets/models/af3",
+    "--output_dir",
+    "/data/fenyiliu/kangti/calibration/affinity-panel/5m2m/arm-samples8/af3-output",
+    "--run_data_pipeline=false",
+    "--run_inference=true",
+    "--num_recycles",
+    "10",
+    "--num_diffusion_samples",
+    "8",
+    "--buckets",
+    "256",
+    "--flash_attention_implementation",
+    "triton",
+    "--compress_large_output_files=false",
+    "--jax_compilation_cache_dir",
+    "/data/fenyiliu/kangti/assets/cache/jax"
+  ],
+  "cwd": "/data/fenyiliu/kangti/calibration/affinity-panel/5m2m/arm-samples8/af3",
+  "started_at": "2026-10-25T12:52:44.589170+00:00",
+  "status": "completed",
+  "returncode": 0,
+  "finished_at": "2026-10-25T12:53:30.154308+00:00",
+  "elapsed_seconds": 45.565
+}

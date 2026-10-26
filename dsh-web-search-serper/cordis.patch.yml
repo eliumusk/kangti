@@ -1,0 +1,19 @@
+# Local bundle: web search through the Serper (Google Search) API.
+#
+# - inserts the web-search-serper provider plugin, which registers the
+#   "serper" search provider with the web capability seam (ctx.web)
+# - overrides the base bundle's `web` row to select Serper as the active
+#   search provider (the fetch provider stays the base `http` provider).
+#   A matching override replaces the row's whole `config`, so `fetchProvider`
+#   is restated from the base layer.
+- insert:
+    - id: web-search-serper
+      name: '@local/web-search-serper'
+      config:
+        apiKeyEnv: SERPER_API_KEY
+
+- id: web
+  name: '@deepseek-ai/dsh-web'
+  config:
+    searchProvider: serper
+    fetchProvider: http

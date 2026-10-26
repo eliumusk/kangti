@@ -4,9 +4,10 @@
 提出假设、选择干预、设计 VHH 候选并调用固定科学工具；程序只提供工作区、工具、记录、查询、
 校验和运行边界，不替它选择父代、策略或停止时机。
 
-当前实现是 `src/lab/`，已完成五靶点真实 campaign：457 个注册候选、80 个 pass、74 个
-fresh pass。`cfl1` 找到历史两个姿态之外的第三个 AF3-stable pose P3c。结果见
-[`tasks/reports/lab-five-targets-20261022.md`](tasks/reports/lab-five-targets-20261022.md)。
+当前实现是 `src/lab/`。V4 校准后的 10 靶点实战：**5/10 靶点通过，44 个 pass，
+9 个厚 pass（pDockQ2>0.5）**。50 靶点批量筛查 + V4 实战对比见
+[`tasks/reports/lab-batch50-report-20261025.md`](tasks/reports/lab-batch50-report-20261025.md)
+和 [`tasks/reports/v4-field-comparison-20261026.md`](tasks/reports/v4-field-comparison-20261026.md)。
 
 ![Agent pipeline](docs/agent-pipeline.svg)
 

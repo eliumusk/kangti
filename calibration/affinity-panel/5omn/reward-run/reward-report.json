@@ -1,0 +1,179 @@
+{
+  "reward_version": "germinal-af3-affinity-panel-20261025",
+  "reward_sha256": "da35acee34ab7f301bbf8bf5e4a1ee899c32cd38e652fd316d647aab65610f5c",
+  "provenance": {
+    "evaluator": "germinal-af3-live",
+    "version": "1.0.0",
+    "definition_revision": "germinal-af3-live-pdl1-v1",
+    "candidate_sha256": "0fe5684d1b1f3be7a47417679a4362e6c0d36dc41b257a244e83ad9a5a8fbc90",
+    "target_sha256": "a14714bf424a4eaf233ab7c5e2f89b84eeb07d2202255c8dce521d84296c69fa",
+    "reward_sha256": "da35acee34ab7f301bbf8bf5e4a1ee899c32cd38e652fd316d647aab65610f5c",
+    "protocol_sha256": "82f54adb8d3adfc21ddf7cceac3c957e7a20a952c9ee902e4a076dafa2b33e38",
+    "calculator_sha256": "0bb726d7d0b4a41b1c48fa49564fb1c0ac4ad06615131a2611fb78050dcb37b5",
+    "prediction_executed": true,
+    "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+    "af3_weights_sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff",
+    "pyrosetta_version": "2026.29+releasequarterly.80a0635615"
+  },
+  "expected_count": 1,
+  "submitted_count": 1,
+  "evaluated_count": 1,
+  "passed_count": 0,
+  "pass_rate": 0.0,
+  "complete_batch": true,
+  "failed_rule_counts": {
+    "sc_rmsd": 0,
+    "clashes": 0,
+    "pdockq2": 1,
+    "external_plddt": 0,
+    "external_iptm": 1,
+    "external_ptm": 1,
+    "external_pae": 1,
+    "ipsae": 1,
+    "binder_near_hotspot": 0,
+    "cdr3_hotspot_contacts": 0,
+    "percent_interface_cdr": 0,
+    "interface_shape_comp": 0,
+    "interface_hbonds": 0,
+    "surface_hydrophobicity": 0,
+    "interface_hydrophobicity": 0
+  },
+  "short_circuit_counts": {
+    "stage_i": 1
+  },
+  "candidates": [
+    {
+      "id": "seed-5omn",
+      "status": "fail",
+      "failed_rules": [
+        "pdockq2",
+        "external_iptm",
+        "external_ptm",
+        "external_pae",
+        "ipsae"
+      ],
+      "not_evaluated_rules": [
+        "sc_rmsd",
+        "clashes",
+        "binder_near_hotspot",
+        "cdr3_hotspot_contacts",
+        "percent_interface_cdr",
+        "interface_shape_comp",
+        "interface_hbonds",
+        "surface_hydrophobicity",
+        "interface_hydrophobicity"
+      ],
+      "unavailable_rules": [],
+      "short_circuited": "stage_i",
+      "checks": {
+        "sc_rmsd": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "lt",
+          "threshold": 6.0
+        },
+        "clashes": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "lt",
+          "threshold": 1
+        },
+        "pdockq2": {
+          "value": 0.0094,
+          "raw_value": 0.0094,
+          "status": "fail",
+          "op": "gt",
+          "threshold": 0.23
+        },
+        "external_plddt": {
+          "value": 0.8544,
+          "raw_value": 0.8544377993331314,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 0.8
+        },
+        "external_iptm": {
+          "value": 0.1,
+          "raw_value": 0.1,
+          "status": "fail",
+          "op": "ge",
+          "threshold": 0.75
+        },
+        "external_ptm": {
+          "value": 0.7,
+          "raw_value": 0.7,
+          "status": "fail",
+          "op": "ge",
+          "threshold": 0.8
+        },
+        "external_pae": {
+          "value": 13.9912,
+          "raw_value": 13.991184498269897,
+          "status": "fail",
+          "op": "lt",
+          "threshold": 8
+        },
+        "ipsae": {
+          "value": 0.0,
+          "raw_value": 0.0,
+          "status": "fail",
+          "op": "ge",
+          "threshold": 0.6
+        },
+        "binder_near_hotspot": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "eq",
+          "threshold": true
+        },
+        "cdr3_hotspot_contacts": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "ge",
+          "threshold": 1
+        },
+        "percent_interface_cdr": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "ge",
+          "threshold": 0.5
+        },
+        "interface_shape_comp": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "ge",
+          "threshold": 0.6
+        },
+        "interface_hbonds": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "ge",
+          "threshold": 3
+        },
+        "surface_hydrophobicity": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "le",
+          "threshold": 0.4
+        },
+        "interface_hydrophobicity": {
+          "value": null,
+          "status": "not_evaluated",
+          "reason": "short_circuit",
+          "op": "ge",
+          "threshold": 45
+        }
+      }
+    }
+  ],
+  "pending_candidates": [],
+  "measurement_complete": true
+}

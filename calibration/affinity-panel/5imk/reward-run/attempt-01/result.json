@@ -1,0 +1,164 @@
+{
+  "reward_version": "germinal-af3-affinity-panel-20261025",
+  "reward_sha256": "6a91c939d0cca498cd3d8e982913a3fba958b10690a27bc0264e530b6c72ca04",
+  "provenance": {
+    "evaluator": "germinal-af3-live",
+    "version": "1.0.0",
+    "definition_revision": "germinal-af3-live-pdl1-v1",
+    "candidate_sha256": "033f71622c3bc8afa5ffa08a7fc237cfaae9176d87bf071a4af5a97203854d1d",
+    "target_sha256": "7ff5d2b921be0885b02d421449662771d12884e6a801b4a3dd7f0940ecac5715",
+    "reward_sha256": "6a91c939d0cca498cd3d8e982913a3fba958b10690a27bc0264e530b6c72ca04",
+    "protocol_sha256": "a22dff5da6bc78fd7d6dc0b4d611b70593bb67c75f2de54dc4fbe4651dd16121",
+    "calculator_sha256": "0bb726d7d0b4a41b1c48fa49564fb1c0ac4ad06615131a2611fb78050dcb37b5",
+    "prediction_executed": true,
+    "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+    "af3_weights_sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff",
+    "pyrosetta_version": "2026.29+releasequarterly.80a0635615"
+  },
+  "expected_count": 1,
+  "submitted_count": 1,
+  "evaluated_count": 1,
+  "passed_count": 0,
+  "pass_rate": 0.0,
+  "complete_batch": true,
+  "failed_rule_counts": {
+    "sc_rmsd": 0,
+    "clashes": 0,
+    "pdockq2": 0,
+    "external_plddt": 0,
+    "external_iptm": 0,
+    "external_ptm": 0,
+    "external_pae": 0,
+    "ipsae": 0,
+    "binder_near_hotspot": 0,
+    "cdr3_hotspot_contacts": 0,
+    "percent_interface_cdr": 0,
+    "interface_shape_comp": 1,
+    "interface_hbonds": 0,
+    "surface_hydrophobicity": 0,
+    "interface_hydrophobicity": 1
+  },
+  "short_circuit_counts": {},
+  "candidates": [
+    {
+      "id": "seed-5imk",
+      "status": "fail",
+      "failed_rules": [
+        "interface_shape_comp",
+        "interface_hydrophobicity"
+      ],
+      "not_evaluated_rules": [],
+      "unavailable_rules": [],
+      "short_circuited": null,
+      "checks": {
+        "sc_rmsd": {
+          "value": 4.6,
+          "raw_value": 4.6,
+          "status": "pass",
+          "op": "lt",
+          "threshold": 6.0
+        },
+        "clashes": {
+          "value": 0,
+          "raw_value": 0,
+          "status": "pass",
+          "op": "lt",
+          "threshold": 1
+        },
+        "pdockq2": {
+          "value": 0.6325,
+          "raw_value": 0.6325,
+          "status": "pass",
+          "op": "gt",
+          "threshold": 0.23
+        },
+        "external_plddt": {
+          "value": 0.9235,
+          "raw_value": 0.9235117892540426,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 0.8
+        },
+        "external_iptm": {
+          "value": 0.81,
+          "raw_value": 0.81,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 0.75
+        },
+        "external_ptm": {
+          "value": 0.87,
+          "raw_value": 0.87,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 0.8
+        },
+        "external_pae": {
+          "value": 4.3317,
+          "raw_value": 4.331717725956409,
+          "status": "pass",
+          "op": "lt",
+          "threshold": 8
+        },
+        "ipsae": {
+          "value": 0.6039,
+          "raw_value": 0.603913,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 0.6
+        },
+        "binder_near_hotspot": {
+          "value": true,
+          "raw_value": true,
+          "status": "pass",
+          "op": "eq",
+          "threshold": true
+        },
+        "cdr3_hotspot_contacts": {
+          "value": 10,
+          "raw_value": 10,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 1
+        },
+        "percent_interface_cdr": {
+          "value": 0.8889,
+          "raw_value": 0.8888888888888888,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 0.5
+        },
+        "interface_shape_comp": {
+          "value": 0.58,
+          "raw_value": 0.58,
+          "status": "fail",
+          "op": "ge",
+          "threshold": 0.6
+        },
+        "interface_hbonds": {
+          "value": 13.0,
+          "raw_value": 13.0,
+          "status": "pass",
+          "op": "ge",
+          "threshold": 3
+        },
+        "surface_hydrophobicity": {
+          "value": 0.32,
+          "raw_value": 0.32,
+          "status": "pass",
+          "op": "le",
+          "threshold": 0.4
+        },
+        "interface_hydrophobicity": {
+          "value": 33.33,
+          "raw_value": 33.33,
+          "status": "fail",
+          "op": "ge",
+          "threshold": 45
+        }
+      }
+    }
+  ],
+  "pending_candidates": [],
+  "measurement_complete": true
+}

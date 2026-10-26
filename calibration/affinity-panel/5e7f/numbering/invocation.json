@@ -1,0 +1,146 @@
+{
+  "context": {
+    "gpu_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "minimum_free_gpu_mb": 20000,
+    "docker": {
+      "image": "sha256:44cbbee6f3037c22f04f81f2724e6f21b6cf99c5943748a766e0c35f445efc48",
+      "network": "bridge",
+      "cpus": 8,
+      "pids_limit": 2048,
+      "memory": "32g",
+      "shm_size": "8g"
+    },
+    "environment": {
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "4",
+      "JAX_PLATFORMS": "cuda",
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1"
+    },
+    "calculator": {
+      "mode": "fresh_af3_inference_and_rosetta",
+      "definition_revision": "germinal-af3-live-pdl1-v1",
+      "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+      "af3_python": "assets/envs/af3/bin/python",
+      "jax_cache": "assets/cache/jax",
+      "prediction_timeout_seconds": 3600,
+      "pyrosetta_version": "2026.29+releasequarterly.80a0635615",
+      "af3_script": {
+        "path": "assets/tools/alphafold3/run_alphafold.py",
+        "sha256": "f8aba1ff09cc34dc986a2a4533c79680d688c710c22da6b3ec727549c8cdb526"
+      },
+      "af3_weights": {
+        "path": "assets/models/af3/af3.bin.zst",
+        "sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff"
+      },
+      "af3_environment": {
+        "XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+        "OMP_NUM_THREADS": "4",
+        "LIBCIFPP_DATA_DIR": "{root}/assets/data/ccd"
+      },
+      "ipsae": {
+        "pae_cutoff": 10,
+        "distance_cutoff": 10,
+        "timeout_seconds": 60,
+        "script": {
+          "path": "assets/sources/ipsae/ipsae.py",
+          "sha256": "10cf9b08c68c91e06cb28526cf2026f47a3980c9048fd3226d13e3304eaf1c27"
+        }
+      }
+    },
+    "toolbox": {
+      "biology_python": "assets/envs/biology/bin/python",
+      "numbering_python": "assets/envs/numbering/bin/python",
+      "timeout_seconds": 3600,
+      "numbering_versions": {
+        "anarcii": "2.0.8",
+        "torch": "2.6.0+cpu"
+      },
+      "environment": {
+        "LD_LIBRARY_PATH": "{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/nvjitlink/lib:{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/cusparse/lib:{root}/assets/envs/af3/lib/python3.12/site-packages/nvidia/cublas/lib",
+        "JAX_PLATFORMS": "cuda"
+      },
+      "proteinmpnn": {
+        "commit": "8907e6671bfbfc92303b5f79c4b5e6ce47cdef57",
+        "manifest": "assets/manifests/proteinmpnn.json",
+        "python": "assets/envs/numbering/bin/python",
+        "script": "assets/tools/proteinmpnn/protein_mpnn_run.py",
+        "weights": "assets/models/proteinmpnn",
+        "model": "v_48_020",
+        "threads": 2,
+        "max_sequences": 64,
+        "timeout_seconds": 900
+      }
+    },
+    "runtime": {
+      "model": "deepseek-v4.1-flash",
+      "web_search": "live",
+      "codex": "assets/codex/bin/codex-0.158.0",
+      "codex_version": "0.158.0",
+      "dsh_profile": "kangti-dsh"
+    },
+    "hosts": [
+      {
+        "name": "GPU-node005-2404",
+        "ip": "60.165.238.191",
+        "gpus": 8,
+        "note": "本机（主控），python 3.12，免 ssh"
+      },
+      {
+        "name": "GPU-node001",
+        "ip": "60.165.239.113",
+        "gpus": 8,
+        "note": "0/1 号卡偶有别人作业（lease 显存检查自动避开）；python 3.10"
+      },
+      {
+        "name": "GPU-node002",
+        "ip": "60.165.239.114",
+        "gpus": 8,
+        "note": "python 3.10"
+      },
+      {
+        "name": "GPU-node003",
+        "ip": "60.165.239.31",
+        "gpus": 8,
+        "note": "上有非本项目的容器在跑；python 3.10"
+      },
+      {
+        "name": "GPU-node004",
+        "ip": "60.165.239.35",
+        "gpus": 8,
+        "note": "python 3.10"
+      },
+      {
+        "name": "GPU-node006-2404",
+        "ip": "60.165.238.152",
+        "gpus": 8,
+        "note": "python 3.12"
+      }
+    ],
+    "root": "/data/fenyiliu/kangti",
+    "workspace": "/data/fenyiliu/kangti/calibration/affinity-panel/5e7f",
+    "target": {
+      "structure_path": "/data/fenyiliu/kangti/calibration/affinity-panel/5e7f/seed.pdb"
+    },
+    "reward": {}
+  },
+  "arguments": {
+    "context": "/data/fenyiliu/kangti/calibration/affinity-panel/5e7f/context.json",
+    "target": "pdl1",
+    "site": null,
+    "workspace": "/data/fenyiliu/kangti/calibration/affinity-panel/5e7f",
+    "tool": "number",
+    "output": "numbering",
+    "sequence": "QVQLVESGGGSVQAGGSLRLSCTASGFTFDDSDMGWYHQAPGNECELVSAIFSDGSTYYADSVKGRFTISRDNAKNTVYLQMNSLKPEDTAMYYCAAATTTVASPPVRHVCNGYWGQGTQVTVSS"
+  },
+  "state_directory": "/data/fenyiliu/kangti/calibration/affinity-panel/5e7f/numbering"
+}

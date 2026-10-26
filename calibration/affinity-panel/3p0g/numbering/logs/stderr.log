@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/data/fenyiliu/kangti/src/tools.py", line 146, in <module>
+    invoke(sys.argv[2])
+  File "/data/fenyiliu/kangti/src/tools.py", line 137, in invoke
+    result = getattr(operations, arguments["tool"])(context, arguments, Path(request["state_directory"]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/fenyiliu/kangti/src/biology/operations.py", line 25, in number
+    return number_sequence(root, context["toolbox"], args["sequence"], directory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/fenyiliu/kangti/src/biology/numbering.py", line 38, in number_sequence
+    raise ValueError(f"Sequence numbering failed; inspect {directory / 'numbering-process'}")
+ValueError: Sequence numbering failed; inspect /data/fenyiliu/kangti/calibration/affinity-panel/3p0g/numbering/numbering-process

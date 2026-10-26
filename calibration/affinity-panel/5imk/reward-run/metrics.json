@@ -1,0 +1,150 @@
+{
+  "reward_version": "germinal-af3-affinity-panel-20261025",
+  "provenance": {
+    "evaluator": "germinal-af3-live",
+    "version": "1.0.0",
+    "definition_revision": "germinal-af3-live-pdl1-v1",
+    "candidate_sha256": "033f71622c3bc8afa5ffa08a7fc237cfaae9176d87bf071a4af5a97203854d1d",
+    "target_sha256": "7ff5d2b921be0885b02d421449662771d12884e6a801b4a3dd7f0940ecac5715",
+    "reward_sha256": "6a91c939d0cca498cd3d8e982913a3fba958b10690a27bc0264e530b6c72ca04",
+    "protocol_sha256": "a22dff5da6bc78fd7d6dc0b4d611b70593bb67c75f2de54dc4fbe4651dd16121",
+    "calculator_sha256": "0bb726d7d0b4a41b1c48fa49564fb1c0ac4ad06615131a2611fb78050dcb37b5",
+    "prediction_executed": true,
+    "af3_commit": "a66cc5226d5fbcf7b08af4495af6fd7262178e38",
+    "af3_weights_sha256": "74d0258616917cd122f5eab6d076afe4a8930e96823851e65e4f777dfb1f33ff",
+    "pyrosetta_version": "2026.29+releasequarterly.80a0635615"
+  },
+  "candidates": [
+    {
+      "id": "seed-5imk",
+      "metrics": {
+        "external_plddt": 0.9235117892540426,
+        "external_pae": 4.331717725956409,
+        "external_iptm": 0.81,
+        "external_ptm": 0.87,
+        "ipsae": 0.603913,
+        "pdockq2": 0.6325,
+        "interface_shape_comp": 0.58,
+        "interface_hbonds": 13.0,
+        "surface_hydrophobicity": 0.32,
+        "interface_hydrophobicity": 33.33,
+        "clashes": 0,
+        "percent_interface_cdr": 0.8888888888888888,
+        "binder_near_hotspot": true,
+        "cdr3_hotspot_contacts": 10,
+        "sc_rmsd": 4.6
+      },
+      "metric_models": {
+        "external_plddt": "AF3",
+        "external_pae": "AF3",
+        "external_iptm": "AF3",
+        "external_ptm": "AF3",
+        "ipsae": "AF3",
+        "pdockq2": "AF3"
+      },
+      "artifact_provenance": {
+        "mutations": [
+          "different_length_from_reference"
+        ],
+        "design_sha256": "5167da3bb3e6bc1e24300434aa278ca66b59fc65ee3f735d03f1423a7c4a648f",
+        "af3_files": {
+          "structure": {
+            "path": "/data/fenyiliu/kangti/calibration/affinity-panel/5imk/reward-run/af3/seed-5imk/output/seed-5imk/seed-5imk_model.cif",
+            "sha256": "10d97078b244e56b7cacc82fa52a676049773d5ef3084511697222fe80e420f8"
+          },
+          "full_data": {
+            "path": "/data/fenyiliu/kangti/calibration/affinity-panel/5imk/reward-run/af3/seed-5imk/output/seed-5imk/seed-5imk_confidences.json",
+            "sha256": "a7ccdaa097ed30e4cd70e8ea82996f6da7f8f13f4030b9d7f61bb52dd764f019"
+          },
+          "summary": {
+            "path": "/data/fenyiliu/kangti/calibration/affinity-panel/5imk/reward-run/af3/seed-5imk/output/seed-5imk/seed-5imk_summary_confidences.json",
+            "sha256": "2d93230499626089b72c17f1346443082d2fd210f18dba57cc9345781a48e4d9"
+          }
+        },
+        "ranking": [
+          {
+            "seed": "20260929",
+            "sample": "0",
+            "ranking_score": "0.8239733217867001"
+          },
+          {
+            "seed": "20260929",
+            "sample": "1",
+            "ranking_score": "0.8235963688242234"
+          }
+        ],
+        "prediction_elapsed_seconds": 40.504,
+        "af3_batch_size": 1,
+        "ipsae": {
+          "table": "/data/fenyiliu/kangti/calibration/affinity-panel/5imk/reward-run/candidates/seed-5imk/ipsae/complex_10_10.txt",
+          "selected_row": {
+            "Chn1": "A",
+            "Chn2": "B",
+            "PAE": "10",
+            "Dist": "10",
+            "Type": "max",
+            "ipSAE": "0.603913",
+            "ipSAE_d0chn": "0.754416",
+            "ipSAE_d0dom": "0.753725",
+            "ipTM_af": "0.810",
+            "ipTM_d0chn": "0.754416",
+            "pDockQ": "0.3603",
+            "pDockQ2": "0.6325",
+            "LIS": "0.5517",
+            "n0res": "118",
+            "n0chn": "243",
+            "n0dom": "242",
+            "d0res": "4.01",
+            "d0chn": "5.78",
+            "d0dom": "5.76",
+            "nres1": "118",
+            "nres2": "125",
+            "dist1": "29",
+            "dist2": "25",
+            "Model": "/data/fenyiliu/kangti/calibration/affinity-panel/5imk/reward-run/candidates/seed-5imk/ipsae/complex"
+          },
+          "script_sha256": "10cf9b08c68c91e06cb28526cf2026f47a3980c9048fd3226d13e3304eaf1c27"
+        },
+        "geometry": {
+          "interface_binder_positions": [
+            1,
+            2,
+            28,
+            30,
+            31,
+            32,
+            53,
+            54,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            108,
+            110,
+            111,
+            113
+          ],
+          "hotspot_region": [
+            1,
+            2,
+            3,
+            107,
+            108,
+            109,
+            109,
+            110,
+            111
+          ],
+          "cdr_hotspot_contacts": 13,
+          "relaxed_pdb": "/data/fenyiliu/kangti/calibration/affinity-panel/5imk/reward-run/candidates/seed-5imk/geometry/relaxed.pdb",
+          "pyrosetta": "┌───────────────────────────────────────────────────────────────────────────────┐\n│                                  PyRosetta-4                                  │\n│               Created in JHU by Sergey Lyskov and PyRosetta Team              │\n│               (C) Copyright Rosetta Commons Member Institutions               │\n│                                                                               │\n│ NOTE: USE OF PyRosetta FOR COMMERCIAL PURPOSES REQUIRES PURCHASE OF A LICENSE │\n│          See LICENSE.PyRosetta.md or email license@uw.edu for details         │\n└───────────────────────────────────────────────────────────────────────────────┘\nPyRosetta-4 2026 [Rosetta PyRosetta4.Release.python312.ubuntu 2026.29+releasequarterly.80a0635615099e1b918474a63acba7b1de6fd107 2026-07-14T16:24:11] retrieved from: http://www.pyrosetta.org",
+          "germinal_commit": "1e1c1a5b79884ae45abae030c9df90d9423a990a",
+          "aligned_design_pdb": "/data/fenyiliu/kangti/calibration/affinity-panel/5imk/reward-run/candidates/seed-5imk/geometry/design_aligned_to_prediction.pdb"
+        }
+      }
+    }
+  ],
+  "pending_candidates": []
+}

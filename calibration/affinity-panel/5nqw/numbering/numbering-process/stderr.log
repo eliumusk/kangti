@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data/fenyiliu/kangti/src/biology/numbering.py", line 65, in <module>
+    main()
+  File "/data/fenyiliu/kangti/src/biology/numbering.py", line 58, in main
+    value = mapping(args.sequence, result)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/fenyiliu/kangti/src/biology/numbering.py", line 23, in mapping
+    raise ValueError("Numbering must cover the complete submitted VHH sequence")
+ValueError: Numbering must cover the complete submitted VHH sequence
