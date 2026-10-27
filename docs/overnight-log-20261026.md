@@ -334,3 +334,19 @@ dcx 的 cdr3/fin/pose 被中途杀掉，**不应作为完整结果引用**。
   **已测试并否决 / 已实现但未当门 / 未测试（deferred）**。
 - 这一步也回答“是不是都试过了”：没有；只测了核心综合分，per-target 校准、
   110 扩样、序列先验/亲和力模型、patience stop 都还没测。
+
+### 2026-10-27 01:30 UTC — Phase 1 完成：8 靶点 × 3 family，全部 ambiguous
+
+- Adaptyv 110：几何 95/109（14 条 TNFa CIF 不是两链；TNFa 0 正例，不影响排序）。
+  91 条有标签：20 正 / 71 负；7 个靶点有正例。
+- 目标内排序（预注册判据）：
+  - AF3：pooled 0.545 [0.391,0.708]，10/20 正例 >0.5，3/7 靶点正方向 → ambiguous；
+  - physical：0.542 [0.419,0.674]，9/20，4/7 → ambiguous；
+  - epitope：0.509 [0.374,0.650]，11/20，4/7 → ambiguous。
+- **AF3 的均值被 pdl1 主导**：去掉 pdl1 后 0.406（反向）；physical 去掉 pdl1 后
+  0.568（略升，最稳）；epitope 0.466。逐靶点反转具体：pmvk AF3 0.333、
+  mzb1 0.143、phhy 0.000、rfk epitope 0.375。
+- **决策**：没有 stable、也没有“大量方向反转”；按预注册 gate 走 **ambiguous →
+  补 IL-7RA / Insulin / PDGFR**，暂不进入“变 reward”，也不停止 universal 路线。
+- 报告：`tasks/reports/adaptyv-family-report-20261027.md`；
+  工具：`tasks/tools/adaptyv_family_report.py`；CSV 在 `tasks/outputs/`。
