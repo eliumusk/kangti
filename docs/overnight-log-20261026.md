@@ -458,3 +458,20 @@ full-seq eff 1.08 说明同一家族。dcx 的 cdr3/fin/pose 中途被杀，数�
 2. Reward 暂停：不再加特征/调权重；如果要动，先做独立生成器或等 ≥10/10 标签。
 3. 报告用“CDR3 eff + fresh + GPU-h”三指标，不用 pass 数排名。
 4. dcx 需要补跑（cdr3/fin/pose 被杀）或明确标为部分结果；不要混入完整对比。
+
+### 2026-10-27 03:10 UTC — 存档论文与启发
+
+- 论文全文已存：`docs/literature/agent-guided-nanobody-2026/`
+  （`paper.pdf`、`paper.txt`、`icml-slides.pdf`、`biorxiv-metadata.json`、
+  `README.md`、`lessons.md`）。bioRxiv 页面被 Cloudflare 挡，PDF 来自
+  Amazon Science CDN（同作者版，CC-BY）。
+- 关键事实：hotspot agent 7 个确定性工具 + IEDB/PFAM，8 表位，SAbDab holdout
+  n=76 top-5 ~80%；3 生成器 × 3 框架 × 5 抗原构象；Pareto 5 目标选 100K；
+  100K YSD → 116 SPR → 46/116（39.7%）；**Framework B 占 45/46 高信号 binder**；
+  论文自述 in-silico folding 与 binding 弱相关。
+- 对 Phase 1 结论的修正：AUC 弱 ≠ top-k/Pareto 无效；论文明确 median vs
+  top percentile 可能不同。我们的“停止 universal gate”成立，但“top-k 也没用”
+  尚未验证；下一步应看 top-k/Pareto 富集，而不是再调权重。
+- 对 5+1 的启发：方法多样性 ≠ 解多样性；坐标轴应改为表位 × 构象 × 框架 +
+  selector；冷启动靶点不应继续用 framework/convert 两舰。
+- 详细讨论：`docs/literature/agent-guided-nanobody-2026/lessons.md`。

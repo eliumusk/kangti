@@ -58,3 +58,34 @@
 | `percent_interface_cdr` | 0.560 | 37 |
 | `cdr3_hotspot_contacts` | 0.542 | 37 |
 | `binder_near_hotspot` | 0.485 | 37 |
+
+---
+
+## 10 靶点决策与外部对照（2026-10-27）
+
+**数据**：Adaptyv 110（20 正 / 86 负 / 4 unknown）；几何 95/109（14 条 TNFa CIF
+不是两链，TNFa 0 正例）；补 IL-7RA / Insulin / PDGFR 后 **10 个靶点 / 37 正例**。
+
+**结果**：AF3 0.557 [0.445,0.665]、physical 0.579 [0.493,0.667]、
+epitope 0.557 [0.455,0.656]；全部 **ambiguous**。没有 stable，也没有
+“大量方向反转”（5–6/10 靶点正向，pooled >0.5）。
+
+**结论**：
+
+- 不存在一个达到预注册标准的 **universal binding family**；停止把它做成 gate。
+- V4 verdict 继续做唯一门；`lab verify` 只做 advisory。
+- 不再补同源 Adaptyv 数据；如果重启 reward，只考虑靶点特异校准（需 ≥10/10 标签）
+  或独立信号类别。
+
+**外部对照（重要修正）**：AWS/MSKCC 的 Agent-Guided Nanobody 论文
+（`docs/literature/agent-guided-nanobody-2026/`）同样报告 in-silico folding 与
+binding 弱相关，但他们的成功来自 **top-percentile + Pareto + 8 表位 × 3 框架 ×
+3 生成器 + 100K YSD**。论文明确指出 “median designs vs top percentile 可能给出
+不同结论”。因此：
+
+> 本报告的 AUC 结论应理解为 **“全局排序弱、不能做 universal gate”**，
+> 不等于 **“top-k/Pareto 一定无效”**。top-k 富集（按 target 聚合）还没评估；
+> 在做“彻底放弃 reward”之前，应单独看 top-k/Pareto，而不是只看 AUC。
+
+**下一步优先级**（与论文启发一致）：改舰队坐标轴（表位 × 构象 × 生成器 +
+selector）> 加可验证的 hotspot agent > 湿筛；不是继续调 reward 权重。
