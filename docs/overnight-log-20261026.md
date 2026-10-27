@@ -361,3 +361,28 @@ dcx 的 cdr3/fin/pose 被中途杀掉，**不应作为完整结果引用**。
   （`panel_target` 为空时用 `pdl1` 的 protocol，record 用 adaptyv_target），
   8 个 Docker shard 在 gpu_node_4 跑几何；当前 8/40。
 - ETA ~30 分钟；完成后跑 10 靶点 × 3 family 报告（正例 20 → 37）。
+
+### 2026-10-27 02:20 UTC — 10 靶点 Phase 1：仍全部 ambiguous；gsn 收尾
+
+**10 靶点 × 3 family（37 正例 / 10 靶点）**：
+
+| family | pooled mean | 95% CI | positives >0.5 | targets >0.5 | verdict |
+|---|---:|---|---:|---:|---|
+| af3 | 0.557 | [0.445, 0.665] | 20/37 | 5/10 | ambiguous |
+| physical | **0.579** | [0.493, 0.667] | 22/37 | 6/10 | ambiguous |
+| epitope | 0.557 | [0.455, 0.656] | 19/37 | 6/10 | ambiguous |
+
+- 补 3 靶后均值都上升（AF3 +0.012、physical +0.037、epitope +0.048），
+  但 **没有一个达到 stable**（physical 离 0.65 最近，CI 下限 0.493 < 0.55）。
+- 新靶点再一次是靶点特异的：IL-7RA AF3 0.679 / epitope 0.714；
+  PDGFR physical 0.792；Insulin AF3 0.364 但 physical 0.614 / epitope 0.602。
+- 不是“大量方向反转”（5–6/10 正方向，pooled >0.5），所以不触发 reversed；
+  但 **universal binding reward 路线没有得到验证**。
+- 结论：停止把“单一 universal binding family”做成 reward；V4 继续做门，
+  `verify` 只做 advisory。下一步要么靶点特异校准（需 ≥10/10 标签，当前不够），
+  要么换独立信号/湿实验；不再补同源 Adaptyv 数据。
+
+**gsn 收尾（fleet）**：85 eval / 10 pass / **1 fresh** / 6 unique /
+CDR3 eff **1.23** / 3.1 GPU-h / 2/6 覆盖；framework 18/5、cdr3 20/5、
+pose/generator/convert 0、fin 0 eval。gsn 的“单姿态窄盆地”在舰队下仍未破，
+只有 1 个 fresh pass；如实记路线失败。isg15 02:04 已启动。

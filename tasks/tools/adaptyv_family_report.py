@@ -74,12 +74,12 @@ def _auc_against_negatives(positive, negatives):
     return wins / len(negatives)
 
 
-def load_rows(geometry_roots):
+def load_rows(geometry_roots, stage1_roots):
     stage1 = {}
-    for path in (ROOT / "tasks/outputs/adaptyv-stage1-20261018/no_binder_msa").glob(
-            "*/result.json"):
-        record = _load(path)
-        stage1[record["id"]] = record
+    for stage1_root in stage1_roots:
+        for path in (stage1_root / "no_binder_msa").glob("*/result.json"):
+            record = _load(path)
+            stage1[record["id"]] = record
     rows, seen = [], set()
     for geometry_root in geometry_roots:
         for path in glob.glob(str(geometry_root / "**/no_binder_msa/*/geometry.json"),
@@ -153,7 +153,7 @@ def report(rows, top_k=3):
     positive_targets = sum(1 for group in by_target.values()
                            if any(row["positive"] for row in group))
     stable_targets = max(STABLE_TARGETS, math.ceil(0.75 * positive_targets))
-    reversed_targets = max(REVERSED_TARGETS, math.ceil(0.5 * positive_targets))
+    reversed_targets = max(REVERSED_TARGETS, math.ceil(0.6 * positive_targets))
     lines = [f"# Adaptyv 目标内排序（Phase 1：{positive_targets} 个有正例靶点）", ""]
     lines.append("预注册判据：stable = pooled mean ≥0.65 且 CI 下限 >0.55 且 "
                  f"≥{stable_targets}/{positive_targets} 靶点方向 >0.5；"
@@ -195,7 +195,7 @@ def report(rows, top_k=3):
                          f"{family} | {auc:.3f} | {mean_pct:.3f} | "
                          f"{precision:.2f} | {direction} |")
     lines.append("")
-    lines.append("## 8 靶点 sign consistency / pooled")
+    lines.append(f"## {positive_targets} 靶点 sign consistency / pooled")
     lines.append("")
     lines.append("| family | positives | pooled mean pos pct | 95% CI | "
                  "positives >0.5 | sign p | targets >0.5 | verdict |")
@@ -279,6 +279,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--geometry-root", type=Path, action="append",
                         help="repeatable; defaults to the pilot and full roots")
+    parser.add_argument("--stage1-root", type=Path, action="append",
+                        help="repeatable; defaults to the 8-target and held-out 3-target roots")
     parser.add_argument("--report", type=Path,
                         default=ROOT / "tasks/reports/adaptyv-family-report-20261027.md")
     parser.add_argument("--csv", type=Path,
@@ -289,7 +291,11 @@ def main(argv=None):
         ROOT / "tasks/outputs/adaptyv-geometry-pilot-20261026",
         ROOT / "tasks/outputs/adaptyv-geometry-full-20261027",
     ]
-    rows = load_rows(roots)
+    stage1_roots = args.stage1_root or [
+        ROOT / "tasks/outputs/adaptyv-stage1-20261018",
+        ROOT / "tasks/outputs/adaptyv-stage1-heldout3-20261027",
+    ]
+    rows = load_rows(roots, stage1_roots)
     if not rows:
         print("no geometry rows")
         return 1
