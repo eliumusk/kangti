@@ -125,3 +125,77 @@ eff_ind），不进 reward；只在报告里作为"是否新 family"的统计。
 
 **决定**：不做全量 3 seeds；如未来需要，只对 borderline/top 候选补测，
 且只作为诊断，不改 verdict。
+
+---
+
+## 9. V5.1 综合 `binding_evidence` 当 binding gate（2026-10-27 放弃）
+
+**测什么**：把 15 项指标按 AF3 / physical / epitope 三个 family 聚合成一个分数
+（`src/biology/reward_v5.json`，AF3 0.50 / physical 0.35 / epitope 0.15），
+看它能否比 ipSAE 单指标更好地判断湿标签结合。
+
+**测试**：Adaptyv 39 条设计（20 正 / 19 负，8 靶点；1 条 tnf CIF 异常未纳入），
+Stage-I + 几何特征，`tasks/tools/adaptyv_binding_score.py`。
+
+**结果**：
+
+| 分数 | AUC | sens@FPR5% |
+|---|---:|---:|
+| `ipsae` | 0.586 | 0.10 |
+| AF3 family | 0.580 | 0.15 |
+| `binding_evidence` | **0.618** | 0.20 |
+
+- top-5 precision 0.80（prevalence 0.51，n=5，CI 很宽）；top-10 0.60。
+- **band 几乎不分离**：strong 6 条里 4 正 2 负；weak 31 条里 15 正 16 负。
+- **靶点特异**：pdl1 正例中位 0.610 vs 负例 0.387（方向对）；
+  **pmvk 正例 0.340 vs 负例 0.506（方向反）**，top-6 里 2 个强负例都是 pmvk。
+
+**结论**：它只比 ipSAE 好 0.03 AUC，且在一个靶点上反向；不是可用的 binding
+classifier。问题不是样本量，是 target-specific 信号，所以**不扩到 110 条**、
+**不在 39 条上拟合权重**（必然过拟合）。
+
+**决定**：
+
+- 不替换 V4 门；不参与 pass/fail；
+- `lab verify` 保留为只读第二意见（binding_evidence + band + missing）；
+- 不在当前阶段继续调权重/加特征。
+
+---
+
+## 10. V5.1 各项想法的测试矩阵（回答“都试过了么”）
+
+**已测试并否决**：
+
+| 想法 | 证据 | 结论 |
+|---|---|---|
+| pose stability / pose confidence 当门 | 33/33 V4 pass 稳定，但 3/33 真实 binder 稳定；当门会拒 30/33 | 不进 reward/不做门 |
+| 3 seeds 全量确认 | 两 diffusion 样本已足够；3 seeds 只测方差 | 不做全量 |
+| 多模型投票计数 | 共享 PDB 训练数据，伪独立 | 只做 disagreement |
+| iphob 硬门 | isg15 26.09、gsn 28.57、Adaptyv 2:1 | advisory |
+| seed_distance / novelty 进 binding reward | 不是结合属性 | 交给调度/audit |
+| top-N 决策 | 无固定下游预算/无限生成 | 用 pass/unknown/fail |
+| 2-decoy 锚定阈值 | σ 估不出；5 折测试折特异度 0.04/0.00 | 取消 |
+| V5.1 family score 当门 | AUC 0.618 vs 0.586，pmvk 反向 | advisory only |
+| 在 39 条 pilot 上拟合权重 | n=39，且 target-specific | 不做 |
+
+**已实现但未当门**：
+
+| 想法 | 状态 |
+|---|---|
+| family 聚合（AF3/physical/epitope） | `lab verify` 只读输出 |
+| unknown/band | 输出 band，不改 verdict；未校准 |
+| developability report-only | 在 metrics 里报告，不进分数 |
+| epitope 独立成 family | 已实现；未做 hard constraint |
+
+**未测试 / 延后（不等于否决）**：
+
+| 想法 | 为什么没做 |
+|---|---|
+| 每靶阈值校准 | 当前每靶正/负标签远少于 ≥10/≥10 的门槛 |
+| 扩到 110/195 条 | pilot 显示问题不是样本量，是 target-specific；扩了也大概率同结论 |
+| 序列先验 / 亲和力模型 / 湿实验标签 | 需要新数据/新模型；当前资源不够 |
+| patience-based stop policy | 舰队仍用 2h watchdog + prompt；未实现状态机 |
+| learned stopping / 隐藏 reward | 当前阶段优先级低，且会伤害 agent 学习 |
+
+> 本文件只记“已否决/已放弃”；第 10 节的 deferred 项是“还没测”，不要当成
+> “已经证明不行”。下次重新引入前，先看对应证据是否已经补上。

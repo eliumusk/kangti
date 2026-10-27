@@ -323,3 +323,14 @@ dcx 的 cdr3/fin/pose 被中途杀掉，**不应作为完整结果引用**。
 从 `--start-at gsn` 重启；gsn 6 个 DSH agent 已在线、stderr 0。
 剩余顺序：gsn → isg15 → klrk1 → hla-e → cxcl13 → her2-d4 → bcma，
 预计 00:04 + 14h ≈ **14:00 UTC（22:00 UTC+8）** 跑完。
+
+### 2026-10-27 00:20 UTC — 归档修正：V5.1 综合分否决写进 rejected-indicators
+
+- 之前把 Adaptyv pilot 的否决只放在 `tasks/reports/adaptyv-pilot-20261026.md`，
+  没有写进 `docs/reward-rejected-indicators.md`；归档位置不对，已补。
+- 新增 §9：family-aggregated `binding_evidence` 当 binding gate 的否决
+  （39 条：AUC 0.618 vs ipSAE 0.586，pmvk 反向；不扩 110、不拟合权重）。
+- 新增 §10：V5.1 各项想法的测试矩阵，明确区分
+  **已测试并否决 / 已实现但未当门 / 未测试（deferred）**。
+- 这一步也回答“是不是都试过了”：没有；只测了核心综合分，per-target 校准、
+  110 扩样、序列先验/亲和力模型、patience stop 都还没测。
