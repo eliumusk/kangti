@@ -475,3 +475,25 @@ full-seq eff 1.08 说明同一家族。dcx 的 cdr3/fin/pose 中途被杀，数�
 - 对 5+1 的启发：方法多样性 ≠ 解多样性；坐标轴应改为表位 × 构象 × 框架 +
   selector；冷启动靶点不应继续用 framework/convert 两舰。
 - 详细讨论：`docs/literature/agent-guided-nanobody-2026/lessons.md`。
+
+### 2026-10-27 05:10 UTC — isg15 收尾；klrk1 中段 0 pass
+
+**isg15 最终审计**：
+
+| 舰 | eval | pass | fresh | eff_cdr3 | GPU-h | 状态 |
+|---|---:|---:|---:|---:|---:|---|
+| cdr3 | 40 | 2 | 1 | 1.35 | 0.62 | completed |
+| framework | 21 | 2 | 1 | 1.00 | 0.37 | completed |
+| convert | 2 | 1 | 0 | 1.00 | 0.07 | completed |
+| pose | 23 | 0 | 0 | — | 0.64 | timeout |
+| generator | 18 | 0 | 0 | — | 0.25 | timeout |
+| fin | 0 | 0 | 0 | — | 0.00 | timeout |
+| **合计** | **104** | **5** | **2** | **1.35** | **1.94** | 3/6 覆盖 |
+
+- 5 个 pass 只有 2 个 fresh；1 个跨舰共享序列/CDR3；isg15 的“极性界面/姿态召回”
+  问题没有破，舰队没有产生新 family。
+- **klrk1 中段（62 分钟）**：198 eval / 0 pass；framework 105/0、cdr3 42/0、
+  pose 25/0、fin 15/0、convert 10/0、generator 1/0。历史 T3/ipSAE 墙在复现，
+  大概率是 0 pass 负结果。
+- 轨迹 **153/2000**；klrk1 06:04 结束，随后 hla-e → cxcl13 → her2-d4 → bcma；
+  预计 14:04 UTC 跑完 10 靶。
