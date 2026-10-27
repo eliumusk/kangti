@@ -294,3 +294,32 @@ cep164 六舰最终审计：
   cdr3 98 eval/28 pass，但多是同家族近邻；pass 数会高估产出，CDR3 eff 才是真口径。
 - 1 个跨舰共享序列/CDR3（generator/pose 的 pass 是历史序列重评，fresh=0）。
 - dcx 22:27 启动，6 agents stderr 0；轨迹 **135 / 2000**（117 + 3×6）。
+
+### 2026-10-27 00:04 UTC — 夜间盘点：舰队在 dcx 中段被会话重启杀掉，已重启 gsn
+
+**发生了什么**：用户早上回来时，后台 scheduler 与 dcx 的 6 个 DSH agent 已不在；
+`job_list` 为空。dcx 只有 3/6 舰写出 `launch-latest=completed`
+（framework 3473s、generator 5013s、convert 4419s），cdr3/fin/pose 被中途杀掉
+（无 launch-latest，数据不完整）。原因：scheduler 是上一轮会话的
+`run_in_background` 子进程，会话重启时被清理。
+
+**已完成靶点的最终数**：
+
+| 靶点 | eval | pass | fresh | unique | full-seq eff | CDR3 eff | GPU-h | 覆盖 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| cfl1 | 190 | 32 | 32 | 31 | 1.45 | **5.05** | 8.86 | 4/6 |
+| cep164-ntd | 213 | 47 | 39 | 45 | 1.21 | **2.50** | 7.26 | 6/6 |
+| dcx（部分） | 109 | 28 | 28 | 23 | 1.08 | 不可评估* | 5.31 | 2/6 |
+
+\* dcx 的 pass 都是 128 aa 的另一 scaffold，seed 相对的 CDR3 窗口不可用；
+full-seq eff 1.08 说明 23 个唯一序列基本是同一家族（已知 dcx 系谱的框架补丁）。
+dcx 的 cdr3/fin/pose 被中途杀掉，**不应作为完整结果引用**。
+
+**累计**：107 pass / 21.43 GPU-h / **135 条 DSH 轨迹**（117 基线 + 3 靶 × 6）。
+**2000 轨迹**：一波 10 靶 = 60 条；按当前 2h/靶，约 33 波（66h）才能到 2000，
+需要跨天连续跑，不是一夜能完成。
+
+**修复**：用 `setsid nohup` 把 scheduler  detached（PID 1570098），
+从 `--start-at gsn` 重启；gsn 6 个 DSH agent 已在线、stderr 0。
+剩余顺序：gsn → isg15 → klrk1 → hla-e → cxcl13 → her2-d4 → bcma，
+预计 00:04 + 14h ≈ **14:00 UTC（22:00 UTC+8）** 跑完。
