@@ -386,3 +386,75 @@ dcx 的 cdr3/fin/pose 被中途杀掉，**不应作为完整结果引用**。
 CDR3 eff **1.23** / 3.1 GPU-h / 2/6 覆盖；framework 18/5、cdr3 20/5、
 pose/generator/convert 0、fin 0 eval。gsn 的“单姿态窄盆地”在舰队下仍未破，
 只有 1 个 fresh pass；如实记路线失败。isg15 02:04 已启动。
+
+---
+
+## 夜间总结（2026-10-27 02:25 UTC，供次日接手）
+
+### 1. Reward：V5.1 判定 = 不做 universal binding reward
+
+**问题**：是否存在一个 feature family，在多数靶点上把 positive 排在 negative 前面，
+足以作为 agent 的内部搜索信号。
+
+**数据**：Adaptyv 110（20 正 / 86 负 / 4 unknown）；几何成功 95/109
+（14 条 TNFa 的 design CIF 不是两链；TNFa 0 正例，不影响排序）；
+10 个靶点有正例、共 **37 个 positive**。
+
+**结果（目标内排序，预注册 gate）**：
+
+| family | pooled mean | 95% CI | positives >0.5 | targets >0.5 | verdict |
+|---|---:|---|---:|---:|---|
+| af3 | 0.557 | [0.445, 0.665] | 20/37 | 5/10 | ambiguous |
+| physical | **0.579** | [0.493, 0.667] | 22/37 | 6/10 | ambiguous |
+| epitope | 0.557 | [0.455, 0.656] | 19/37 | 6/10 | ambiguous |
+
+- 没有 stable（要求 mean≥0.65、CI 下限>0.55、≥8/10 靶点正向）；
+- 也没有“大量方向反转”（5–6/10 正向，pooled >0.5）；
+- physical 最接近，但 CI 下限 0.493，仍不够；
+- AF3 在 7 靶版本里被 pdl1 主导（去掉 pdl1 后 0.406）；补 3 靶后 0.557，
+  逐靶点仍反复反转（Insulin AF3 0.364、pmvk 0.333、mzb1 0.143、phhy 0.000）。
+
+**决定**：
+
+- **停止把单一 universal binding family 做成 reward**；不再补同源 Adaptyv 数据；
+- **V4 verdict 继续做唯一门**；`lab verify` 只做只读第二意见（advisory）；
+- 如果以后重启 reward：只有两条路——独立生成器（Germinal 4 靶 / IgGM，4–8h，EV 低）
+  或靶点特异校准（需 ≥10 正/10 负，当前 pdl1 6/9、pmvk 8/6、IL-7RA 7/8 都不够）。
+- 相关记录：`tasks/reports/adaptyv-family-report-10targets-20261027.md`、
+  `tasks/reports/adaptyv-pilot-20261026.md`、`docs/reward-rejected-indicators.md`。
+
+### 2. 舰队：4 靶完成 + 1 靶运行
+
+| 靶点 | eval | pass | fresh | unique | full-seq eff | CDR3 eff | GPU-h | 覆盖 | 备注 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| cfl1 | 190 | 32 | 32 | 31 | 1.45 | **5.05** | 8.86 | 4/6 | 最好的一靶 |
+| cep164-ntd | 213 | 47 | 39 | 45 | 1.21 | **2.50** | 7.26 | 6/6 | 锚定偏松，近邻多 |
+| dcx（部分） | 109 | 28 | 28 | 23 | 1.08 | 不可评估* | 5.31 | 2/6 | 3 舰被会话重启杀掉 |
+| gsn | 85 | 10 | **1** | 6 | 1.05 | **1.23** | 3.10 | 2/6 | 单姿态窄盆地，舰队没破 |
+| isg15 | 运行中 | — | — | — | — | — | — | — | 02:04 启动 |
+| **合计** | **597** | **117** | **100** | — | — | — | **24.53** | — | — |
+
+\* dcx 的 pass 都是 128 aa 另一 scaffold，seed 相对 CDR3 窗口不可用；
+full-seq eff 1.08 说明同一家族。dcx 的 cdr3/fin/pose 中途被杀，数据不完整。
+
+- 轨迹：**147 / 2000**（117 基线 + 5 靶 × 6）；剩余 isg15→klrk1→hla-e→
+  cxcl13→her2-d4→bcma，预计 **14:00 UTC** 跑完 10 靶。
+- 舰队经验：cfl1/cep164 有产出，dcx 靠 convert 收割，gsn 只有 1 个 fresh；
+  “pass 数”与“CDR3 eff”经常背离，最终报告用 CDR3 eff。
+
+### 3. 代码/文档状态
+
+- `lab audit --portfolio`：加 `effective_independent_cdr3` 与跨舰 CDR3 共享；
+- `lab verify`：只读 binding-evidence 第二意见（AF3/physical/epitope）；
+- 修了 `launch.py` prompt 路径、DSH profile permission preset、fleet launcher 的
+  finisher 路径占位符；
+- pose 稳定性代码已删除，只在 `docs/reward-rejected-indicators.md` 留决策记录；
+- 关键提交：`a3f12cb`（launch）、`e24aa07`（verify）、`5664f5e`（portfolio CDR3）、
+  `2b6eca8`（Phase 1 7 靶）、`eeaee91`（10 靶 decision）、`d6d03aa`（DSH 修复）。
+
+### 4. 次日建议
+
+1. 让舰队跑完 10 靶；每靶收尾跑 `lab audit --portfolio`，记录 pass/fresh/CDR3 eff/GPU-h。
+2. Reward 暂停：不再加特征/调权重；如果要动，先做独立生成器或等 ≥10/10 标签。
+3. 报告用“CDR3 eff + fresh + GPU-h”三指标，不用 pass 数排名。
+4. dcx 需要补跑（cdr3/fin/pose 被杀）或明确标为部分结果；不要混入完整对比。

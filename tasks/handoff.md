@@ -1,8 +1,17 @@
-# 交接：当前状态（2026-10-26 夜间更新）
+# 交接：当前状态（2026-10-27 早上 UTC+8）
 
-> 夜间进展与决策见 `docs/overnight-log-20261026.md`；Adaptyv pilot 结论见
-> `tasks/reports/adaptyv-pilot-20261026.md`；10 靶点 5+1 舰队运行中
-> （`runs/20261026-fleet-*`，一靶 2h，顺序 cfl1 → … → bcma）。
+> 夜间总结见 `docs/overnight-log-20261026.md` 末尾「夜间总结」。
+>
+> **Reward V5.1 Phase 1**：10 靶 / 37 正例；AF3 0.557、physical 0.579、
+> epitope 0.557，全部 **ambiguous**。**停止 universal binding reward**；
+> V4 verdict 仍是唯一门，`lab verify` 只做 advisory。
+>
+> **舰队**：cfl1 32 pass（CDR3 eff 5.05）、cep164 47 pass（2.50）、
+> dcx 28 pass（部分，3 舰被杀）、gsn 10 pass（1 fresh，CDR3 eff 1.23）；
+> isg15 运行中；轨迹 **147/2000**；预计 14:00 UTC 跑完 10 靶。
+>
+> **代码/文档**：`lab audit --portfolio`、`lab verify`、
+> `docs/reward-rejected-indicators.md`。
 
 项目入口与运行方式见 `README.md`；架构见 `src/README.md`；agent 提示词见
 `docs/prompts/lab.md`。这份只记当前状态与下一步。
