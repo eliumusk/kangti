@@ -150,10 +150,15 @@ def _sign_test(wins, total):
 
 def report(rows, top_k=3):
     by_target = score_families(rows)
-    lines = ["# Adaptyv 目标内排序（Phase 1：7 个有正例靶点）", ""]
+    positive_targets = sum(1 for group in by_target.values()
+                           if any(row["positive"] for row in group))
+    stable_targets = max(STABLE_TARGETS, math.ceil(0.75 * positive_targets))
+    reversed_targets = max(REVERSED_TARGETS, math.ceil(0.5 * positive_targets))
+    lines = [f"# Adaptyv 目标内排序（Phase 1：{positive_targets} 个有正例靶点）", ""]
     lines.append("预注册判据：stable = pooled mean ≥0.65 且 CI 下限 >0.55 且 "
-                 f"≥{STABLE_TARGETS}/8 靶点方向 >0.5；reversed = pooled ≤0.5 或 "
-                 f"≥{REVERSED_TARGETS}/8 靶点 <0.5；其余为 ambiguous。")
+                 f"≥{stable_targets}/{positive_targets} 靶点方向 >0.5；"
+                 f"reversed = pooled ≤0.5 或 "
+                 f"≥{reversed_targets}/{positive_targets} 靶点 <0.5；其余为 ambiguous。")
     lines.append("")
     lines.append("## 逐靶点")
     lines.append("")
@@ -224,10 +229,10 @@ def report(rows, top_k=3):
                          f"**insufficient** |")
             continue
         if (mean_pct >= STABLE_MEAN and low is not None and low > STABLE_CI_LOW
-                and target_wins >= STABLE_TARGETS):
+                and target_wins >= stable_targets):
             verdict = "stable"
-        elif mean_pct <= 0.5 or (len(target_directions) >= 8
-                                 and len(target_directions) - target_wins >= REVERSED_TARGETS):
+        elif mean_pct <= 0.5 or (len(target_directions) >= positive_targets
+                                 and len(target_directions) - target_wins >= reversed_targets):
             verdict = "reversed"
         else:
             verdict = "ambiguous"

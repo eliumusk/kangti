@@ -350,3 +350,14 @@ dcx 的 cdr3/fin/pose 被中途杀掉，**不应作为完整结果引用**。
   补 IL-7RA / Insulin / PDGFR**，暂不进入“变 reward”，也不停止 universal 路线。
 - 报告：`tasks/reports/adaptyv-family-report-20261027.md`；
   工具：`tasks/tools/adaptyv_family_report.py`；CSV 在 `tasks/outputs/`。
+
+### 2026-10-27 01:50 UTC — 3 靶点扩展启动（IL-7RA / Insulin / PDGFR）
+
+- 发现 target MSA 已在本地：`calibration/data/adaptyv-msa-20261018/target/`
+  有 `target-IL-7RA.a3m` / `target-Insulin.a3m` / `target-PDGFR.a3m`，
+  不需要联网或重做 MSA。
+- Stage-I（no_binder_msa）：**40/40 完成**（IL-7RA 15、Insulin 15、PDGFR 10）。
+- 补了 `adaptyv_geometry.py` 对 held-out target 的支持
+  （`panel_target` 为空时用 `pdl1` 的 protocol，record 用 adaptyv_target），
+  8 个 Docker shard 在 gpu_node_4 跑几何；当前 8/40。
+- ETA ~30 分钟；完成后跑 10 靶点 × 3 family 报告（正例 20 → 37）。

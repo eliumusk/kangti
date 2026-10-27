@@ -105,17 +105,17 @@ def design_pdb(entry, directory):
     return path, hotspots, len(target_residues), len(binder_residues)
 
 
-def run_entry(entry, result, output, force):
+def run_entry(entry, result, output, force, stage1_root):
     directory = output / result["arm"] / entry["id"]
     path = directory / "geometry.json"
     if path.exists() and not force:
         return read_json(path)
     directory.mkdir(parents=True, exist_ok=True)
-    context = load_context(entry["panel_target"], directory)
+    context = load_context(entry.get("panel_target") or "pdl1", directory)
     protocol = context["reward"]["measurement_protocol"]
     design, hotspots, target_length, binder_length = design_pdb(entry, directory)
 
-    prediction_source = (ROOT / "tasks/outputs/adaptyv-stage1-20261018" / result["arm"] / entry["id"] / "af3-output").resolve()
+    prediction_source = (stage1_root / result["arm"] / entry["id"] / "af3-output").resolve()
     # Reuse the exact AF3 sample selected by Stage I rather than re-running prediction.
     paths, ranking = selected_artifacts(prediction_source / "seed", protocol, "seed")
     from biology.structures import cif_to_pdb
@@ -136,7 +136,7 @@ def run_entry(entry, result, output, force):
     record = {
         "id": entry["id"],
         "adaptyv_target": entry["adaptyv_target"],
-        "panel_target": entry["panel_target"],
+        "panel_target": entry.get("panel_target") or entry["adaptyv_target"],
         "label": entry["label"],
         "arm": result["arm"],
         "stage1_status": result["status"],
@@ -170,7 +170,7 @@ def main():
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     manifest = read_json(ROOT / args.manifest if not args.manifest.is_absolute() else args.manifest)
-    entries = {entry["id"]: entry for entry in manifest["entries"] if entry.get("panel_target")}
+    entries = {entry["id"]: entry for entry in manifest["entries"]}
     stage1_root = ROOT / args.stage1 if not args.stage1.is_absolute() else args.stage1
     results = []
     for path in sorted((stage1_root / args.arm).glob("*/result.json")):
@@ -184,12 +184,12 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     if results:
         import pyrosetta as pr
-        protocol = load_context(entries[results[0]["id"]]["panel_target"], output)["reward"]["measurement_protocol"]
+        protocol = load_context(entries[results[0]["id"]].get("panel_target") or "pdl1", output)["reward"]["measurement_protocol"]
         pr.init(f"-mute all -constant_seed -jran {protocol['rosetta_seed']}")
     records = []
     for result in results:
         try:
-            records.append(run_entry(entries[result["id"]], result, output, args.force))
+            records.append(run_entry(entries[result["id"]], result, output, args.force, stage1_root))
             print(f"{result['id']}: {records[-1]['status']} {records[-1]['failed_rules']}", flush=True)
         except Exception as exc:
             write_json(output / result["arm"] / result["id"] / "error.json", {"error": str(exc)})
