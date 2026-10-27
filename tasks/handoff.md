@@ -1,17 +1,19 @@
-# 交接：当前状态（2026-10-27 早上 UTC+8）
+# 交接：当前状态（2026-10-27 05:42 收工）
 
-> 夜间总结见 `docs/overnight-log-20261026.md` 末尾「夜间总结」。
+> 用户 05:40 叫停；scheduler 与 klrk1 agents 已停止，无后台进程。
 >
-> **Reward V5.1 Phase 1**：10 靶 / 37 正例；AF3 0.557、physical 0.579、
-> epitope 0.557，全部 **ambiguous**。**停止 universal binding reward**；
-> V4 verdict 仍是唯一门，`lab verify` 只做 advisory。
+> **舰队最终**：cfl1 / cep164 / gsn / isg15 完成；dcx（3/6）与 klrk1 为部分；
+> hla-e / cxcl13 / her2-d4 / bcma 未跑。累计 122 pass / 102 fresh /
+> 26.47 GPU-h / **153 条轨迹（目标 2000）**。
 >
-> **舰队**：cfl1 32 pass（CDR3 eff 5.05）、cep164 47 pass（2.50）、
-> dcx 28 pass（部分，3 舰被杀）、gsn 10 pass（1 fresh，CDR3 eff 1.23）；
-> isg15 运行中；轨迹 **147/2000**；预计 14:00 UTC 跑完 10 靶。
+> **恢复**：`PYTHONPATH=src python3 tasks/tools/launch_fleet10.py --wave 20261026
+> --start-at hla-e --timeout-seconds 7200`；dcx / klrk1 需要补跑时单独指定。
 >
-> **代码/文档**：`lab audit --portfolio`、`lab verify`、
-> `docs/reward-rejected-indicators.md`。
+> **Reward**：Phase 1 10 靶全 ambiguous；停止 universal binding gate；
+> V4 verdict 继续做唯一门，`lab verify` 只做 advisory。
+>
+> **论文**：AWS/MSKCC agent-guided nanobody 已存
+> `docs/literature/agent-guided-nanobody-2026/`（README + lessons）。
 
 项目入口与运行方式见 `README.md`；架构见 `src/README.md`；agent 提示词见
 `docs/prompts/lab.md`。这份只记当前状态与下一步。

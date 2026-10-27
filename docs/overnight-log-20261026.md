@@ -497,3 +497,32 @@ full-seq eff 1.08 说明同一家族。dcx 的 cdr3/fin/pose 中途被杀，数�
   大概率是 0 pass 负结果。
 - 轨迹 **153/2000**；klrk1 06:04 结束，随后 hla-e → cxcl13 → her2-d4 → bcma；
   预计 14:04 UTC 跑完 10 靶。
+
+### 2026-10-27 05:42 UTC — 收工
+
+用户叫停；scheduler（`launch_fleet10.py`）与 klrk1 的 DSH agents 已全部停止，
+无后台进程。
+
+**舰队最终状态**：
+
+| 靶点 | eval | pass | fresh | CDR3 eff | GPU-h | 覆盖 | 状态 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| cfl1 | 190 | 32 | 32 | 5.05 | 8.86 | 4/6 | 完成 |
+| cep164-ntd | 213 | 47 | 39 | 2.50 | 7.26 | 6/6 | 完成 |
+| gsn | 85 | 10 | 1 | 1.23 | 3.10 | 2/6 | 完成 |
+| isg15 | 104 | 5 | 2 | 1.35 | 1.94 | 3/6 | 完成 |
+| dcx | 109 | 28 | 28 | 不可评估* | 5.31 | 2/6 | **部分**（3 舰被杀） |
+| klrk1 | 236 | 0 | 0 | — | — | — | **部分**（收工时停止） |
+| **合计** | **937** | **122** | **102** | — | **26.47** | — | — |
+
+\* dcx 跨 scaffold，seed 相对 CDR3 不可用；full-seq eff 1.08 = 一个家族。
+
+- 未跑：hla-e、cxcl13、her2-d4、bcma。
+- 轨迹 **153/2000**。
+- dcx 与 klrk1 是部分数据，不应作为完整靶点对比引用。
+- 恢复命令（下次）：
+  `PYTHONPATH=src python3 tasks/tools/launch_fleet10.py --wave 20261026 --start-at hla-e --timeout-seconds 7200`
+  （dcx / klrk1 如需补跑，单独指定 target）。
+
+**Reward**：Phase 1 10 靶全 ambiguous；停止 universal binding gate；V4 继续，
+`lab verify` advisory。论文已存 `docs/literature/agent-guided-nanobody-2026/`。
