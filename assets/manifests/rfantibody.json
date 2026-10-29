@@ -46,7 +46,7 @@
   "verification": {
     "weights_sha256": "assets/models/rfantibody/SHA256SUMS.txt：RFdiffusion_Ab.pt=736c18ae…，RF2_ab.pt=cb389164…，ProteinMPNN_v48_noise_0.2.pt=c9cb4a67…（与 assets/models/proteinmpnn/v_48_020.pt 一致）；文件大小与官方 Content-Length 逐一相符",
     "env_conformance": "安装后逐一比对 uv.lock 74 个包版本，0 偏差；pytest 等 test extras 与 darwin 平台标记包（mkl/tbb/intel-openmp）未装，不影响推理",
-    "host_smoke": "tasks/rfantibody-smoke/：CTLA4 A 链（118 残，热点 A45/A63/A81，识别为 TDG 正确）+ h-NbBCII10 骨架；gpu_lease 租得 GPU-2（CUDA_VISIBLE_DEVICES=UUID）；rfdiffusion 2 骨架 164s → proteinmpnn 2×2 序列 6s → rf2 r=3 四条 24s；产物经 qvextract/qvscorefile 验证：设计骨架 VHH-抗原最近 Cβ 3.8-5.1Å、热点 45 在 7.4Å 内被接触，4 条设计的框架段序列与骨架 100% 一致、仅 CDR 被重写，RF2 pred_lddt 0.89-0.91",
+    "host_smoke": "runs/archive/studies/smokes/rfantibody-smoke/：CTLA4 A 链（118 残，热点 A45/A63/A81，识别为 TDG 正确）+ h-NbBCII10 骨架；gpu_lease 租得 GPU-2（CUDA_VISIBLE_DEVICES=UUID）；rfdiffusion 2 骨架 164s → proteinmpnn 2×2 序列 6s → rf2 r=3 四条 24s；产物经 qvextract/qvscorefile 验证：设计骨架 VHH-抗原最近 Cβ 3.8-5.1Å、热点 45 在 7.4Å 内被接触，4 条设计的框架段序列与骨架 100% 一致、仅 CDR 被重写，RF2 pred_lddt 0.89-0.91",
     "container_check": "kangti-tools:ubuntu24-v1（config.toml 固定镜像）只读挂载 assets + gpu_lease：torch 2.3.1+cu118 识别 RTX 4090，rfdiffusion/proteinmpnn/rf2 --help 全部正常"
   }
 }

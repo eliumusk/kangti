@@ -56,7 +56,7 @@ class IggmContractTests(unittest.TestCase):
             self.assertEqual(masked_all, site["cdr_positions"])
 
     def test_conversion_rewrites_ha_chains_with_verification(self):
-        source = Path("/data/fenyiliu/kangti/tasks/archive/smokes/iggm-smoke"
+        source = Path("/data/fenyiliu/kangti/runs/archive/studies/smokes/iggm-smoke"
                       "/output/8q94_C_NA_A_0.pdb")
         if not source.is_file():  # pragma: no cover
             self.skipTest("archived iggm smoke output is unavailable")

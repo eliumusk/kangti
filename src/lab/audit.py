@@ -3,8 +3,7 @@
 The wrap-up table and the decision-time view are the same numbers read at
 different moments, so there is one projection, never a second fact source.
 
-Measurement conventions follow `tasks/tools/lab_campaign_audit.py` (the
-five-target report's tooling): final evaluation per candidate, exact-sequence
+Measurement conventions: final evaluation per candidate, exact-sequence
 and CDR3 freshness against historical runs, parent concentration from lineage.
 CDR3 freshness is only defined for candidates that share the reference binder's
 length; a different scaffold is reported as not evaluable instead of being

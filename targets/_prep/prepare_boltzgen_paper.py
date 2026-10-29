@@ -28,7 +28,7 @@ from prepare_panel import (ROOT, sha, save, chain, canonical, seq, normalized, w
 from prepare_extension import continuity, residue_map
 from prepare_panel50_soluble import heavy_atom_completeness
 
-STAGING = ROOT / 'tasks/boltzgen-paper-targets'
+STAGING = ROOT / 'calibration/data/boltzgen-paper-targets'
 WAVES = {
     1: dict(state=ROOT / 'targets/_validation/boltzgen-paper-validation-20261012.json',
             batch=ROOT / 'targets/_msa/msa-boltzgen-paper-20261012.json',

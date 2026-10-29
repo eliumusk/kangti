@@ -25,8 +25,8 @@ Chai-1/AF3 过滤）。我们的 reward 15 项规则阈值即 pin 自其
 
 ## 运行
 
-冒烟测试样例：`tasks/germinal-smoke/run_smoke.py`（gpu_lease 拿一张卡后跑
-`run_germinal.py`，hydra 配置在 `tasks/germinal-smoke/configs/`，生产配置用
+冒烟测试样例：`runs/archive/studies/smokes/germinal-smoke/run_smoke.py`（gpu_lease 拿一张卡后跑
+`run_germinal.py`，hydra 配置在 `runs/archive/studies/smokes/germinal-smoke/configs/`，生产配置用
 仓库的 `configs/run/vhh_pdl1.yaml`，不要用冒烟的缩短版）。
 
 环境变量：`CUDA_VISIBLE_DEVICES`（GPU UUID）、`JAX_PLATFORMS=cuda`、
@@ -38,8 +38,8 @@ Chai-1/AF3 过滤）。我们的 reward 15 项规则阈值即 pin 自其
 ```bash
 ssh fenyi@<host> 'cd /data/fenyiliu/kangti && docker run --rm --gpus "\"device=N\"" \
   -e KANGTI_HOST=$(hostname) -v /data/fenyiliu/kangti:/data/fenyiliu/kangti \
-  -w /data/fenyiliu/kangti/tasks/<workdir> kangti-tools:ubuntu24-v1 \
-  assets/envs/germinal/bin/python -u assets/sources/germinal/run_germinal.py ...'
+  -w /data/fenyiliu/kangti/runs/archive/studies/<workdir> kangti-tools:ubuntu24-v1 \
+  /data/fenyiliu/kangti/assets/envs/germinal/bin/python -u /data/fenyiliu/kangti/assets/sources/germinal/run_germinal.py ...'
 ```
 
 ## 本地 patch（均已在 manifest.json 登记或属运行器容错）
@@ -54,5 +54,5 @@ ssh fenyi@<host> 'cd /data/fenyiliu/kangti && docker run --rm --gpus "\"device=N
 ## 验证记录
 
 - 2026-10-12 冒烟（ctla4，4 轨迹，缩短调度）：全链路通过，产出
-  `tasks/germinal-smoke/results/germinal_smoke/`（trajectories/designs.csv 等齐全，
+  `runs/archive/studies/smokes/germinal-smoke/results/germinal_smoke/`（trajectories/designs.csv 等齐全，
   无报错；0 accepted 属科学结果——冒烟阈值虽放宽但调度太短，iPTM 0.11~0.28）。

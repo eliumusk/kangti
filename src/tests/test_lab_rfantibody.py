@@ -50,7 +50,7 @@ class RfantibodyContractTests(unittest.TestCase):
 
     def test_conversion_rewrites_chains_and_restores_numbering(self):
         """The real conversion program on a real archived RF2 design."""
-        source = Path("/data/fenyiliu/kangti/tasks/archive/smokes/rfantibody-smoke"
+        source = Path("/data/fenyiliu/kangti/runs/archive/studies/smokes/rfantibody-smoke"
                       "/results/pdbs/rf2/samples_design_1_dldesign_0_best.pdb")
         if not source.is_file():  # pragma: no cover - archive must exist
             self.skipTest("archived rfantibody smoke output is unavailable")

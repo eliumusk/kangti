@@ -2,7 +2,7 @@
 
 当前生产路径只有 **agent-native lab**：`src/lab/` 负责事实与动作边界，
 `src/tools.py`/`src/biology/` 负责固定科学计算。旧 `run.py`、子智能体、`loop/` 和 `env/`
-已归档到 `tasks/archive/legacy-harness-20261022/`，不再是可运行入口。
+已移出工作树，不再维护或提供兼容入口。
 
 ```text
 src/lab/launch.py

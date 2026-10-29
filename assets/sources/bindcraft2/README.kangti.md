@@ -18,7 +18,7 @@ export XLA_PYTHON_CLIENT_PREALLOCATE=false
 /data/fenyiliu/kangti/assets/envs/bindcraft2/bin/bindcraft design settings.json
 ```
 
-settings.json 复制 `assets/sources/bindcraft2/settings.vhh.template.json` 后只改 `<>` 占位即可（已在 `tasks/bindcraft2-smoke/` 实测跑通）：
+settings.json 复制 `assets/sources/bindcraft2/settings.vhh.template.json` 后只改 `<>` 占位即可（已在 `runs/archive/studies/smokes/bindcraft2-smoke/` 实测跑通）：
 
 ```json
 {

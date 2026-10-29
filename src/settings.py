@@ -39,7 +39,7 @@ def load_context(target, workspace, site=None):
 def _apply_anchor_card(reward, selected, spec):
     """V4.1: per-target anchored confidence thresholds (read-only projection).
 
-    A card derived by tasks/tools/derive_anchors.py (frozen formula: decoy
+    A card derived by scripts/derive_anchors.py (frozen formula: decoy
     null distributions + seed anchors only — campaign candidates never enter)
     overrides the threshold of every rule it marks `separating`. Cards are
     per MSA mode; the mode must match the spec's protocol. No card, no

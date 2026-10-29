@@ -39,6 +39,6 @@
   "verification": {
     "host_import": "boltzgen + torch 2.7.1+cu126, cuda_available=True",
     "container_import": "容器内 import 正常，识别 RTX 4090",
-    "container_smoke": "通过：tasks/boltzgen-smoke/ (CTLA4 + 7eow, nanobody-anything, 5 步全绿, 产出 2 条合法 VHH 设计, 单卡约 5 分钟)"
+    "container_smoke": "通过：runs/archive/studies/smokes/boltzgen-smoke/ (CTLA4 + 7eow, nanobody-anything, 5 步全绿, 产出 2 条合法 VHH 设计, 单卡约 5 分钟)"
   }
 }

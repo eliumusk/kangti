@@ -6,10 +6,10 @@ campaign 工作区里观察证据、提出假设、选择干预、设计 VHH 候
 
 当前实现是 `src/lab/`。**V4 校准后的 10 靶点实战：5/10 靶点通过、44 个 pass、
 9 个厚 pass（pDockQ2>0.5）**（V2 基线为 2/10）。50 靶点批量筛查与 V2 vs V4 对比见
-[`tasks/reports/lab-batch50-report-20261025.md`](tasks/reports/lab-batch50-report-20261025.md)
-和 [`tasks/reports/v4-field-comparison-20261026.md`](tasks/reports/v4-field-comparison-20261026.md)；
+[`docs/reports/lab-batch50-report-20261025.md`](docs/reports/lab-batch50-report-20261025.md)
+和 [`docs/reports/v4-field-comparison-20261026.md`](docs/reports/v4-field-comparison-20261026.md)；
 V4 校准全记录见
-[`tasks/reports/reward-v4-calibration-20261025.md`](tasks/reports/reward-v4-calibration-20261025.md)。
+[`docs/reports/reward-v4-calibration-20261025.md`](docs/reports/reward-v4-calibration-20261025.md)。
 
 ![Agent pipeline](docs/agent-pipeline.svg)
 
@@ -53,17 +53,19 @@ target + task + reward (V2 frozen / V4 by spec) + read-only history
 
 ## 目录
 
-| 路径 | 内容 | 相关文档 |
-|---|---|---|
-| `src/lab/` | 当前 harness：campaign、journal、memory、工具、evaluation、launcher | `src/README.md` |
-| `src/biology/` | 固定科学计算：AF3、ipSAE、Rosetta、ProteinMPNN、编号与 reward rules（V2/V4） | `src/README.md` |
-| `prompts/` | 当前 agent 提示词 `lab.md` | `prompts/README.md` |
-| `targets/` | 抗原面板与每个 site 的 target context（含 `reward_ruleset` 字段） | `targets/README.md` |
-| `calibration/` | reward 校准、亲和力面板（33 真实复合物）、锚定卡、decoy 库 | `calibration/README.md` |
-| `docs/` | 架构、流程图与文献 | `docs/README.md` |
-| `assets/` | 固定环境、模型、上游源码（mosaic/bindcraft2/esmfold2 等）、缓存和 GPU 锁 | `assets/README.md` |
-| `tasks/` | 任务书、报告、分析工具、日志与归档 | `tasks/README.md`、`tasks/handoff.md` |
-| `runs/` | 当前 campaign 与只读历史轨迹（不进 Git） | `runs/README.md` |
+| 路径 | 内容 |
+|---|---|
+| `src/lab/` | 当前 harness：campaign、journal、memory、工具、evaluation、launcher |
+| `src/biology/` | 固定科学计算：AF3、ipSAE、Rosetta、ProteinMPNN、编号与 reward rules |
+| `targets/` | 抗原面板与每个 site 的 target context |
+| `calibration/` | 外部校准数据、亲和力面板、锚定卡与 decoy 库 |
+| `docs/` | 架构、agent prompt、可复用任务输入、报告与文献 |
+| `assets/` | 固定环境、模型、上游源码、缓存和 GPU 锁 |
+| `scripts/` | 仍有现行用途的启动、审计与校准脚本；一次性脚本不保留 |
+| `runs/` | campaign、分析研究与原始证据（不进 Git） |
+
+实验事实只以 run 内的 `journal.jsonl` 和 artifacts 为准。`docs/reports/` 是派生的阅读材料，
+不是第二事实源；可复用任务输入在 `docs/prompts/tasks/`，实际输入由启动器冻结在 run 内。
 
 ## 跑一次 campaign
 
@@ -75,7 +77,7 @@ target + task + reward (V2 frozen / V4 by spec) + read-only history
 PYTHONPATH=src python3 -m lab.launch \
   --root runs/my-campaign-001 \
   --target gsn --site gsn-vhh-exploration \
-  --task tasks/sheets/my-task.md \
+  --task docs/prompts/tasks/my-task.md \
   --harness dsh --timeout-seconds 7200
 ```
 

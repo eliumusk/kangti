@@ -1,0 +1,37 @@
+# 阈值证据：本面板自带的实验 binder 落在哪（2026-10-14）
+
+复核：原始缓存位于 `runs/archive/studies/reward-audit/`；当时的一次性 `control_check.py` 已删除，不再维护。
+可用前提：AF3 真的把实验复合物建出来了（`sc_rmsd < 6 Å`、`pdockq2 > 0.23`、`ipsae ≥ 0.5`）；姿态不对的参考不能用来校准界面指标。
+每个靶点取"与 seed 差异最小"的那一条。
+
+## 参考 binder 的逐条判定
+
+| target | 参考 | 与 seed 差几个残基 | sc_rmsd | pdockq2 | ipsae | interface_hydrophobicity | 分数 | 未过规则 |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| `arc-nl` | `full-02_control` | 15 | 1.71 | 0.796 | 0.758 | 58.33 | 14/15 | — |
+| `cd9-ec2` | `baseline_conservative_i57v` | 1 | 2.43 | 0.704 | 0.507 | 47.37 | 13/15 | `ipsae` |
+| `cep164-ntd` | `reference_7O0S_36Z_unmodified` | 0 | 2.26 | 0.404 | 0.770 | 45.45 | 14/15 | — |
+| `cfl1` | `control_S53N` | 1 | 1.53 | 0.689 | 0.771 | 39.13 | 13/15 | `interface_hydrophobicity` |
+| `ctla4` | `seedcdr3_mpnn-001` | 7 | 1.81 | 0.721 | 0.607 | 40.00 | 13/15 | `interface_hydrophobicity` |
+| `egfr` | `bb3_control_mpnn1_f47y` | 19 | 2.08 | 0.779 | 0.757 | 47.62 | 14/15 | — |
+| `fxn` | `ref_4a7_9ho5_transfer_rebuilt` | — | 4.82 | 0.497 | 0.608 | 48.00 | 13/15 | `percent_interface_cdr` |
+| `idi2` | `seed_2pnynano_38813` | 0 | 1.41 | 0.862 | 0.769 | 38.89 | 13/15 | `interface_hydrophobicity` |
+| `isg15` | `ctrl_seed_reference` | 0 | 3.82 | 0.714 | 0.667 | 26.09 | 13/15 | `interface_hydrophobicity` |
+| `pdl1` | `bb3_control_mpnn1_f47y` | — | 2.51 | 0.814 | 0.769 | 47.37 | 14/15 | — |
+| `tigit` | `bcfbc_native_design_l120_18fec9f250df70c3_candidate9` | — | 4.47 | 0.559 | 0.593 | 50.00 | 12/15 | `ipsae`, `cdr3_hotspot_contacts` |
+
+- n=11，`interface_hydrophobicity`：26.09, 38.89, 39.13, 40, 45.45, 47.37, 47.37, 47.62, 48, 50, 58.33
+- 中位 47.37，**7/11 达到 ≥45**
+- 其中「与 seed 差 0 个残基」= 未改动的真实 binder：`cep164-ntd`、`idi2`、`isg15`
+- 未过规则的参考 binder，扣分点都是 `interface_hydrophobicity` 一条。
+
+## 读法与下一步
+
+- 真抗体在这把尺子上并不都过门。要判定阈值，先得把"对照口径"固定下来——现在面板里
+  同一靶点不同 run 各自造了不同的 reference，多数还改过序列。
+- 未改动的参考只有极少几条，不是因为实验复合物少，而是因为**我们从没有系统地把未改动的
+  seed 送进 reward**。`targets/*/seed-complex.pdb` 都已就位，4 条界面指标（含
+  `interface_hydrophobicity`）只用 PyRosetta、不需要 AF3，补这个对照成本很低。
+- 在那之前不要动全局阈值：`src/biology/reward.json` 是冻结契约，改了就与 10202 条历史不可比。
+
+> 本文件只陈述分布，不改任何阈值。

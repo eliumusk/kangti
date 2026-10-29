@@ -22,15 +22,10 @@ assets/sources/**/checkpoints
 *.ckpt
 *.safetensors
 
-# 批次/冒烟实验的大产物不进 Git（证据保留在磁盘）
-tasks/boltzgen-paper-targets/adaptyv_data.zip
-tasks/boltzgen-paper-targets/adaptyv_data/
-tasks/boltzgen-paper-targets/seed-check-20261012/
-tasks/**/results/
-tasks/**/output/
-tasks/**/tmp/
-# 冒烟 campaign 的 step、console 与 pipeline 是现场证据，保留在磁盘但不进 Git
-tasks/archive/smokes/
+# BoltzGen/Adaptyv 外部数据的大文件与冒烟结果保留在磁盘，不进 Git。
+calibration/data/boltzgen-paper-targets/adaptyv_data.zip
+calibration/data/boltzgen-paper-targets/adaptyv_data/
+calibration/data/boltzgen-paper-targets/seed-check-20261012/
 
 # 下列工具是上游 git 仓库的本地克隆（含我们的补丁），由 assets/manifests/<tool>.json
 # 钉住 commit 与逐文件 sha256，不纳入本仓库（避免嵌套仓库）；安装方式见各 README.kangti.md。
@@ -38,20 +33,6 @@ assets/sources/easynano
 assets/sources/iggm
 assets/sources/mber
 assets/sources/rfantibody
-
-# 批次/冒烟日志是现场证据，留在磁盘不进 Git：它们会被持续追加，
-# 纳入版本库只会让每次提交带上无意义的 diff。
-tasks/logs/
-tasks/**/logs/
-tasks/**/*-logs/
-tasks/**/*.log
-tasks/**/nohup*.out
-# 在跑批次目录（queue.log、逐次尝试日志、summary.tsv）是现场证据，留在磁盘不进 Git
-tasks/batches/fleet-*/
-tasks/archive/**/fleet-*/
-
-# 审计与复核包是从 runs/ 重新生成的产物（脚本：tasks/tools/reward_audit.py、tasks/tools/expert_review.py）
-tasks/outputs/
 # mosaic vendored weights (large binaries, tracked by manifest instead)
 assets/sources/mosaic/.venv/
 assets/sources/mosaic/src/mosaic/proteinmpnn/weights/*.pt

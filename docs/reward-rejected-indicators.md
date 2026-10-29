@@ -135,7 +135,7 @@ eff_ind），不进 reward；只在报告里作为"是否新 family"的统计。
 看它能否比 ipSAE 单指标更好地判断湿标签结合。
 
 **测试**：Adaptyv 39 条设计（20 正 / 19 负，8 靶点；1 条 tnf CIF 异常未纳入），
-Stage-I + 几何特征，`tasks/tools/adaptyv_binding_score.py`。
+Stage-I + 几何特征；原始分析结果保存在 `runs/archive/studies/`，一次性分析脚本已删除。
 
 **结果**：
 
