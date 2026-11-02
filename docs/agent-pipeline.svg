@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7C3AED"/>
+    </marker>
+    <style>
+      text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; fill: #243B53; }
+      .title { font-size: 30px; font-weight: 700; fill: #102A43; }
+      .subtitle { font-size: 16px; fill: #627D98; }
+      .panel-title { font-size: 20px; font-weight: 700; fill: #FFFFFF; }
+      .layer-title { font-size: 22px; font-weight: 700; }
+      .section { font-size: 16px; font-weight: 700; }
+      .body { font-size: 15px; }
+      .small { font-size: 13px; fill: #627D98; }
+      .arrow { stroke: #64748B; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .feedback { stroke: #7C3AED; stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; marker-end: url(#arrow-purple); }
+      .center { text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#F7F9FC"/>
+  <text x="40" y="48" class="title">Kangti｜整体架构</text>
+  <text x="40" y="80" class="subtitle">Agent 决策核心 · Lab / Reward 独立服务 · 统一事实底座 · 离线 Benchmark</text>
+
+  <!-- External input -->
+  <rect x="40" y="160" width="240" height="500" rx="14" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+  <rect x="40" y="160" width="240" height="52" rx="14" fill="#64748B"/>
+  <text x="62" y="194" class="panel-title">运行输入</text>
+  <text x="65" y="253" class="section">靶点与表位</text>
+  <text x="65" y="280" class="small">target / site · hotspots</text>
+  <line x1="65" y1="308" x2="255" y2="308" stroke="#E2E8F0"/>
+  <text x="65" y="348" class="section">种子与任务</text>
+  <text x="65" y="375" class="small">VHH seed · task</text>
+  <line x1="65" y1="403" x2="255" y2="403" stroke="#E2E8F0"/>
+  <text x="65" y="443" class="section">历史经验</text>
+  <text x="65" y="470" class="small">read-only history</text>
+  <line x1="65" y1="498" x2="255" y2="498" stroke="#E2E8F0"/>
+  <text x="65" y="538" class="section">运行配置</text>
+  <text x="65" y="565" class="small">model · reward · budget</text>
+  <text x="65" y="615" class="small">launch.py 冻结本次上下文</text>
+
+  <!-- System boundary -->
+  <rect x="320" y="130" width="860" height="690" rx="16" fill="#FFFFFF" stroke="#334E68" stroke-width="2"/>
+  <rect x="320" y="130" width="860" height="56" rx="16" fill="#334E68"/>
+  <text x="345" y="167" class="panel-title">Kangti Agent-native Lab</text>
+
+  <!-- Agent layer -->
+  <rect x="350" y="215" width="800" height="160" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="375" y="250" class="layer-title" style="fill:#1D4ED8">Agent 决策层</text>
+  <rect x="375" y="275" width="210" height="70" rx="9" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="480" y="303" class="section center">Harness</text>
+  <text x="480" y="329" class="small center">DSH / Codex</text>
+  <rect x="600" y="275" width="310" height="70" rx="9" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="755" y="303" class="section center">搜索决策</text>
+  <text x="755" y="329" class="small center">假设 · 父代 / pose · 路线 · 停止</text>
+  <rect x="925" y="275" width="200" height="70" rx="9" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="1025" y="303" class="section center">经验调用</text>
+  <text x="1025" y="329" class="small center">memory · priors · peers</text>
+
+  <!-- Lab service -->
+  <rect x="350" y="415" width="380" height="190" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+  <text x="375" y="452" class="layer-title" style="fill:#047857">Lab 执行层</text>
+  <text x="375" y="494" class="section">统一工具网关</text>
+  <text x="375" y="521" class="small">lab CLI · Tool Registry</text>
+  <text x="375" y="554" class="body">生成与干预 · 分诊与预测</text>
+  <text x="375" y="582" class="small">GPU 资源 · 幂等执行 · ToolRun</text>
+
+  <!-- Reward service -->
+  <rect x="770" y="415" width="380" height="190" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+  <text x="795" y="452" class="layer-title" style="fill:#B45309">Reward 评估层</text>
+  <text x="795" y="494" class="section">Evaluation Orchestrator</text>
+  <text x="795" y="524" class="body">Stage-I：AF3 + ipSAE</text>
+  <text x="795" y="552" class="body">Stage-G：PyRosetta</text>
+  <text x="795" y="582" class="small">V2 / V4 规则 · verify 辅助分</text>
+
+  <!-- Data foundation -->
+  <rect x="350" y="650" width="800" height="130" rx="12" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="2"/>
+  <text x="375" y="685" class="layer-title" style="fill:#6D28D9">事实与经验底座</text>
+  <text x="480" y="727" class="section center">journal.jsonl</text>
+  <text x="480" y="754" class="small center">append-only facts</text>
+  <line x1="610" y1="704" x2="610" y2="760" stroke="#DDD6FE"/>
+  <text x="745" y="727" class="section center">artifacts</text>
+  <text x="745" y="754" class="small center">structures · metrics</text>
+  <line x1="875" y1="704" x2="875" y2="760" stroke="#DDD6FE"/>
+  <text x="1010" y="727" class="section center">只读经验投影</text>
+  <text x="1010" y="754" class="small center">memory · priors · audit</text>
+
+  <!-- Internal data flow -->
+  <line x1="540" y1="375" x2="540" y2="405" class="arrow"/>
+  <text x="555" y="398" class="small">行动</text>
+  <line x1="960" y1="405" x2="960" y2="385" class="arrow"/>
+  <text x="975" y="398" class="small">反馈</text>
+  <line x1="730" y1="510" x2="760" y2="510" class="arrow"/>
+  <line x1="540" y1="605" x2="540" y2="640" class="arrow"/>
+  <line x1="960" y1="605" x2="960" y2="640" class="arrow"/>
+  <path d="M1150 715 H1170 V300 H1160" class="feedback"/>
+
+  <!-- Input to Agent -->
+  <line x1="280" y1="300" x2="340" y2="300" class="arrow"/>
+
+  <!-- Benchmark -->
+  <rect x="1240" y="160" width="320" height="500" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+  <rect x="1240" y="160" width="320" height="52" rx="14" fill="#475569"/>
+  <text x="1262" y="194" class="panel-title">Benchmark</text>
+  <rect x="1265" y="245" width="270" height="150" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="1285" y="278" class="section">Reward 校准</text>
+  <text x="1285" y="312" class="small">SAbDab · Adaptyv · decoy</text>
+  <text x="1285" y="342" class="small">sens / spec · AUC · top-K</text>
+  <text x="1285" y="372" class="small">按靶点留出</text>
+  <rect x="1265" y="430" width="270" height="150" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="1285" y="463" class="section">搜索管线评估</text>
+  <text x="1285" y="497" class="small">固定面板 · 预算 · 重复运行</text>
+  <text x="1285" y="527" class="small">fresh eff_ind / GPU-h</text>
+  <text x="1285" y="557" class="small">新 CDR3 / pose 成功率</text>
+  <text x="1400" y="623" class="small center">离线评价，不参与在线决策</text>
+
+  <!-- Data to Benchmark -->
+  <path d="M1150 715 H1400 V670" class="arrow"/>
+  <text x="1260" y="700" class="small">只读回放</text>
+
+  <!-- Output -->
+  <rect x="320" y="860" width="860" height="80" rx="12" fill="#102A43"/>
+  <text x="350" y="894" class="section" style="fill:#FFFFFF">系统输出</text>
+  <text x="350" y="922" class="body" style="fill:#D9E2EC">候选组合 · 评估证据 · 审计报告 · 靶点经验卡</text>
+  <line x1="750" y1="780" x2="750" y2="850" class="arrow"/>
+</svg>

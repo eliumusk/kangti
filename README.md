@@ -38,11 +38,11 @@ target + task + reward (V2 frozen / V4 by spec) + read-only history
 - **Agent**：唯一决策者。直接读文件和 artifact，不启动子智能体，不依赖自动策略层。
 - **Lab facade**：唯一事实写入入口；记录 experiment、candidate、evaluation、observation 和 tool run。
 - **Journal**：append-only 事实流；memory 只是从 journal 重建的只读视图，不是第二事实源。
-- **Tools（20 个平面命令）**：每个科学命令是一个原子工具，直接以 `lab <动词>` 暴露：
+- **Tools（19 个平面命令）**：每个科学命令是一个原子工具，直接以 `lab <动词>` 暴露：
   - 科学原子：`inspect` `number` `sample` `design` `predict` `perturb` `reward` `doctor`
   - 生成器（"生成是假设，不是通过"）：`boltzgen` `rfantibody` `iggm` `germinal` `bindcraft2`
   - 正交预测器（第二意见，不是评分）：`chai`（Chai-1 全预测）、`esmfold2`（score-only 快速分诊）
-  - 投影：`audit` `peers` `priors`（只读地图）
+  - 投影：`audit` `peers` `priors` `verify`（只读地图与第二意见）
 - **Evaluator**：15 规则结构 reward，版本化固定——V2 原文件不动（历史逐位不变）；
   V4 通过 spec 字段 `reward_ruleset: "v4"` 选择（iphob advisory + per-target 锚定卡，
   见 `src/biology/reward_v4.json` 与 `calibration/anchors/`）。

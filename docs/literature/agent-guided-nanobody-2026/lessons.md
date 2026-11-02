@@ -1,5 +1,11 @@
 # 这篇论文对我们的具体启发（第一性原理讨论）
 
+> 2026-10-27 注：本文有三处结论在 `validity-audit-20261027.md` 里被降级——
+> ①"Framework B 45/46 是全文最强信号"应为"最强假设"（过滤本身 framework
+> 偏置）；②"加 hotspot agent"对我们当前面板不是 0/48 的解药（靶点已有
+> hotspot）；③"先验记忆是决定性变量"目前只有混杂证据。读本文时请以审计
+> 文档为准。
+
 > 对象：`docs/literature/agent-guided-nanobody-2026/`（AWS × MSKCC，ICML 2026 GenBio
 > workshop spotlight）。以下不是照搬，而是把它的成功拆成可迁移的因果链，再对照我们的
 > 5+1 舰队、工具面和 reward 现状。

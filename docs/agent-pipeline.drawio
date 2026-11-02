@@ -1,0 +1,155 @@
+<mxfile host="app.diagrams.net" agent="Kimi Code" version="24.7.17" type="device">
+  <diagram id="kangti-agent-pipeline" name="整体架构">
+    <mxGraphModel dx="1600" dy="1000" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0" background="#F7F9FC">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="Kangti｜整体架构" style="text;html=1;align=left;verticalAlign=middle;fontSize=30;fontStyle=1;fontColor=#102A43;" vertex="1" parent="1">
+          <mxGeometry x="40" y="24" width="700" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Agent 决策核心 · Lab / Reward 独立服务 · 统一事实底座 · 离线 Benchmark" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#627D98;" vertex="1" parent="1">
+          <mxGeometry x="40" y="66" width="1000" height="28" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="input" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=2;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="240" height="500" as="geometry"/>
+        </mxCell>
+        <mxCell id="input-header" value="运行输入" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#64748B;strokeColor=none;fontColor=#FFFFFF;fontSize=20;fontStyle=1;spacingLeft=20;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="240" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="input-target" value="&lt;b&gt;靶点与表位&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;target / site · hotspots&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="65" y="230" width="190" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="input-task" value="&lt;b&gt;种子与任务&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;VHH seed · task&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="65" y="325" width="190" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="input-history" value="&lt;b&gt;历史经验&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;read-only history&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="65" y="420" width="190" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="input-config" value="&lt;b&gt;运行配置&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;model · reward · budget&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="65" y="515" width="190" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="input-launch" value="launch.py 冻结本次上下文" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#627D98;" vertex="1" parent="1">
+          <mxGeometry x="65" y="595" width="195" height="35" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="system" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#334E68;strokeWidth=2;arcSize=16;" vertex="1" parent="1">
+          <mxGeometry x="320" y="130" width="860" height="690" as="geometry"/>
+        </mxCell>
+        <mxCell id="system-header" value="Kangti Agent-native Lab" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#334E68;strokeColor=none;fontColor=#FFFFFF;fontSize=20;fontStyle=1;spacingLeft=23;arcSize=16;" vertex="1" parent="1">
+          <mxGeometry x="320" y="130" width="860" height="56" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="agent" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=2;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="350" y="215" width="800" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="agent-title" value="Agent 决策层" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#1D4ED8;" vertex="1" parent="1">
+          <mxGeometry x="375" y="228" width="300" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="agent-harness" value="&lt;b&gt;Harness&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;DSH / Codex&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=#BFDBFE;fontSize=16;fontColor=#243B53;arcSize=9;" vertex="1" parent="1">
+          <mxGeometry x="375" y="275" width="210" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="agent-search" value="&lt;b&gt;搜索决策&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;假设 · 父代 / pose · 路线 · 停止&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=#BFDBFE;fontSize=16;fontColor=#243B53;arcSize=9;" vertex="1" parent="1">
+          <mxGeometry x="600" y="275" width="310" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="agent-memory" value="&lt;b&gt;经验调用&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;memory · priors · peers&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=#BFDBFE;fontSize=16;fontColor=#243B53;arcSize=9;" vertex="1" parent="1">
+          <mxGeometry x="925" y="275" width="200" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="lab" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#10B981;strokeWidth=2;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="350" y="415" width="380" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lab-title" value="Lab 执行层" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#047857;" vertex="1" parent="1">
+          <mxGeometry x="375" y="430" width="300" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="lab-content" value="&lt;b&gt;统一工具网关&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;lab CLI · Tool Registry&lt;/font&gt;&lt;br&gt;&lt;br&gt;生成与干预 · 分诊与预测&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;GPU 资源 · 幂等执行 · ToolRun&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="375" y="475" width="330" height="115" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="reward" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=2;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="770" y="415" width="380" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="reward-title" value="Reward 评估层" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="795" y="430" width="300" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="reward-content" value="&lt;b&gt;Evaluation Orchestrator&lt;/b&gt;&lt;br&gt;&lt;br&gt;Stage-I：AF3 + ipSAE&lt;br&gt;Stage-G：PyRosetta&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;V2 / V4 规则 · verify 辅助分&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="795" y="475" width="330" height="115" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="data" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;strokeWidth=2;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="350" y="650" width="800" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="data-title" value="事实与经验底座" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#6D28D9;" vertex="1" parent="1">
+          <mxGeometry x="375" y="663" width="300" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="data-journal" value="&lt;b&gt;journal.jsonl&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;append-only facts&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="375" y="705" width="210" height="58" as="geometry"/>
+        </mxCell>
+        <mxCell id="data-artifacts" value="&lt;b&gt;artifacts&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;structures · metrics&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="640" y="705" width="210" height="58" as="geometry"/>
+        </mxCell>
+        <mxCell id="data-memory" value="&lt;b&gt;只读经验投影&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;memory · priors · audit&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontColor=#243B53;" vertex="1" parent="1">
+          <mxGeometry x="900" y="705" width="220" height="58" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="benchmark" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;strokeWidth=2;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="160" width="320" height="500" as="geometry"/>
+        </mxCell>
+        <mxCell id="benchmark-header" value="Benchmark" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#475569;strokeColor=none;fontColor=#FFFFFF;fontSize=20;fontStyle=1;spacingLeft=20;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="160" width="320" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="benchmark-reward" value="&lt;b&gt;Reward 校准&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;SAbDab · Adaptyv · decoy&lt;br&gt;&lt;br&gt;sens / spec · AUC · top-K&lt;br&gt;&lt;br&gt;按靶点留出&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;fontSize=15;fontColor=#243B53;spacingLeft=18;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="245" width="270" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="benchmark-search" value="&lt;b&gt;搜索管线评估&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#627D98&quot;&gt;固定面板 · 预算 · 重复运行&lt;br&gt;&lt;br&gt;fresh eff_ind / GPU-h&lt;br&gt;&lt;br&gt;新 CDR3 / pose 成功率&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;fontSize=15;fontColor=#243B53;spacingLeft=18;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="430" width="270" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="benchmark-note" value="离线评价，不参与在线决策" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontColor=#627D98;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="598" width="270" height="38" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="output" value="&lt;b&gt;系统输出&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#D9E2EC&quot;&gt;候选组合 · 评估证据 · 审计报告 · 靶点经验卡&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#102A43;strokeColor=none;fontColor=#FFFFFF;fontSize=16;spacingLeft=28;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="320" y="860" width="860" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="edge-input-agent" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=1;exitY=0.28;entryX=0;entryY=0.53;" edge="1" parent="1" source="input" target="agent">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-agent-lab" value="行动" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=0.2375;exitY=1;entryX=0.5;entryY=0;fontSize=13;fontColor=#627D98;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="agent" target="lab">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-reward-agent" value="反馈" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=0.7625;entryY=1;fontSize=13;fontColor=#627D98;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="reward" target="agent">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-lab-reward" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="lab" target="reward">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-lab-data" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.2375;entryY=0;" edge="1" parent="1" source="lab" target="data">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-reward-data" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.7625;entryY=0;" edge="1" parent="1" source="reward" target="data">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-data-agent" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7C3AED;strokeWidth=2.2;dashed=1;dashPattern=7 5;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.53;" edge="1" parent="1" source="data" target="agent">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="715"/>
+              <mxPoint x="1170" y="300"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-data-benchmark" value="只读回放" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0.5;entryY=1;fontSize=13;fontColor=#627D98;labelBackgroundColor=#F7F9FC;" edge="1" parent="1" source="data" target="benchmark">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1400" y="715"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-data-output" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=2.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="data" target="output">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
