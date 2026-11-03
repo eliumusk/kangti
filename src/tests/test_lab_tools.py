@@ -10,7 +10,7 @@ from lab.tools.base import ToolContext, ToolRequest, ToolResult
 from lab.tools import lab_registry
 from lab.tools.command import CommandTool
 from lab.tools.registry import ToolRegistry
-from lab.tools.science import _find_result, science_registry
+from lab.tools.science import _arguments, _find_result, science_registry
 from lab.tools.service import ToolService
 
 
@@ -61,6 +61,13 @@ class ToolRegistryTests(unittest.TestCase):
                          {"inspect", "number", "design", "sample", "predict", "reward",
                           "doctor", "perturb"})
         self.assertIn("sequence(s)", described["design"]["description"])
+
+    def test_predict_translates_repeated_sequences_without_new_fields(self):
+        self.assertEqual(_arguments("predict", {"sequence": ["AAA", "CCC"]}),
+                         ["--sequence", "AAA", "--sequence", "CCC"])
+        self.assertEqual(_arguments("predict", {"sequence": "AAA"}), ["--sequence", "AAA"])
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            _arguments("predict", {"sequence": []})
 
     def test_lab_registry_exposes_generation_and_evaluation_tools(self):
         registry = lab_registry()

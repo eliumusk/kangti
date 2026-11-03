@@ -34,6 +34,13 @@ class LabCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return json.loads(result.stdout)
 
+    def test_init_marks_a_test_campaign(self):
+        initialized = self.invoke("init", "--target", "cfl1", "--site", "site",
+                                  "--kind", "test")
+        self.assertEqual(initialized["campaign"]["kind"], "test")
+        reopened = self.invoke("status")
+        self.assertEqual(reopened["campaign"]["target"], "cfl1")
+
     def test_end_to_end_agent_workflow(self):
         initialized = self.invoke(
             "init", "--target", "cfl1", "--site", "site",
@@ -100,6 +107,64 @@ class LabCliTests(unittest.TestCase):
         self.assertEqual(len(run["outputs"]["summary"]["chain_sequences"]["B"]), 114)
         detail = self.invoke("experiment", "show", "--id", experiment["id"])
         self.assertEqual(detail["tool_runs"][0]["id"], run["id"])
+
+    def test_predict_batch_preserves_order_and_journals_each_shard(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+        from lab import Lab
+        from lab.cli import _atom, _predict
+
+        lab = Lab.initialize(self.root, "cfl1", "cfl1-vhh-exploration")
+
+        class FakeService:
+            def __init__(self, lab, _registry):
+                self.lab = lab
+
+            def run(self, tool, action, payload, *, experiment_id=None):
+                run = self.lab.start_tool_run(tool, action, payload, experiment_id=experiment_id)
+                sequences = payload["sequence"]
+                sequences = sequences if isinstance(sequences, list) else [sequences]
+                if "BAD" in sequences:
+                    return self.lab.complete_tool_run(run.id, status="failed", error="bad sequence")
+                predictions = [{"sequence": sequence, "metrics": {"external_iptm": 0.8},
+                                "artifacts": {"structure": str(self.lab.workspace.root / f"{sequence}.cif")},
+                                "ranking": []} for sequence in sequences]
+                result = predictions[0] if len(predictions) == 1 else {"predictions": predictions}
+                result_path = Path("artifacts/science") / f"{run.id}.json"
+                destination = self.lab.workspace.path(result_path)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(json.dumps(result))
+                return self.lab.complete_tool_run(
+                    run.id, status="completed",
+                    outputs={"result_path": result_path.as_posix()})
+
+        patches = (mock.patch("lab.cli.ToolService", FakeService),
+                   mock.patch("lab.cli.load_config", return_value={"gpu_ids": [0, 1]}))
+        with patches[0], patches[1], contextlib.redirect_stdout(io.StringIO()) as stdout:
+            code = _predict(lab, SimpleNamespace(sequence=["AAA", "CCC", "GGG"], experiment=None))
+        self.assertEqual(code, 0)
+        rows = json.loads(stdout.getvalue())
+        self.assertEqual([row["sequence"] for row in rows], ["AAA", "CCC", "GGG"])
+        self.assertEqual(len(lab.memory.tool_runs), 2)
+        self.assertTrue(all(row["status"] == "completed" for row in rows))
+        self.assertTrue(all(row["metrics"]["external_iptm"] == 0.8 for row in rows))
+        self.assertTrue(all(not Path(row["artifacts"]["structure"]).is_absolute() for row in rows))
+
+        with patches[0], patches[1], contextlib.redirect_stdout(io.StringIO()) as stdout:
+            code = _predict(lab, SimpleNamespace(sequence=["BAD", "AAA"], experiment=None))
+        self.assertEqual(code, 1)
+        rows = json.loads(stdout.getvalue())
+        self.assertEqual([row["status"] for row in rows], ["failed", "completed"])
+        self.assertEqual(rows[0]["error"], "bad sequence")
+
+        with patches[0], patches[1], contextlib.redirect_stdout(io.StringIO()) as stdout:
+            code = _atom(lab, SimpleNamespace(command="predict", sequence=["SINGLE"], experiment=None))
+        self.assertEqual(code, 0)
+        run = json.loads(stdout.getvalue())
+        self.assertIsInstance(run, dict)
+        self.assertEqual(run["request"]["sequence"], "SINGLE")
 
     def test_design_requires_exactly_one_of_sequence_or_input(self):
         self.invoke("init", "--target", "cfl1", "--site", "cfl1-vhh-exploration")

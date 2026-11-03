@@ -27,8 +27,14 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(workspace.journal_path.is_file())
         self.assertTrue(workspace.artifacts_dir.is_dir())
         self.assertEqual(workspace.campaign().id, "campaign-test")
+        self.assertEqual(workspace.campaign().kind, "experiment")
         self.assertEqual(workspace.context(), {"reward": "v2"})
         self.assertEqual(Workspace.open(self.root).root, self.root.resolve())
+
+    def test_campaign_kind_is_validated(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported campaign kind"):
+            Campaign(id="campaign-test", target="cfl1", site="site",
+                     created_at="2026-01-01T00:00:00Z", kind="unknown")
 
     def test_initialize_refuses_a_non_empty_directory(self):
         self.root.mkdir()

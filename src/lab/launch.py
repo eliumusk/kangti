@@ -1,4 +1,4 @@
-"""Launch one Codex session against a lab campaign workspace."""
+"""Launch one agent session against a lab campaign workspace."""
 from __future__ import annotations
 
 import argparse
@@ -27,7 +27,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--task", type=Path, required=True, help="Task text for this session")
     p.add_argument("--history", action="append", default=[],
                    help="Path to a prior run/report that the agent may read; repeatable")
-    p.add_argument("--model")
+    p.add_argument("--cold-start", action="store_true",
+                   help="Disable prior runs, reports and the automatic target prior card")
+    p.add_argument("--kind", choices=("experiment", "test"), default="experiment",
+                   help="Experiments enter history; tests stay isolated")
+    p.add_argument("--model", help="Model ID for Codex or the configured DSH catalog")
     p.add_argument("--codex", type=Path, help="Override the pinned Codex executable")
     p.add_argument("--harness", choices=("codex", "dsh"), default=None,
                    help="Agent harness (default: config runtime, currently codex)")
@@ -57,12 +61,16 @@ def target_summary(target: str, site: str) -> dict:
 
 
 def prepare_campaign(args) -> Lab:
+    if args.cold_start and args.history:
+        raise ValueError("--cold-start cannot be combined with --history")
     root = args.root.resolve()
     summary = target_summary(args.target, args.site)
     if (root / "lab.json").is_file():
         lab = Lab.open(root)
         if lab.campaign.target != args.target or lab.campaign.site != args.site:
             raise ValueError("campaign target/site does not match this launch")
+        if lab.campaign.kind != args.kind:
+            raise ValueError("campaign kind does not match this launch")
         return lab
     if root.exists() and any(root.iterdir()):
         raise WorkspaceError(f"workspace is not empty and has no lab.json: {root}")
@@ -70,8 +78,9 @@ def prepare_campaign(args) -> Lab:
         "project_root": str(ROOT),
         "target": summary,
         "history": [str(Path(item).resolve()) for item in args.history],
+        "cold_start": args.cold_start,
     }
-    return Lab.initialize(root, args.target, args.site, context=context)
+    return Lab.initialize(root, args.target, args.site, context=context, kind=args.kind)
 
 
 def codex_argv(root: Path, model: str, codex: Path,
@@ -83,6 +92,40 @@ def codex_argv(root: Path, model: str, codex: Path,
             "--output-last-message", str(last_message), "-"]
 
 
+def dsh_model_patch(runtime: dict, model: str) -> list[dict]:
+    config = runtime["dsh"]
+    entries = {entry["id"]: entry for entry in config["models"]}
+    if model not in entries:
+        raise ValueError(f"unknown DSH model {model!r}; choose from {sorted(entries)}")
+    models = [{
+        "id": entry["id"],
+        "name": entry["id"],
+        "contextWindow": entry["context_window"],
+        "maxTokens": entry["max_tokens"],
+        "input": config["input"],
+        "reasoningEfforts": {level: None if level == "off" else level
+                             for level in config["reasoning_efforts"]},
+    } for entry in entries.values()]
+    provider = config["provider"]
+    return [
+        {
+            "id": "llm-pi-ai",
+            "name": "@deepseek-ai/dsh-llm-pi-ai",
+            "config": {"providers": {provider: {
+                "apiKeyEnv": config["api_key_env"],
+                "api": config["api"],
+                "baseURL": config["base_url"],
+                "models": models,
+            }}},
+        },
+        {
+            "id": "agent-default-model",
+            "name": "@deepseek-ai/dsh-agent-default-model",
+            "config": {"provider": provider, "model": model},
+        },
+    ]
+
+
 def build_prompt(lab: Lab, task: str) -> str:
     context = lab.workspace.context()
     template = (ROOT / "docs" / "prompts" / "lab.md").read_text(encoding="utf-8")
@@ -90,6 +133,13 @@ def build_prompt(lab: Lab, task: str) -> str:
     launcher = workspace / ".bin" / "lab"
     target = dict(context.get("target") or {})
     target["seed_complex"] = "inputs/seed-complex.pdb"
+    cold_start = bool(context.get("cold_start"))
+    if cold_start:
+        template = template.replace(
+            "- 先读靶点先验卡和历史，再提假设。按当前问题读取必要证据，不把全部历史塞进上下文。",
+            "- 先读当前 campaign 的状态与已有证据，再提假设；后续只使用本次实验积累的经验。")
+        template = template.replace(
+            "lab audit --history-root /data/fenyiliu/kangti/runs", "lab audit")
     payload = {
         "campaign_root": str(workspace),
         "journal": str(workspace / "journal.jsonl"),
@@ -97,20 +147,18 @@ def build_prompt(lab: Lab, task: str) -> str:
         "lab_command": str(launcher),
         "target": target,
         "history": context.get("history", []),
+        "cold_start": cold_start,
     }
-    # The target prior card: experience sedimentation from every historical
-    # campaign of this target, rendered into the prompt automatically. It is
-    # a read-only projection over journals; the agent decides what to do with it.
+    # Default launches include experience distilled from historical campaigns;
+    # cold-start launches deliberately omit this read-only projection.
     prior_section = ""
-    try:
+    if not cold_start:
         from lab.priors import prior_card, render_card
-        card = prior_card(lab.campaign.target)
+        card = prior_card(lab.campaign.target, current_roots=[workspace])
         if card["campaigns"]:
             prior_section = ("## 靶点先验卡（历史经验蒸馏，只读投影；"
                              "据此选择路线，不必重复已证伪的死路）\n\n"
                              + render_card(card) + "\n\n")
-    except Exception:
-        pass  # a broken history must never block a launch
     return (template.rstrip() + "\n\n## 当前 campaign\n\n```json\n" +
             json.dumps(payload, ensure_ascii=False, indent=2) + "\n```\n\n"
             "`lab` 命令已经绑定到本 campaign，可直接运行；工作目录也是本 campaign。\n"
@@ -146,13 +194,14 @@ def install_readme(root: Path) -> Path:
     path = root / "README.md"
     path.write_text(
         "# Lab campaign\n\n"
-        "Codex 是搜索算法，`lab` 是实验室。事实源是 `journal.jsonl`，大型产物在 "
+        "Agent 是搜索算法，`lab` 是实验室。事实源是 `journal.jsonl`，大型产物在 "
         "`artifacts/`，target seed 在 `inputs/seed-complex.pdb`，每次启动的提示词、"
-        "console 和最终消息在 `launches/launch-NNN/`。\n\n"
+        "console 和最终消息在 `launches/launch-NNN/`。`lab.json` 冻结 target/site/kind；"
+        "只有 experiment 会进入历史，test 保持隔离。\n\n"
         "```bash\n"
         ".bin/lab status\n"
-        ".bin/lab design --help\n"
-        ".bin/lab experiment start --hypothesis \"...\"\n"
+        ".bin/lab experiment list\n"
+        ".bin/lab predict --help\n"
         ".bin/lab experiment show --id <exp>\n"
         "```\n\n"
         "所有工具都是 `lab <名字>` 的平面命令；参数用 `--help` 查看。\n"
@@ -203,29 +252,33 @@ def run(args) -> int:
         print(prompt_path)
         return 0
 
-    home = prepare_codex_home(root)
     runtime = load_config()["runtime"]
     harness = args.harness or runtime.get("harness", "codex")
-    model = args.model or runtime["model"]
     codex = (args.codex or ROOT / runtime["codex"]).resolve()
     console = session / "agent-console.jsonl"
     stderr = session / "agent-stderr.log"
     summary = session / "summary.md"
+    model_patch = None
     if harness == "dsh":
-        # DSH headless: prompt on stdin, final answer on stdout, stderr for
-        # diagnostics. The profile owns model selection and authentication;
-        # the launcher only provides the working directory and the prompt.
-        argv = ["dsh", "--profile", runtime.get("dsh_profile", "kangti-dsh"), "-"]
-        if not codex.is_file():
-            pass  # codex path unused for DSH; kept in record for provenance
+        config = runtime["dsh"]
+        model = args.model or config.get("default_model", runtime["model"])
+        model_patch = session / "dsh-model.json"
+        write_json(model_patch, dsh_model_patch(runtime, model))
+        argv = ["dsh", "--profile", config["profile"],
+                "--patch", str(model_patch), "-"]
     else:
+        home = prepare_codex_home(root)
+        model = args.model or runtime["model"]
         if not codex.is_file():
             raise ValueError(f"Codex executable not found: {codex}")
         argv = codex_argv(root, model, codex, summary, runtime.get("web_search", "live"))
     record = {
         "status": "running", "started_at": now(), "target": args.target,
         "site": args.site, "model": model, "harness": harness,
+        "cold_start": bool(lab.workspace.context().get("cold_start")),
         "codex": str(codex), "argv": argv,
+        "model_patch": model_patch.relative_to(root).as_posix() if model_patch else None,
+        "model_patch_sha256": file_hash(model_patch) if model_patch else None,
         "prompt_sha256": file_hash(prompt_path),
         "task_sha256": hashlib.sha256(task.encode("utf-8")).hexdigest(),
         "timeout_seconds": args.timeout_seconds,

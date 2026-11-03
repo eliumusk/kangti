@@ -67,6 +67,13 @@ target + task + reward (V2 frozen / V4 by spec) + read-only history
 实验事实只以 run 内的 `journal.jsonl` 和 artifacts 为准。`docs/reports/` 是派生的阅读材料，
 不是第二事实源；可复用任务输入在 `docs/prompts/tasks/`，实际输入由启动器冻结在 run 内。
 
+Run 目录建议命名为 `YYYYMMDD-<target>-<purpose>-NNN`，但名称只供人阅读。机器身份来自
+`lab.json` 的 `campaign.target/site`。Campaign 只有两类：`experiment`（默认，进入靶点经验与
+freshness）和 `test`（冒烟/临时测试，不进入历史）。例如 GLM warm 实验无论目录写
+`arc-nl` 还是 `arcnl` 都按 `lab.json` 归入 `arc-nl`；`predict` smoke 启动时加
+`--kind test` 即不会影响后续实验。空 journal 和 `archive/studies` 也不纳入经验。
+`lab priors` 的 `sources` 列出实际经验来源。没有单独的 run 注册表或手工经验台账。
+
 ## 跑一次 campaign
 
 需要可用 GPU、固定的 biology 环境和 harness 凭证。依赖与模型不进 Git，布局见
@@ -81,15 +88,19 @@ PYTHONPATH=src python3 -m lab.launch \
   --harness dsh --timeout-seconds 7200
 ```
 
-`--history` 可重复（传入历史 run 目录或报告），路径只给 agent 读取，不改变当前 journal。
-靶点先验卡（历史经验蒸馏：主失败轴、路线 ✓/✗、实验台账）自动注入 prompt。
-第一次建议加 `--dry-run` 先检查生成的 prompt。`--timeout-seconds` 只是进程 watchdog，
-不是搜索预算。
+DSH 与 Codex 都通过 `--model` 实际选模；DSH 可选模型目录在 `config.toml` 的
+`runtime.dsh.models`，省略时使用默认模型。`--history` 可重复（传入历史 run 目录或报告），
+路径只给 agent 读取，不改变当前 journal。正式 experiment 默认自动注入靶点先验卡；
+临时运行加 `--kind test`，完全不读历史则用 `--cold-start`（不能再传 `--history`）。
+
+启动前可用 `PYTHONPATH=src python3 -m lab priors --target arc-nl` 查看实际经验来源，
+其 `sources` 是完整列表。第一次建议加 `--dry-run` 检查 prompt；`--timeout-seconds`
+只是进程 watchdog，不是搜索预算。
 
 启动器会在 campaign 内留下：
 
 ```text
-lab.json                 target/site/context 冻结
+lab.json                 target/site/kind/context 冻结
 journal.jsonl            append-only 事实流
 inputs/seed-complex.pdb  target seed 快照
 .bin/lab                 绑定当前 campaign 的 CLI
@@ -99,7 +110,7 @@ artifacts/               工具原始产物与 reward 输出
 
 ## Agent 的工作循环
 
-1. `lab status` 和 `lab experiment show` 恢复当前状态；先读靶点先验卡，按需读取历史。
+1. `lab status` 和 `lab experiment show` 恢复当前状态；非 cold-start 时先读先验卡，按需读历史。
 2. 提出可证伪假设：缺的是新 pose/表位，还是已有 pose 上的序列优化？
 3. 选择生成器（扩散/梯度/迭代式）或科学原子工具，生成后先廉价分诊
    （metrics CSV / esmfold2 / chai），只把 top-K 送 `lab evaluation run` 评分。

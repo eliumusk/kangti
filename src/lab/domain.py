@@ -10,6 +10,10 @@ from typing import Any
 
 SCHEMA_VERSION = 1
 
+CAMPAIGN_EXPERIMENT = "experiment"
+CAMPAIGN_TEST = "test"
+CAMPAIGN_KINDS = frozenset({CAMPAIGN_EXPERIMENT, CAMPAIGN_TEST})
+
 EXPERIMENT_RUNNING = "running"
 EXPERIMENT_COMPLETED = "completed"
 EXPERIMENT_ABANDONED = "abandoned"
@@ -36,6 +40,11 @@ class Campaign:
     created_at: str
     schema_version: int = SCHEMA_VERSION
     metadata: dict[str, Any] = field(default_factory=dict)
+    kind: str = CAMPAIGN_EXPERIMENT
+
+    def __post_init__(self):
+        if self.kind not in CAMPAIGN_KINDS:
+            raise ValueError(f"Unsupported campaign kind: {self.kind!r}")
 
 
 @dataclass(frozen=True)

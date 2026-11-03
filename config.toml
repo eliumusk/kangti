@@ -78,9 +78,31 @@ model = "deepseek-v4.1-flash"  # dawnfm 端点；该模型上的 Codex 工具调
 web_search = "live"
 codex = "assets/codex/bin/codex-0.158.0"
 codex_version = "0.158.0"
-# DSH harness 备选（dsh --profile <profile>，模型由 profile 定义）。
-# 用法：lab.launch --harness dsh
-dsh_profile = "kangti-dsh"
+# DSH harness；--model 通过一次性 patch 选择此目录中的模型。
+[runtime.dsh]
+profile = "kangti-dsh"
+default_model = "deepseek-v4.1-flash-1017"
+provider = "deepseek"
+api_key_env = "DAWNFM_API_KEY"
+api = "openai-completions"
+base_url = "https://dawnfm.gravarc.cn/v1"
+input = ["text", "image"]
+reasoning_efforts = ["off", "low", "medium", "max"]
+
+[[runtime.dsh.models]]
+id = "deepseek-v4.1-flash-1017"
+context_window = 1000000
+max_tokens = 64000
+
+[[runtime.dsh.models]]
+id = "glm-5.3"
+context_window = 200000
+max_tokens = 64000
+
+[[runtime.dsh.models]]
+id = "qwen3.8-flash"
+context_window = 200000
+max_tokens = 64000
 
 # 4090 集群注册表（2026-10-13 六台收拢）：全部 ssh 免密、NFS 同路径、
 # kangti-tools 镜像与 codex 凭证已同步；供后续 Docker/远程工具执行使用。

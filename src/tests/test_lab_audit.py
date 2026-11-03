@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from lab import Lab
 from lab.audit import audit, peers, portfolio
@@ -95,6 +96,26 @@ class AuditTests(unittest.TestCase):
         history_cdr3 = BINDER[CDR3[0] - 1:CDR3[-1]]
         novel_is_fresh_cdr3 = novel.sequence[CDR3[0] - 1:CDR3[-1]] != history_cdr3
         self.assertEqual(row["fresh_cdr3"], 1 if novel_is_fresh_cdr3 else 0)
+
+    def test_history_discovery_uses_campaign_kind_not_directory_name(self):
+        from lab.audit import _historical_dirs
+        history = Path(self.temporary.name) / "history"
+        experiment_root = history / "unrelated-name"
+        test_root = history / "cfl1-smoke"
+        experiment = Lab.initialize(experiment_root, "cfl1", "cfl1-vhh-exploration")
+        experiment.start_experiment("real experiment")
+        Lab.initialize(test_root, "cfl1", "cfl1-vhh-exploration", kind="test")
+        roots = _historical_dirs("cfl1", [history], [])
+        self.assertEqual(roots, [experiment_root])
+
+    def test_cold_start_defaults_to_empty_history(self):
+        cold_root = Path(self.temporary.name) / "cold-campaign"
+        Lab.initialize(cold_root, "cfl1", "cfl1-vhh-exploration",
+                       context={"cold_start": True})
+        with mock.patch("lab.audit._scan_history", return_value=set()) as scan:
+            row = audit(cold_root)
+        self.assertEqual(row["candidates"], 0)
+        self.assertEqual(scan.call_args.args[2], [])
 
     def test_cross_length_candidate_has_no_seed_relative_cdr3(self):
         experiment = self.lab.start_experiment("different scaffold")

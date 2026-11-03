@@ -47,8 +47,11 @@ def parser():
                  "perturb"):
         tool = commands.add_parser(name)
         tool.add_argument("--output", required=True, help="New output directory, relative to run/workspace")
-        if name in ("number", "predict"):
+        if name == "number":
             tool.add_argument("--sequence", required=True)
+        if name == "predict":
+            tool.add_argument("--sequence", action="append", required=True,
+                              help="VHH sequence; repeat for native AF3 batch prediction")
         if name == "design":
             tool.add_argument("--sequence", help="Single VHH sequence; exactly one of --sequence/--input")
             tool.add_argument("--input", help="JSON array file of {sequence, seed?, source?} for batch design")
@@ -80,6 +83,8 @@ def dispatch(args):
     if args.tool in GPU_TOOLS and not context["gpu_ids"]:
         raise ValueError("This campaign context has no GPUs")
     arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
+    if args.tool == "predict" and len(args.sequence) == 1:
+        arguments["sequence"] = args.sequence[0]
     env = os.environ.copy()
     env.update({k: v.format(root=ROOT) for k, v in (context["environment"] | context["toolbox"].get("environment", {})).items()})
     env["PYTHONPATH"] = str(ROOT / "src")

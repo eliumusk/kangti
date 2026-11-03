@@ -167,24 +167,8 @@ def _reward_timing(lab: Lab) -> dict:
 
 
 def _historical_dirs(target: str, history_roots, current_roots) -> list[Path]:
-    current = {path.resolve() for path in current_roots}
-    found = []
-    for history_root in history_roots:
-        if not history_root.is_dir():
-            continue
-        found.extend(path for path in history_root.iterdir()
-                     if path.is_dir() and path.name != "archive"
-                     and target in path.name and path.resolve() not in current)
-        archive = history_root / "archive"
-        if archive.is_dir():
-            for bucket in archive.iterdir():
-                if not bucket.is_dir() or bucket.name == "studies":
-                    continue
-                found.extend(path for path in bucket.iterdir()
-                             if path.is_dir() and path.name[:8].isdigit()
-                             and path.name[8:9] == "-" and target in path.name
-                             and path.resolve() not in current)
-    return sorted(set(found))
+    from .priors import campaign_roots
+    return campaign_roots(target, history_roots, current_roots)
 
 
 def _scan_history(target: str, length: int, history_roots, current_roots) -> set[str]:
@@ -207,7 +191,9 @@ def _scan_history(target: str, length: int, history_roots, current_roots) -> set
 def audit(root: Path, *, history_roots=None, history=None, current_roots=()) -> dict:
     """Project one campaign into the audit row; never writes anything."""
     lab = Lab.open(root)
-    history_roots = [Path(item) for item in (history_roots or [ROOT / "runs"])]
+    history_roots = [Path(item) for item in (history_roots or [])]
+    if not history_roots and not lab.workspace.context().get("cold_start"):
+        history_roots = [ROOT / "runs"]
     spec = _target_spec(lab)
     binder_length = len(spec["seed_binder_sequence"])
     cdr3_positions = spec.get("cdr3_positions") or []

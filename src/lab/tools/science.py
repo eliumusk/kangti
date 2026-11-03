@@ -48,8 +48,8 @@ ACTIONS: dict[str, dict[str, Any]] = {
                    "source": "optional workspace-relative A/B PDB"},
     },
     "predict": {
-        "description": "Run a fresh pinned AF3 prediction without applying Reward rules.",
-        "fields": {"sequence": "VHH amino-acid sequence"},
+        "description": "Run fresh pinned AF3 prediction for one or more sequences without Reward rules.",
+        "fields": {"sequence": "VHH amino-acid sequence; repeat for batch prediction"},
     },
     "reward": {
         "description": "Run the fixed AF3 + Rosetta Reward protocol on a candidate JSON file.",
@@ -140,8 +140,16 @@ def _arguments(action: str, payload: dict) -> list[str]:
         raise ValueError(f"unknown {action} fields: {sorted(unknown)}")
     if action == "inspect":
         return ["--structure", _string(payload.get("structure"), "structure")]
-    if action in ("number", "predict"):
+    if action == "number":
         return ["--sequence", _string(payload.get("sequence"), "sequence")]
+    if action == "predict":
+        sequences = payload.get("sequence")
+        if isinstance(sequences, list):
+            if not sequences:
+                raise ValueError("sequence must be a non-empty list")
+            return [argument for sequence in sequences
+                    for argument in ("--sequence", _string(sequence, "sequence"))]
+        return ["--sequence", _string(sequences, "sequence")]
     if action == "design":
         if (payload.get("sequence") is None) == (payload.get("input") is None):
             raise ValueError("design requires exactly one of sequence or input")
@@ -226,7 +234,11 @@ def _summary(action: str, context: ToolContext, output: str, result: dict) -> di
             "passed_count", "submitted_count", "expected_count", "complete_batch",
             "failed_rule_counts", "pending_candidates")}
     if action == "predict":
-        return {"ranking": result.get("ranking"), "elapsed_seconds": result.get("elapsed_seconds")}
+        if result.get("predictions") is not None:
+            return {"predictions": result["predictions"],
+                    "elapsed_seconds": result.get("elapsed_seconds")}
+        return {"ranking": result.get("ranking"), "metrics": result.get("metrics"),
+                "elapsed_seconds": result.get("elapsed_seconds")}
     if action == "perturb":
         variants = result.get("variants") or []
         return {"variant_count": len(variants),

@@ -52,6 +52,27 @@ class PriorCardTests(unittest.TestCase):
                             for r in card["routes"]))
         self.assertEqual(card["experiments"][0]["conclusion"], "route partially works")
 
+    def test_discovery_uses_campaign_identity_and_kind(self):
+        legacy_root = self.history / "directory-name-does-not-identify-the-target"
+        legacy_lab = Lab.initialize(legacy_root, "cfl1", "cfl1-vhh-exploration")
+        legacy_lab.start_experiment("legacy campaign without kind")
+        legacy_config = legacy_root / "lab.json"
+        legacy = json.loads(legacy_config.read_text())
+        legacy["campaign"].pop("kind")
+        legacy_config.write_text(json.dumps(legacy))
+        test_root = self.history / "cfl1-smoke"
+        Lab.initialize(test_root, "cfl1", "cfl1-vhh-exploration", kind="test")
+        empty_root = self.history / "cfl1-empty"
+        Lab.initialize(empty_root, "cfl1", "cfl1-vhh-exploration")
+
+        card = prior_card("cfl1", history_roots=[self.history])
+        self.assertEqual(card["campaigns"], 2)
+        self.assertEqual(set(card["sources"]), {str(self.root), str(legacy_root)})
+        self.assertNotIn(str(test_root), card["sources"])
+
+        scoped = prior_card("cfl1", history_roots=[self.history], current_roots=[legacy_root])
+        self.assertEqual(scoped["sources"], [str(self.root)])
+
     def test_render_contains_essentials(self):
         card = prior_card("cfl1", history_roots=[self.history])
         text = render_card(card)

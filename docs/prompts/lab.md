@@ -17,7 +17,7 @@
 
 - 所有工具是 `lab <动词>`；参数用 `--help` 查，不猜。
 - 生成器输出先廉价分诊（metrics CSV / RF2 / designs.csv 自带排序指标），只把 top-K 送 full reward。
-- `design --input` 批量建结构；`evaluation run` 批量评分（幂等，GPU 分片并行）。不逐条调用。
+- `predict` 重复 `--sequence` 批量预测；`design --input` 批量建结构；`evaluation run` 批量评分。不逐条调用。
 - 同序列姿态变体不增加独立解。framework 重设计后检查 N-[^P]-[ST] 糖基化模体。
 - 工具自己管 GPU 租约和超时。不要设置 `CUDA_VISIBLE_DEVICES` 或修改 GPU 配置。
 - 工具失败是证据：记录输入和错误，再决定重试或换方法。

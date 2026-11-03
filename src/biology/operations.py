@@ -86,13 +86,49 @@ def perturb(context, args, directory):
     return result
 
 
+def _confidence(paths):
+    from biology.af3 import confidence_metrics
+    metrics, missing = confidence_metrics(read_json(paths["full_data"]), read_json(paths["summary"]))
+    if missing:
+        raise ValueError("Fresh AF3 result lacks required native confidence values")
+    return metrics
+
+
 def predict(context, args, directory):
     root = Path(context["root"])
-    from biology.predict import predict
-    paths, process, ranking = predict(root, context["calculator"], context["reward"]["measurement_protocol"],
-        context["target"], {"sequence": args["sequence"]}, directory / "af3")
-    return {"artifacts": {k: str(p) for k, p in paths.items()}, "ranking": ranking,
-            "elapsed_seconds": process["elapsed_seconds"], "reward_evaluated": False}
+    protocol = context["reward"]["measurement_protocol"]
+    sequences = args["sequence"]
+    if isinstance(sequences, str):
+        from biology.predict import predict as predict_single
+        paths, process, ranking = predict_single(
+            root, context["calculator"], protocol, context["target"],
+            {"sequence": sequences}, directory / "af3")
+        return {"sequence": sequences, "artifacts": {k: str(p) for k, p in paths.items()},
+                "metrics": _confidence(paths), "ranking": ranking,
+                "elapsed_seconds": process["elapsed_seconds"], "reward_evaluated": False}
+    if not isinstance(sequences, list) or not sequences:
+        raise ValueError("predict sequence must be a string or a non-empty list")
+    for sequence in sequences:
+        if not isinstance(sequence, str) or not sequence.strip():
+            raise ValueError("predict sequences must be non-empty strings")
+    from biology.predict import predict_batch
+    jobs = [(f"predict-{index:03d}", {"sequence": sequence})
+            for index, sequence in enumerate(sequences, 1)]
+    results, process = predict_batch(root, context["calculator"], protocol, context["target"],
+                                     jobs, directory / "af3")
+    workspace = Path(context["workspace"])
+    predictions = []
+    for name, candidate in jobs:
+        prediction = results[name]
+        predictions.append({
+            "sequence": candidate["sequence"],
+            "artifacts": {key: str(Path(path).relative_to(workspace))
+                          for key, path in prediction["paths"].items()},
+            "metrics": _confidence(prediction["paths"]),
+            "ranking": prediction["ranking"],
+        })
+    return {"predictions": predictions, "elapsed_seconds": process["elapsed_seconds"],
+            "reward_evaluated": False}
 
 
 def validate_reward_inputs(context, args):

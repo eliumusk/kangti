@@ -1,7 +1,7 @@
 """Read-only target prior cards: what worked and what died on this target.
 
-Experience sedimentation as a pure projection. Every campaign journal for a
-target is distilled into one compact card — dominant failure axes, per-route
+Experience sedimentation as a pure projection. Every eligible experiment journal
+for a target is distilled into one compact card — dominant failure axes, per-route
 outcomes, the experiment-level hypothesis/conclusion ledger — that the next
 agent reads at campaign start. Delete the card and it rebuilds from journals;
 nothing here is a second fact source.
@@ -44,26 +44,31 @@ class RouteOutcome:
         return round(self.passes / self.candidates, 4) if self.candidates else None
 
 
-def _campaign_roots(target: str, history_roots) -> list[Path]:
-    """All campaign directories for one target across the history roots."""
+def campaign_roots(target: str, history_roots, current_roots=()) -> list[Path]:
+    """Experiments for one target, identified by lab.json rather than directory names."""
+    current = {Path(path).resolve() for path in current_roots}
     found = []
     for history_root in history_roots:
         root = Path(history_root)
         if not root.is_dir():
             continue
-        for path in root.iterdir():
-            if (path.is_dir() and path.name != "archive" and target in path.name
-                    and (path / "journal.jsonl").is_file()):
-                found.append(path)
+        candidates = [path for path in root.iterdir()
+                      if path.is_dir() and path.name != "archive"]
         archive = root / "archive"
         if archive.is_dir():
             for bucket in archive.iterdir():
-                if not bucket.is_dir():
-                    continue
-                for path in bucket.iterdir():
-                    if (path.is_dir() and target in path.name
-                            and (path / "journal.jsonl").is_file()):
-                        found.append(path)
+                if bucket.is_dir() and bucket.name != "studies":
+                    candidates.extend(path for path in bucket.iterdir() if path.is_dir())
+        for path in candidates:
+            config = path / "lab.json"
+            journal = path / "journal.jsonl"
+            if (not config.is_file() or not journal.is_file() or journal.stat().st_size == 0
+                    or path.resolve() in current):
+                continue
+            campaign = json.loads(config.read_text(encoding="utf-8"))["campaign"]
+            if (campaign.get("target") == target
+                    and campaign.get("kind", "experiment") == "experiment"):
+                found.append(path)
     return sorted(set(found))
 
 
@@ -113,10 +118,10 @@ def _failure_axes(lab: Lab) -> Counter:
     return axes
 
 
-def prior_card(target: str, *, history_roots=None) -> dict:
-    """Project every campaign of one target into the distilled prior card."""
+def prior_card(target: str, *, history_roots=None, current_roots=()) -> dict:
+    """Project the eligible experiments of one target into a distilled prior card."""
     history_roots = [Path(item) for item in (history_roots or [ROOT / "runs"])]
-    roots = _campaign_roots(target, history_roots)
+    roots = campaign_roots(target, history_roots, current_roots)
 
     campaigns, routes = [], {}
     total = {"evaluated": 0, "passes": 0, "candidates": 0}
@@ -166,6 +171,7 @@ def prior_card(target: str, *, history_roots=None) -> dict:
     return {
         "target": target,
         "campaigns": len(roots),
+        "sources": [str(root) for root in roots],
         "evaluated": total["evaluated"],
         "candidates": total["candidates"],
         "passes": total["passes"],

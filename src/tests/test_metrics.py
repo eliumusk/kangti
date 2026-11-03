@@ -34,6 +34,41 @@ class NativeConfidenceTests(unittest.TestCase):
             with self.subTest(iptm=value), self.assertRaises(ValueError):
                 confidence_metrics(self.full, {"iptm": value})
 
+    def test_standalone_predict_batch_projects_native_confidence(self):
+        import json
+        from unittest import mock
+        from biology import operations
+
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+
+            def fake_batch(root, cfg, protocol, target, jobs, directory):
+                self.assertEqual([name for name, _ in jobs], ["predict-001", "predict-002"])
+                results = {}
+                for name, candidate in jobs:
+                    base = workspace / name
+                    base.mkdir()
+                    paths = {"structure": base / "model.cif", "full_data": base / "full.json",
+                             "summary": base / "summary.json"}
+                    paths["structure"].write_text("")
+                    paths["full_data"].write_text(json.dumps(self.full))
+                    paths["summary"].write_text(json.dumps({"iptm": 0.8, "ptm": 0.9}))
+                    results[name] = {"paths": paths, "ranking": [{"sample": "0"}]}
+                return results, {"elapsed_seconds": 12.5}
+
+            context = {"root": str(workspace), "workspace": str(workspace), "calculator": {},
+                       "reward": {"measurement_protocol": {}}, "target": {}}
+            with mock.patch("biology.predict.predict_batch", side_effect=fake_batch):
+                result = operations.predict(context, {"sequence": ["AAA", "CCC"]},
+                                            workspace / "call")
+            self.assertEqual([item["sequence"] for item in result["predictions"]], ["AAA", "CCC"])
+            self.assertEqual(result["predictions"][0]["metrics"],
+                             {"external_plddt": 0.6, "external_pae": 5.0,
+                              "external_iptm": 0.8, "external_ptm": 0.9})
+            self.assertEqual(result["predictions"][1]["artifacts"]["full_data"],
+                             "predict-002/full.json")
+            self.assertEqual(result["elapsed_seconds"], 12.5)
+
     def test_explicit_pair_and_unique_summary_not_last_row(self):
         wanted = {"Chn1": "A", "Chn2": "B", "Type": "max", "ipSAE": "0.5"}
         unrelated = {"Chn1": "A", "Chn2": "C", "Type": "max", "ipSAE": "0.9"}

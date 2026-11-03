@@ -28,7 +28,7 @@ Kangti 是一个面向 VHH（纳米抗体）设计的计算搜索与筛选系统
 
 ### 3.1 Agent
 
-当前生产环境采用单 Agent 架构，支持 DSH 和 Codex 两种 headless harness。`launch.py` 负责初始化 campaign、冻结种子结构与靶点上下文、保存任务与 prompt，并自动注入由历史 journal 聚合生成的靶点先验卡。Agent 遵循“观察—提出假设—执行干预—读取证据—更新判断”的闭环运行，可自主编写 Python 脚本做辅助分析，并通过 `lab` 接口完成候选注册与正式评分。
+当前生产环境采用单 Agent 架构，支持 DSH 和 Codex 两种 headless harness，`--model` 在两条路径上都负责实际选模。`launch.py` 负责初始化 campaign、冻结种子结构与靶点上下文、保存任务与 prompt，并自动注入由历史 journal 聚合生成的靶点先验卡。Campaign 身份与 `kind` 来自 `lab.json`，不解析目录名；只有非空 `experiment` 进入历史，`test` 用于隔离冒烟和临时运行。先验与 freshness 共用同一来源集合，`lab priors` 的 `sources` 可直接审计。Agent 遵循“观察—提出假设—执行干预—读取证据—更新判断”的闭环运行，可自主编写 Python 脚本做辅助分析，并通过 `lab` 接口完成候选注册与正式评分。
 
 科学工具以扁平化的 `lab <动词>` 命令暴露：
 

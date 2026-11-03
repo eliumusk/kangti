@@ -44,7 +44,7 @@ class Lab:
 
     @classmethod
     def initialize(cls, root, target: str, site: str, *, metadata=None,
-                   context=None) -> "Lab":
+                   context=None, kind="experiment") -> "Lab":
         if not isinstance(target, str) or not target.strip():
             raise ValueError("target must be a non-empty string")
         if not isinstance(site, str) or not site.strip():
@@ -55,6 +55,7 @@ class Lab:
             site=site.strip(),
             created_at=now(),
             metadata=dict(metadata or {}),
+            kind=kind,
         )
         workspace = Workspace.initialize(root, campaign, context)
         return cls(workspace, workspace.journal(), CampaignMemory(campaign))

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -18,7 +19,7 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
                       EXPERIMENT_ABANDONED, EXPERIMENT_COMPLETED, EXPERIMENT_RUNNING)
 from .evaluation import EvaluationService
 from .lab import Lab
-from .reward_evaluator import RewardEvaluator
+from .reward_evaluator import RewardEvaluator, _shards
 from .tools import (ToolService, bindcraft2_registry, boltzgen_registry,
                     chai_registry, esmfold2_registry, germinal_registry,
                     iggm_registry, rfantibody_registry, science_registry)
@@ -34,6 +35,8 @@ def parser() -> argparse.ArgumentParser:
     init.add_argument("--site", required=True)
     init.add_argument("--metadata", default="{}", help="JSON object")
     init.add_argument("--context", default="{}", help="JSON object")
+    init.add_argument("--kind", choices=("experiment", "test"), default="experiment",
+                      help="Experiments enter history; tests stay isolated")
 
     commands.add_parser("status", help="Show the replayed campaign summary")
 
@@ -122,7 +125,8 @@ def parser() -> argparse.ArgumentParser:
 
     predict = commands.add_parser(
         "predict", help="Fresh pinned AF3 prediction without reward rules")
-    predict.add_argument("--sequence", required=True)
+    predict.add_argument("--sequence", action="append", required=True,
+                         help="VHH sequence; repeat for batch prediction")
     predict.add_argument("--experiment")
 
     reward = commands.add_parser(
@@ -209,7 +213,8 @@ def parser() -> argparse.ArgumentParser:
     audit_cmd.add_argument("--also", action="append", type=Path, default=[],
                            help="additional campaign roots to include")
     audit_cmd.add_argument("--history-root", action="append", type=Path, default=[],
-                           help="directory holding historical runs (default: repo runs/)")
+                           help="directory holding historical runs (default: repo runs/, "
+                                "except cold-start campaigns)")
     audit_cmd.add_argument("--portfolio", action="store_true",
                            help="aggregate all listed roots as one flock (coverage, "
                                 "shared basins, unique value)")
@@ -241,7 +246,8 @@ def main(argv=None) -> int:
         if args.command == "init":
             lab = Lab.initialize(args.root, args.target, args.site,
                                  metadata=_json_object(args.metadata, "metadata"),
-                                 context=_json_object(args.context, "context"))
+                                 context=_json_object(args.context, "context"),
+                                 kind=args.kind)
             _print({"root": str(lab.workspace.root), "campaign": asdict(lab.campaign)})
             return 0
         if args.command == "audit":
@@ -371,6 +377,45 @@ SCIENCE_ATOMS = ("inspect", "number", "design", "sample", "predict", "reward", "
                  "perturb")
 
 
+def _prediction_rows(lab: Lab, run) -> list[dict]:
+    sequences = run.request["sequence"]
+    sequences = [sequences] if isinstance(sequences, str) else sequences
+    if run.status != "completed":
+        return [{"sequence": sequence, "status": "failed", "tool_run_id": run.id,
+                 "error": run.error or run.outputs.get("error")}
+                for sequence in sequences]
+    result_path = run.outputs["result_path"]
+    result = json.loads(lab.workspace.path(result_path).read_text(encoding="utf-8"))
+    predictions = result.get("predictions") or [result]
+    rows = []
+    for prediction in predictions:
+        artifacts = {}
+        for key, value in prediction["artifacts"].items():
+            path = Path(value)
+            if path.is_absolute():
+                path = path.relative_to(lab.workspace.root)
+            artifacts[key] = path.as_posix()
+        rows.append({"sequence": prediction["sequence"], "status": "completed",
+                     "metrics": prediction["metrics"], "artifacts": artifacts,
+                     "ranking": prediction["ranking"], "result_path": result_path,
+                     "tool_run_id": run.id})
+    return rows
+
+
+def _predict(lab: Lab, args) -> int:
+    sequences = list(args.sequence)
+    gpu_count = len(load_config().get("gpu_ids") or ())
+    shard_count = min(len(sequences), max(1, gpu_count))
+    service = ToolService(lab, science_registry())
+    with ThreadPoolExecutor(max_workers=shard_count, thread_name_prefix="predict") as executor:
+        runs = list(executor.map(
+            lambda shard: service.run("predict", "predict", {"sequence": shard},
+                                      experiment_id=args.experiment),
+            _shards(sequences, shard_count)))
+    _print([row for run in runs for row in _prediction_rows(lab, run)])
+    return 0 if all(run.status == "completed" for run in runs) else 1
+
+
 def _atom(lab: Lab, args) -> int:
     """Run one flat science command through the tool service.
 
@@ -378,6 +423,8 @@ def _atom(lab: Lab, args) -> int:
     optional provenance for `experiment show`.
     """
     name = args.command
+    if name == "predict" and len(args.sequence) > 1:
+        return _predict(lab, args)
     payload = {}
     if name == "inspect":
         payload = {"structure": args.structure}
@@ -399,7 +446,7 @@ def _atom(lab: Lab, args) -> int:
         if args.source is not None:
             payload["source"] = args.source
     elif name == "predict":
-        payload = {"sequence": args.sequence}
+        payload = {"sequence": args.sequence[0]}
     elif name == "reward":
         payload = {"candidates": args.candidates}
         if args.output is not None:

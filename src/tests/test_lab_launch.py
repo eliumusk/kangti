@@ -1,4 +1,4 @@
-"""The launcher only wires a campaign, prompt, credentials and Codex process."""
+"""The launcher wires a campaign, prompt, credentials and agent process."""
 import json
 import os
 from pathlib import Path
@@ -9,7 +9,7 @@ from unittest import mock
 
 from lab import Lab
 from lab import launch
-from settings import ROOT
+from settings import ROOT, load_config
 
 
 class LabLaunchTests(unittest.TestCase):
@@ -29,6 +29,8 @@ class LabLaunchTests(unittest.TestCase):
             "site": "cfl1-vhh-exploration",
             "task": self.task,
             "history": [],
+            "cold_start": False,
+            "kind": "experiment",
             "model": "test-model",
             "codex": None,
             "harness": "codex",
@@ -62,6 +64,65 @@ class LabLaunchTests(unittest.TestCase):
         self.assertNotIn("multi_agent", argv)
         self.assertIn("--output-last-message", argv)
         self.assertEqual(argv[-1], "-")
+
+    def test_dsh_model_patch_selects_requested_model(self):
+        patch = launch.dsh_model_patch(load_config()["runtime"], "glm-5.3")
+        self.assertEqual(patch[1]["config"], {"provider": "deepseek", "model": "glm-5.3"})
+        provider = patch[0]["config"]["providers"]["deepseek"]
+        models = {entry["id"]: entry for entry in provider["models"]}
+        self.assertEqual(models["glm-5.3"]["contextWindow"], 200000)
+        self.assertEqual(models["deepseek-v4.1-flash-1017"]["contextWindow"], 1000000)
+        self.assertIsNone(models["glm-5.3"]["reasoningEfforts"]["off"])
+        qwen_patch = launch.dsh_model_patch(load_config()["runtime"], "qwen3.8-flash")
+        self.assertEqual(qwen_patch[1]["config"]["model"], "qwen3.8-flash")
+        with self.assertRaisesRegex(ValueError, "unknown DSH model"):
+            launch.dsh_model_patch(load_config()["runtime"], "missing-model")
+
+    def test_launch_freezes_experiment_or_test_kind(self):
+        lab = launch.prepare_campaign(self.arguments())
+        self.assertEqual(lab.campaign.kind, "experiment")
+        test_root = Path(self.temporary.name) / "test-campaign"
+        test_lab = launch.prepare_campaign(self.arguments(root=test_root, kind="test"))
+        self.assertEqual(test_lab.campaign.kind, "test")
+        with self.assertRaisesRegex(ValueError, "kind does not match"):
+            launch.prepare_campaign(self.arguments(root=test_root, kind="experiment"))
+
+    def test_prior_card_failure_is_not_silently_hidden(self):
+        lab = launch.prepare_campaign(self.arguments())
+        with mock.patch("lab.priors.prior_card", side_effect=ValueError("broken history")):
+            with self.assertRaisesRegex(ValueError, "broken history"):
+                launch.build_prompt(lab, self.task.read_text())
+
+    def test_cold_start_omits_history_and_prior_card(self):
+        lab = launch.prepare_campaign(self.arguments(cold_start=True))
+        with mock.patch("lab.priors.prior_card") as prior_card:
+            prompt = launch.build_prompt(lab, self.task.read_text())
+        prior_card.assert_not_called()
+        self.assertIn('"cold_start": true', prompt)
+        self.assertIn('"history": []', prompt)
+        self.assertNotIn("靶点先验卡", prompt)
+        with self.assertRaisesRegex(ValueError, "cannot be combined"):
+            launch.prepare_campaign(self.arguments(cold_start=True, history=[self.task]))
+
+    def test_dsh_process_uses_generated_model_patch(self):
+        fake_directory = Path(self.temporary.name) / "fake-bin"
+        fake_directory.mkdir()
+        fake = fake_directory / "dsh"
+        fake.write_text("#!/bin/sh\ncat > /dev/null\nprintf 'final message\\n'\n")
+        fake.chmod(0o755)
+        path = str(fake_directory) + os.pathsep + os.environ["PATH"]
+        with mock.patch.dict(os.environ, {"PATH": path}):
+            code = launch.run(self.arguments(harness="dsh", model="glm-5.3",
+                                             cold_start=True))
+        self.assertEqual(code, 0)
+        record = json.loads((self.root / "launches/launch-001/launch.json").read_text())
+        self.assertEqual(record["model"], "glm-5.3")
+        self.assertTrue(record["cold_start"])
+        self.assertEqual(record["argv"][-1], "-")
+        self.assertIn("--patch", record["argv"])
+        patch = json.loads((self.root / record["model_patch"]).read_text())
+        self.assertEqual(patch[1]["config"]["model"], "glm-5.3")
+        self.assertEqual((self.root / "summary.md").read_text().strip(), "final message")
 
     def test_credentials_are_linked_not_copied(self):
         source = Path(self.temporary.name) / "codex-home"
