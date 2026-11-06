@@ -83,6 +83,8 @@ def parser():
         sub.add_argument("--source", help="parent structure ID or seed")
         sub.add_argument("--file", help="input file within campaign scratch, for structure prepare")
         sub.add_argument("--structure-id", help="explicit submitted structure when a candidate has multiple poses")
+        sub.add_argument("--help-route", action="store_true",
+                         help="show the typed input/output route for this action and exit")
         added = set()
         for op in variants:
             for name, parameter in op.parameters.items():
@@ -217,6 +219,14 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         command = request_for(args)
+        if getattr(args, 'help_route', False):
+            op = OPERATIONS[f"{args.command}.{args.method}"]
+            print(json.dumps({'operation':op.name,'inputs':op.inputs,'outputs':op.outputs,
+                              'next_steps': {'generate':'register candidates; build missing structures; evaluate.v4',
+                                              'structure':'evaluate.v4 on returned structure IDs',
+                                              'evaluate':'inspect Evaluation verdict and failed_rules',
+                                              'predict':'do not submit prediction as original design'} .get(args.command,'')},ensure_ascii=False,indent=2))
+            return 0
         output_format = getattr(args, "format", os.environ.get("KANGTI_LAB_FORMAT", "json"))
         command["view"] = output_format
         if command["action"] == "tools" and not (args.root / "lab.json").is_file() and not os.environ.get("KANGTI_LAB_ENDPOINT"):
