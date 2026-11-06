@@ -80,17 +80,32 @@ def task_text(base, stage, previous, seconds):
     return base + f'''\n\n## 本轮固定条件\n\n- 阶段：{stage}；时限 {seconds} 秒。只继承本模型此前阶段，不读取其他模型结果。\n- {boundary}\n- 可用共享计算池允许提交多个独立任务并行；先提交有独立科学目的的批次，再用 job wait 等结果。每个批次和并行路线应有清楚假设，不为显卡忙碌而制造无意义计算。\n- 在前一步证据尚未返回时，只开展不依赖该结果的独立工作。允许计算排队，但不自行修改 GPU/worker 配置。\n- 结束前核对所有 Job；外层会在本轮结束时记录边界并取消未完成任务。下一 warm 轮从保留事实恢复，超时后的计算不计入本轮预算内产出。\n'''
 
 
-def run_chain(root, label, model, manifest):
+def run_chain(root, label, model, manifest, resume=False):
     directory = root / label
     directory.mkdir(exist_ok=True)
     campaign = directory / 'campaign'
-    lab = Lab.initialize(campaign, manifest['target'], manifest['site'], kind='experiment')
+    lab = Lab.open(campaign) if resume else Lab.initialize(campaign, manifest['target'], manifest['site'], kind='experiment')
     seconds = manifest['round_seconds']
     base = (ROOT / 'docs/prompts/tasks/schema2-open-exploration-20261106.md').read_text()
     records = []
     for index, stage in enumerate(manifest['rounds']):
         if STOP.is_set():break
         phase_dir = directory / stage
+        if resume and (phase_dir/'round.json').exists():
+            previous = read_json(phase_dir/'round.json')
+            if previous['status'] in {'completed','timeout'} and not previous.get('cancellation',{}).get('still_active'):
+                records.append(previous)
+                texts=[(Path(p)/'console.log').read_text() for p in previous.get('launch_dirs',[]) if (Path(p)/'console.log').is_file()]
+                (campaign/'scratch/previous-round-summary.md').write_text('\n\n'.join(texts) or '前轮无最终文字总结；读取已有对象及 note。')
+                continue
+            if previous['status'] != 'launch_error':
+                raise RuntimeError(f"Refusing to restart an unverified round: {stage}/{previous['status']}")
+            pid = previous.get('launcher_pid')
+            if pid and Path(f'/proc/{pid}/cmdline').exists() and b'lab.launch' in Path(f'/proc/{pid}/cmdline').read_bytes():
+                raise RuntimeError('Previous launcher is still live')
+            archive = directory/'failed-attempts'
+            archive.mkdir(exist_ok=True)
+            phase_dir.rename(archive/f'{stage}-{int(time.time())}')
         phase_dir.mkdir()
         task = phase_dir / 'task.md'
         task.write_text(task_text(base, stage, records, seconds))
@@ -155,20 +170,25 @@ def run_chain(root, label, model, manifest):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,required=True)
+    parser.add_argument('--models',help='Subset of model labels; used to resume an ended chain')
+    parser.add_argument('--resume',action='store_true')
     args=parser.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json')
-    manifest.update(started_at=now(),code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                    prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
-    write_json(root/'manifest.json',manifest)
+    if not args.resume:
+        manifest.update(started_at=now(),code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                        prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
+        write_json(root/'manifest.json',manifest)
+    models = {k:v for k,v in manifest['models'].items() if not args.models or k in args.models.split(',')}
     signal.signal(signal.SIGTERM,lambda *_:STOP.set());signal.signal(signal.SIGINT,lambda *_:STOP.set())
     results={}
-    with ThreadPoolExecutor(max_workers=len(manifest['models'])) as executor:
-        futures={executor.submit(run_chain,root,label,model,manifest):label for label,model in manifest['models'].items()}
+    with ThreadPoolExecutor(max_workers=len(models)) as executor:
+        futures={executor.submit(run_chain,root,label,model,manifest,args.resume):label for label,model in models.items()}
         for future in as_completed(futures):
             label=futures[future]
             try:results[label]={'status':'completed','rounds':future.result()}
             except Exception as exc:results[label]={'status':'failed','error':str(exc)}
-            write_json(root/'series-results.json',results)
-    write_json(root/'finished.json',{'at':now(),'models':{k:v['status'] for k,v in results.items()}})
+            write_json(root/label/'chain-result.json',results[label])
+            if not args.resume:write_json(root/'series-results.json',results)
+    if not args.resume:write_json(root/'finished.json',{'at':now(),'models':{k:v['status'] for k,v in results.items()}})
     return 0 if all(v['status']=='completed' for v in results.values()) else 1
 
 

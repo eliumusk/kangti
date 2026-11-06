@@ -119,6 +119,16 @@ class ApiTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'different request'):
             jobs.submit({'operation': 'inspect.input', 'refs': []}, key='one-request')
 
+    def test_recover_many_terminal_jobs_replays_journal_once(self):
+        jobs = Jobs(self.lab)
+        for i in range(24):
+            job = jobs.submit({'operation':'inspect.input','refs':[self.batch.id]}, key=f'recover-{i}', launch=False)
+            jobs.cancel(job.id)
+        with patch.object(self.lab.store, 'read', wraps=self.lab.store.read) as read:
+            recovered = jobs.recover()
+        self.assertEqual(len(recovered), 24)
+        self.assertEqual(read.call_count, 1)
+
     def test_queued_cancel_and_lost_worker_are_not_scientific_failures(self):
         jobs = Jobs(self.lab)
         job = jobs.submit({'operation': 'inspect.input', 'refs': [self.batch.id]}, launch=False)

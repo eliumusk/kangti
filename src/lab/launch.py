@@ -191,6 +191,17 @@ def run(args):
         time.sleep(.1)
     if not address.exists():
         service.terminate()
+        try:
+            service.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            service.kill()
+            service.wait()
+        write_json(session / "launch.json", {"status":"launch_error", "finished_at":now(),
+                   "harness":args.harness, "model":args.model, "service_pid":service.pid,
+                   "error":"Lab service failed to start before the startup deadline"})
+        for relative in ("dsh-home/.credentials.yaml", "codex-home/auth.json", "lab-token"):
+            (session / relative).unlink(missing_ok=True)
+        shutil.rmtree(socket_directory)
         raise RuntimeError(f"Lab service did not start; inspect {session / 'service.log'}")
     endpoint = read_json(address)["endpoint"]
     # DSH deliberately removes TOKEN-named variables from tool shells. A read-only

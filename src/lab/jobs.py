@@ -82,6 +82,9 @@ class Jobs:
 
     def get(self, job_id):
         job = self.lab.get(job_id, Job)
+        return self._reconcile(job)
+
+    def _reconcile(self, job):
         if job.execution == "running" and job.host == socket.gethostname():
             if identity(job.pid) != job.process_identity:
                 # Descendant processes and remote workers observe the same
@@ -98,14 +101,16 @@ class Jobs:
         return job
 
     def list(self):
-        return [self.get(item.id) for item in self.lab.list("job")]
+        # A single journal replay is sufficient for all terminal/live records.
+        # Replaying once per old Job makes warm startup quadratic in history size.
+        return [self._reconcile(item) for item in self.lab.list("job")]
 
     def recover(self):
         recovered = []
         for job in self.list():
             if job.execution == "queued":
                 self.start(job.id)
-            recovered.append(self.get(job.id))
+            recovered.append(job)
         return recovered
 
     def wait(self, job_id, timeout=30):
