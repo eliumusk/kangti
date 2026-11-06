@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from lab import Lab
 from lab.diversity import effective_sequences
+from lab.domain import CandidateSet
 from utils import read_json, write_json
 
 
@@ -79,12 +80,16 @@ def session_events(path):
         if process: process.wait()
 
 
-def transcript(paths):
+def transcript(paths, start=None, end=None):
     calls, categories, failures = Counter(), Counter(), 0
     first = last = None
     commands = []
     for path in paths:
         for event in session_events(path):
+            event_ms = event.get('time')
+            if event_ms is not None and ((start is not None and event_ms < start * 1000) or
+                                         (end is not None and event_ms > end * 1000)):
+                continue
             data=event.get('data',{})
             if event.get('type') == 'tool/call':
                 name=data['name'];calls[name]+=1
@@ -145,7 +150,18 @@ def round_report(campaign, round_dir):
         if launch_path.is_file():
             ls=timestamp(read_json(launch_path).get('started_at',records['started_at']))
             if abs(ls-start)<1:paths.append(p)
-    report['transcript']=transcript(paths)
+    report['transcript']=transcript(paths, start, cutoff)
+    new_ids = {e.id for e in current}
+    reported_ids = [e for j in jobs for e in j.result.get('evaluation_ids', [])]
+    report['reused_evaluation_references'] = sum(e not in new_ids for e in reported_ids)
+    # Origin labels are descriptions, not claims of novelty; preserve multiple
+    # methods when a sequence was independently produced more than once.
+    methods = defaultdict(set)
+    for obj in state.values():
+        if isinstance(obj, CandidateSet):
+            for member in obj.items:
+                methods[member['candidate_id']].add(obj.method)
+    report['pass_origins'] = {cid: sorted(methods[cid]) for cid in {e.candidate_id for e in current if e.verdict == 'pass'}}
     return report
 
 
@@ -180,6 +196,49 @@ def load_jsonl(path):
     return rows
 
 
+def compute_accounting(root, start, end):
+    states = list((root/'infrastructure').glob('*/controller/events.state.json'))
+    if not states:
+        return {}
+    state = read_json(states[0])
+    output = defaultdict(lambda: {'jobs': 0, 'queue_seconds': 0., 'lease_seconds': 0., 'states': Counter(), 'hosts': Counter()})
+    for job in state['jobs'].values():
+        cwd = job['request'].get('cwd', '')
+        label = next((name for name in ('qwen', 'glm', 'deepseek') if f'/{name}/campaign/' in cwd or cwd.endswith(f'/{name}/campaign')), None)
+        if label is None:
+            continue
+        submitted = timestamp(job['submitted_at'])
+        leased = timestamp(job['started_at']) if job.get('started_at') else end
+        finished = timestamp(job['finished_at']) if job.get('finished_at') else end
+        if finished < start or submitted > end:
+            continue
+        row = output[label]
+        row['jobs'] += 1
+        row['states'][job['status']] += 1
+        row['hosts'][job.get('host', 'unassigned')] += 1
+        row['queue_seconds'] += max(0., min(end, leased) - max(start, submitted))
+        if job.get('started_at'):
+            row['lease_seconds'] += max(0., min(end, finished) - max(start, leased))
+    return {name: {k: dict(v) if isinstance(v, Counter) else round(v, 3) if isinstance(v, float) else v
+                   for k,v in row.items()} for name,row in output.items()}
+
+
+def cpu_accounting(root, start, end):
+    rows = load_jsonl(root/'cpu-monitor.jsonl')
+    hosts = defaultdict(list)
+    for row in rows:
+        if 'cpu_busy_pct' in row and start <= timestamp(row['at']) <= end:
+            hosts[row['host']].append(row)
+    from statistics import mean
+    return {host: {'samples':len(values), 'coverage_start':values[0]['at'], 'coverage_end':values[-1]['at'],
+                   'logical_cpus':values[0]['logical_cpus'], 'mean_cpu_busy_pct':mean(v['cpu_busy_pct'] for v in values),
+                   'mean_iowait_pct':mean(v['cpu_iowait_pct'] for v in values),
+                   'mean_kangti_cores':{kind:mean(v.get('kangti_cpu_cores',{}).get(kind,0) for v in values)
+                                        for kind in ['science','lab','compute','harness','other']},
+                   'limitation':'began after cold startup; process counters omit processes that exited between samples'}
+            for host, values in hosts.items()}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path)
     args=p.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json');result={'manifest':manifest,'models':{}}
@@ -197,6 +256,8 @@ def main():
         result['gpu_allocated']={'devices':len(active),'mean_utilization_pct':sum((r['mean_utilization_pct'] or 0)*r['observed_seconds'] for r in active)/seconds if seconds else None,
                                  'busy_fraction':sum(r['busy_seconds'] for r in active)/seconds if seconds else None,
                                  'device_hours':seconds/3600,'start':start,'end':end}
+        result['compute_accounting'] = compute_accounting(root, start, end)
+        result['cpu_accounting'] = cpu_accounting(root, start, end)
     write_json(args.output or root/'analysis.json',result)
     print(json.dumps({'models':{k:[{'stage':r['stage'],'status':r['status'],'science':r['science']} for r in v] for k,v in result['models'].items()},
                       'gpu_allocated':result.get('gpu_allocated')},ensure_ascii=False))
