@@ -93,6 +93,18 @@ class InteractionTests(unittest.TestCase):
             self.assertEqual(code,0);self.assertIn(j.id,out.getvalue())
             if mode!='table':self.assertIn('result',json.loads(out.getvalue()))
 
+    def test_client_can_reuse_cursor_when_finished_jobs_leave_selection(self):
+        a,b=self.job('removed'),self.job('remaining')
+        self.jobs.update(a.id,execution='succeeded')
+        first=self.jobs.wait_many([a.id,b.id],timeout=0)
+        self.jobs.update(b.id,execution='succeeded')
+        with patch('lab.cli.call',side_effect=lambda root,command:dispatch(self.lab,command)):
+            result=wait_many_call(self.lab.workspace.root,{'action':'job.wait_many','payload':{
+                'ids':[b.id],'cursor':first['cursor'],'mode':'any','timeout':0}})
+        self.assertTrue(result['condition_met'])
+        self.assertEqual([j['id'] for j in result['jobs']],[b.id])
+        self.assertEqual(set(result['cursor']),{b.id})
+
     def test_germinal_warnings_are_not_errors_but_caught_crashes_are(self):
         work=Path(self.temp.name)/'logs-test';(work/'logs').mkdir(parents=True)
         log=work/'logs/stdout.jsonl'

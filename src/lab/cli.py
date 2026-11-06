@@ -198,6 +198,11 @@ def wait_many_call(root, command):
         raise ValueError("Client wait timeout must be in 0..3600")
     deadline = time.monotonic() + seconds
     current = dict(command["payload"])
+    cursor = current.get("cursor")
+    if isinstance(cursor, dict):
+        # Reuse a cursor after dropping finished jobs without hand-editing it.
+        selected = set(current["ids"])
+        current["cursor"] = {key: value for key, value in cursor.items() if key in selected}
     changed = {}
     while True:
         current["timeout"] = min(60, max(0., deadline-time.monotonic()))
