@@ -60,9 +60,11 @@ def check_gpu():
 
 
 def check_native():
-    for name in ('DAlphaBall.gcc', 'dssp'):
-        binary = ROOT / 'assets/sources/germinal/params' / name
-        result = subprocess.run(['ldd', str(binary)], capture_output=True, text=True, timeout=10)
+    params = ROOT / 'assets/sources/germinal/params'
+    # DAlphaBall is dynamically linked; the pinned DSSP is a static executable.
+    for name, command in [('DAlphaBall.gcc', ['ldd', str(params / 'DAlphaBall.gcc')]),
+                          ('dssp', [str(params / 'dssp'), '--version'])]:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=10)
         missing = [line.strip() for line in result.stdout.splitlines() if 'not found' in line]
         if result.returncode or missing:
             raise RuntimeError(f"Native dependencies for {name} are unavailable: "
