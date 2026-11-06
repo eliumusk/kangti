@@ -45,8 +45,13 @@
     },
     {
       "path": "germinal/filters/af3.py",
-      "sha256": "c025f4ed3c977dc652633661dcd5a4e3a2840b37e7b35f9dced9c2c4139287f2",
-      "url": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/germinal/filters/af3.py"
+      "sha256": "f47d87eb5c235bc2a84fd35c5678c94554c855bf392780c2c0ff758272753f13",
+      "url": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/germinal/filters/af3.py",
+      "patch": {
+        "patched_at": "2026-11-07",
+        "original_sha256": "c025f4ed3c977dc652633661dcd5a4e3a2840b37e7b35f9dced9c2c4139287f2",
+        "reason": "Load optional ColabFold only when its MSA function is called; pinned Chai runtime does not use this backend. No numerical routines or scientific filters changed."
+      }
     },
     {
       "path": "germinal/filters/pyrosetta_utils.py",

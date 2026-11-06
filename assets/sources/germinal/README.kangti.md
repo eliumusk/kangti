@@ -8,10 +8,11 @@ Chai-1/AF3 过滤）。我们的 reward 15 项规则阈值即 pin 自其
 
 - venv：`assets/envs/germinal/`（python 3.12；venv 的 bin/python 是 `/usr/bin/python3`
   软链——只能在**本机**或 **kangti-tools 容器**里用，远程宿主机直接跑会是 3.10）。
-- 关键版本（按其 Dockerfile pin）：jax/jaxlib 0.5.3、torch 2.6.0+cu124、numpy 2.5.4、
+- 当前运行时：jax/jaxlib 0.5.3、torch 2.6.0+cu124、numpy 1.26.4、
   dm-haiku 0.0.13、chai-lab 0.6.1、ablang2 0.2.1（--no-deps）、
   rotary_embedding_torch 0.8.9（--no-deps）、pyrosetta 2026.29。
-- 安装脚本：`/tmp/install-germinal.sh`（六阶段；pyrosetta 已装则跳过）。
+- 完整依赖：`assets/manifests/germinal-runtime.txt`；用 `scripts/build_germinal_environment.py --destination <新目录>` 重建，先验证再切换，禁止在运行环境中无约束升级。
+- Chai 后端不需要 ColabFold。其可选 MSA 导入已移至对应函数，避免未使用的后端强制引入冲突依赖。运行入口 `src/lab/tools/germinal_runtime.py` 检查固定包版本和实际 JAX/cuDNN、Torch GPU 运算。
 
 ## 权重（全部本地，容器离线可用）
 

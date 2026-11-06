@@ -30,10 +30,12 @@
 - 唯一正式评价是 `lab evaluate --experiment <ID> --input <集合或结构ID>`。任务冻结的 V4 阈值、协议、热点和规则由用户控制；不能改阈值、修改正式记录或用预测坐标替换原始提交结构。
 - 生成器内部 accepted、预测置信度和补充测量都不是正式 pass。ESMFold2 当前输出距离分布派生指标，没有结构、原生 ipTM/pLDDT/PAE。
 - Chai、Mol-1、AF3 独立预测和 ESMFold2 测量都按具体疑问使用。V4 已是主评价路径，不把所有模型串成默认前置流程。
+- BindCraft 是可选的高成本梯度搜索路线，一批可能占用一张卡数十分钟或更久，整批结束才交付候选。有明确设计理由且预算足够时使用；成本未知先小批试探，依据实际产出和耗时决定是否扩大，并留出正式 V4 评价时间。
 - 多个任务用 `lab job wait-many <job1> <job2> --mode any --timeout 600` 等待任一完成，或用 `--mode all` 等全部完成。把返回的 cursor 传给下一次 `--cursor` 可抑制重复结果。客户端自动分段等待，不需要自己写 sleep/轮询脚本。
 - 每个长计算立即返回 Job ID；用 `lab job show/wait/cancel` 管理。`--wait 30` 可等待短时进展。等待期间可以整理证据或处理独立问题，不写循环扫描目录或高频重复查询。
 - 相同请求会复用 Job；确认需要重试或另起尝试后才用 `--new-attempt`。它不自动改变生成随机种子，也不强制重算已有的完整 V4 评价；同候选、提交结构和合同的完整结果仍会复用。返回已有评价 ID 不算新科学证据。
 - 区分 execution（运行是否成功）、production（产出、空产出、部分产出）和 Evaluation verdict（pass/fail/incomplete）。工程失败和未完成不能算科学 fail，更不能算 pass。读取 error.stage、message、details 和 execution_evidence 后决定重试或换路线。内部轨迹崩溃与正常筛除分开报告；部分结果可保留，但不能据内部崩溃得出科学否定。
+- 环境安装与修复由维护系统负责。`environment_error` 且 `retryable=false` 时保留 Job ID 和错误证据，使用其他可用路线；不自行安装依赖、修改工具源码或反复重试同一环境故障。
 - `lab show evaluation --verdict fail --failed-rule ipsae` 可筛选失败原因，`--failed-count 1` 可查近失；`lab show compare <ID> <ID>` 可比较对象；`lab show candidate_set <set> --members --sort-by metrics.<实际字段> --descending --limit <数量>` 可查看优先候选。先检查实际字段和排序方向。已有查询能回答的问题不要重复写胶水脚本。
 - candidate ID 表示序列，structure ID 表示一份坐标；一个候选有多个结构时，明确选择本次要用的 structure ID。MPNN 产生序列后，返回成员的 source_structure_id 指明父代骨架，repack 用这个 ID；源 B 链长度不匹配时不能强行套回 seed。
 - 工作目录是 campaign 的 scratch；相对文件参数仍相对于 campaign 根目录，输入文件放 `scratch/`。原始输入和正式产物只读，自己的 Python 分析和草稿可写在 scratch。

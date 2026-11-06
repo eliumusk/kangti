@@ -16,7 +16,11 @@
     "nvidia-cudnn-cu12": "9.1.0.70",
     "numpy": "1.26.4",
     "chex": "0.1.89",
-    "chai-lab": "0.6.1"
+    "chai-lab": "0.6.1",
+    "dm-haiku": "0.0.13",
+    "mdtraj": "1.10.3",
+    "ablang2": "0.2.1",
+    "rotary-embedding-torch": "0.8.9"
   },
   "files": [
     {
@@ -77,5 +81,6 @@
   "verification": {
     "host_import": "jax 0.5.3 CudaDevice / torch 2.6.0+cu124 cuda_available=True / colabdesign+germinal+pyrosetta 导入正常",
     "host_smoke": "runs/archive/studies/smokes/germinal-smoke/（CTLA4, run=vhh_ctla4_smoke, chai 后端）"
-  }
+  },
+  "runtime_lock": "assets/manifests/germinal-runtime.txt"
 }
