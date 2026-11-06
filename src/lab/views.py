@@ -14,6 +14,8 @@ def brief_job(value):
         summary['verdict_counts'] = dict(Counter(result['verdicts'].values()))
     if 'items' in result and 'candidate_set_id' not in result:
         summary['items'] = result['items']
+    if 'result' in result:
+        summary['result'] = result['result']  # environment-check evidence, not provenance
     error = value.get('error')
     return {'id': value['id'], 'operation': value['request']['operation'],
             'execution': value['execution'], 'phase': value['phase'], 'production': value['production'],
