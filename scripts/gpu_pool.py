@@ -20,7 +20,7 @@ from settings import load_config
 from utils import now, read_json, write_json
 
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8"]
-COMPUTE_IMAGE = "kangti-compute:20261105-r5"
+COMPUTE_IMAGE = "kangti-compute:20261107-r6"
 
 
 def remote(ip, argv, timeout=30):

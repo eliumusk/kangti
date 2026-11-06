@@ -10,6 +10,7 @@ import importlib.metadata
 import json
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -58,12 +59,23 @@ def check_gpu():
             "torch_cuda": torch.version.cuda, "cudnn": torch.backends.cudnn.version()}
 
 
+def check_native():
+    for name in ('DAlphaBall.gcc', 'dssp'):
+        binary = ROOT / 'assets/sources/germinal/params' / name
+        result = subprocess.run(['ldd', str(binary)], capture_output=True, text=True, timeout=10)
+        missing = [line.strip() for line in result.stdout.splitlines() if 'not found' in line]
+        if result.returncode or missing:
+            raise RuntimeError(f"Native dependencies for {name} are unavailable: "
+                               + '; '.join(missing or [result.stderr.strip()]))
+
+
 def main():
     try:
         packages = check_packages()
         if sys.argv[1:] == ["--check-packages"]:
             print(json.dumps({"packages": packages}), flush=True)
             return 0
+        check_native()
         gpu = check_gpu()
     except Exception as exc:
         print(FAILURE_PREFIX + f"{type(exc).__name__}: {exc}", file=sys.stderr, flush=True)

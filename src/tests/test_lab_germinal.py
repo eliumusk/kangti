@@ -10,7 +10,7 @@ from unittest.mock import patch
 from lab import Lab
 from lab.tools.base import ToolContext, ToolRequest
 from lab.tools.germinal import GerminalTool, _build_config_dir, _hotspot_residue, _settings
-from lab.tools.germinal_runtime import check_packages
+from lab.tools.germinal_runtime import check_packages, check_native
 from lab.jobs import Jobs, execute
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,6 +74,12 @@ class GerminalContractTests(unittest.TestCase):
         with patch('lab.tools.germinal_runtime.importlib.metadata.version',side_effect=pins.__getitem__), patch('lab.tools.germinal_runtime.importlib.metadata.distributions',return_value=[mixed]):
             with self.assertRaisesRegex(RuntimeError, 'CUDA 13 packages'):
                 check_packages()
+
+    def test_missing_native_library_fails_before_design(self):
+        result = subprocess.CompletedProcess([], 0, 'libgfortran.so.5 => not found\n', '')
+        with patch('lab.tools.germinal_runtime.subprocess.run',return_value=result):
+            with self.assertRaisesRegex(RuntimeError, 'DAlphaBall.*libgfortran'):
+                check_native()
 
     def test_environment_failure_survives_adapter_and_job_without_retry(self):
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ):

@@ -48,6 +48,12 @@ def main():
         time.sleep(20)
     pool=manifest['pool'];client=ComputeClient(pool['local_endpoint'],Path(pool['token_file']).read_text().strip())
     status=client.status()
+    # Lab cancellation can become terminal just before a remote worker posts
+    # its completion. Allow that cooperative shutdown to reach the controller.
+    deadline=time.monotonic()+60
+    while (status['jobs'].get('running',0) or status['jobs'].get('queued',0)) and time.monotonic()<deadline:
+        time.sleep(2)
+        status=client.status()
     if status['jobs'].get('running',0) or status['jobs'].get('queued',0):
         raise RuntimeError('Pool still has active work; refusing automatic teardown')
     write_json(root/'pool-final.json',status)
