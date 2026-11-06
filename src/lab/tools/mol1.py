@@ -51,8 +51,7 @@ class Mol1Tool:
         source = context.workspace.path(structure.strip())
         if not source.is_file():
             raise ValueError(f"structure is missing: {structure}")
-        selected = load_context(context.campaign.target, context.workspace.root,
-                                context.campaign.site)
+        selected = context.workspace.context()
         target = selected["target"]
         protocol = selected["reward"]["measurement_protocol"]
         if not isinstance(protocol.get("target_msa"), dict):

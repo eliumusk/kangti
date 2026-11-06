@@ -91,14 +91,14 @@ def science_registry() -> ToolRegistry:
 
 
 def _run_science(action: str, payload, context: ToolContext) -> ToolResult:
+    from utils import write_json
+    write_json(context.workspace.root / "inputs/science-context.json", context.workspace.context())
     payload = dict(payload or {})
     output = _output_path(context, payload.pop("output", None), action)
     arguments = _arguments(action, payload)
     argv = [
         sys.executable, str(ROOT / "src/tools.py"),
-        "--target", context.campaign.target,
-        "--site", context.campaign.site,
-        "--workspace", str(context.workspace.root),
+        "--context", str(context.workspace.root / "inputs/science-context.json"),
         action, "--output", output,
         *arguments,
     ]

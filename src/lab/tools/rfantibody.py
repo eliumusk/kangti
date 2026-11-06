@@ -75,7 +75,7 @@ class RfantibodyTool:
         gpus = list(config.get("gpu_ids") or ())
         if not gpus:
             raise ValueError("This campaign context has no GPUs")
-        target_pdb = ROOT / "targets" / context.campaign.target / "target.pdb"
+        target_pdb = Path(context.workspace.context()["target"]["antigen_structure_path"])
         hotspots = _hotspots(context)
         for path in (BIN / "rfdiffusion", BIN / "proteinmpnn", BIN / "rf2",
                      BIN / "qvextract", WEIGHTS, FRAMEWORK, target_pdb):
@@ -120,9 +120,7 @@ class RfantibodyTool:
         write_json(directory / "designs.json",
                    {"tool": self.name, "commit": COMMIT, **outputs})
         outputs["designs_index"] = _relative(context, directory / "designs.json")
-        status = "completed" if outputs["designs"] else "failed"
-        if status == "failed":
-            outputs["error"] = "RFantibody produced no candidate-ready designs"
+        status = "completed"
         artifacts = (_relative(context, directory),)
         return ToolResult(status=status, outputs=outputs, artifacts=artifacts)
 
@@ -150,15 +148,9 @@ def _pipeline(directory: Path, target_pdb: Path, hotspots: str,
 
 
 def _hotspots(context: ToolContext) -> str:
-    spec_path = ROOT / "targets" / context.campaign.target / "target.json"
-    spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    site = next((item for item in spec["targets"]
-                 if item["id"] == context.campaign.site), None)
-    if site is None:
-        raise ValueError(f"unknown site {context.campaign.site}")
-    hotspots = site.get("hotspots") or []
+    hotspots = context.workspace.context()["target"].get("hotspots") or []
     if not hotspots:
-        raise ValueError(f"target {context.campaign.target} has no hotspots for RFantibody")
+        raise ValueError("RFantibody requires target site hotspots")
     return ",".join(f"A{int(position)}" for position in hotspots)
 
 

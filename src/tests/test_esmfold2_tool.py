@@ -13,11 +13,9 @@ sys.path.insert(0, str(ROOT / "src"))
 
 class EsmFold2RegistrationTests(unittest.TestCase):
     def test_registered_in_lab_registry(self):
-        from lab.tools import lab_registry
-        registry = lab_registry()
-        names = registry.names()
-        self.assertIn("esmfold2", names)
-        self.assertIn("chai", names)  # sibling orthogonal predictor stays
+        from lab.registry import OPERATIONS
+        self.assertIn("measure.esmfold2", OPERATIONS)
+        self.assertIn("predict.chai", OPERATIONS)  # sibling orthogonal predictor stays
 
     def test_action_surface_is_predict_only(self):
         from lab.tools.esmfold2 import EsmFold2Tool
@@ -46,9 +44,9 @@ class EsmFold2RegistrationTests(unittest.TestCase):
 
     def test_cli_parser_accepts_esmfold2(self):
         from lab.cli import parser
-        args = parser().parse_args(["esmfold2", "--structure", "c.pdb"])
-        self.assertEqual(args.command, "esmfold2")
-        self.assertEqual(args.structure, "c.pdb")
+        args = parser().parse_args(["measure", "--method", "esmfold2", "--experiment", "exp-test", "--input", "struct-test"])
+        self.assertEqual(args.method, "esmfold2")
+        self.assertEqual(args.refs, ["struct-test"])
 
 
 if __name__ == "__main__":

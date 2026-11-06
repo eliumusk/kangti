@@ -1,339 +1,193 @@
-"""Agent-facing facade over the lab journal.
-
-This is intentionally not a policy engine. It records experiments, candidates,
-evaluations and observations; the agent decides why and when to create them.
-"""
+"""Scientific object service. No search policy and no compatibility state."""
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import asdict
-import threading
+from dataclasses import replace
+import hashlib
+from pathlib import Path
 import uuid
 
-from utils import digest, now
-
-from .domain import (
-    AMINO_ACIDS,
-    EVALUATION_COMPLETED,
-    EVALUATION_FAILED,
-    EVALUATION_REQUESTED,
-    EXPERIMENT_ABANDONED,
-    EXPERIMENT_COMPLETED,
-    EXPERIMENT_RUNNING,
-    TOOL_COMPLETED,
-    TOOL_FAILED,
-    TOOL_RUNNING,
-    Campaign,
-    Candidate,
-    Evaluation,
-    Experiment,
-    Observation,
-    ToolRun,
-)
-from .journal import Journal
-from .memory import CampaignMemory
+from utils import digest, file_hash, now
+from .domain import (Candidate, CandidateSet, Campaign, Evidence, Evaluation, Experiment,
+                     Measurement, Note, Prediction, Structure)
+from .store import Store
 from .workspace import Workspace
 
 
-class Lab:
-    def __init__(self, workspace: Workspace, journal: Journal, memory: CampaignMemory):
-        self.workspace = workspace
-        self.journal = journal
-        self.memory = memory
-        self._write_lock = threading.RLock()
-
-    @classmethod
-    def initialize(cls, root, target: str, site: str, *, metadata=None,
-                   context=None, kind="experiment") -> "Lab":
-        if not isinstance(target, str) or not target.strip():
-            raise ValueError("target must be a non-empty string")
-        if not isinstance(site, str) or not site.strip():
-            raise ValueError("site must be a non-empty string")
-        campaign = Campaign(
-            id=f"campaign-{uuid.uuid4().hex[:12]}",
-            target=target.strip(),
-            site=site.strip(),
-            created_at=now(),
-            metadata=dict(metadata or {}),
-            kind=kind,
-        )
-        workspace = Workspace.initialize(root, campaign, context)
-        return cls(workspace, workspace.journal(), CampaignMemory(campaign))
-
-    @classmethod
-    def open(cls, root) -> "Lab":
-        workspace = Workspace.open(root)
-        return cls(workspace, workspace.journal(), CampaignMemory.load(workspace))
-
-    @property
-    def campaign(self) -> Campaign:
-        return self.memory.campaign
-
-    def start_experiment(self, hypothesis: str, *, tags=()) -> Experiment:
-        hypothesis = _text(hypothesis, "hypothesis")
-        experiment = Experiment(
-            id=f"exp-{uuid.uuid4().hex[:12]}",
-            campaign_id=self.campaign.id,
-            hypothesis=hypothesis,
-            created_at=now(),
-            tags=tuple(_strings(tags, "tag")),
-        )
-        self._append("experiment_started", {"experiment": asdict(experiment)})
-        return experiment
-
-    def register_candidates(self, experiment_id: str, items) -> list[Candidate]:
-        self._running_experiment(experiment_id)
-        items = list(items)
-        if not items:
-            raise ValueError("at least one candidate is required")
-        registered_at = now()
-        prepared: list[Candidate] = []
-        batch_ids: set[str] = set()
-        for item in items:
-            if not isinstance(item, dict):
-                raise ValueError("each candidate must be an object")
-            sequence = _sequence(item.get("sequence"))
-            structure_file = _text(item.get("structure_file"), "structure_file")
-            source = self.workspace.path(structure_file)
-            if not source.is_file():
-                raise ValueError(f"candidate structure does not exist: {structure_file}")
-            if source.stat().st_size == 0:
-                raise ValueError(f"candidate structure is empty: {structure_file}")
-            parent_ids = tuple(dict.fromkeys(_strings(item.get("parent_ids"), "parent_id")))
-            for parent_id in parent_ids:
-                if parent_id not in self.memory.candidates and parent_id not in batch_ids:
-                    raise ValueError(f"candidate references unknown parent: {parent_id}")
-            structure_sha256, frozen_file = self.workspace.freeze_structure(source)
-            candidate = Candidate(
-                id=_candidate_id(sequence, structure_sha256),
-                campaign_id=self.campaign.id,
-                sequence=sequence,
-                structure_file=frozen_file,
-                structure_sha256=structure_sha256,
-                created_at=registered_at,
-                parent_ids=parent_ids,
-                origin=_mapping(item.get("origin"), "origin"),
-                metadata=_mapping(item.get("metadata"), "metadata"),
-                source_structure_file=source.relative_to(self.workspace.root).as_posix(),
-            )
-            existing = self.memory.candidates.get(candidate.id)
-            if existing is not None and not _same_candidate(candidate, [existing]):
-                raise ValueError(f"candidate content already exists with different lineage: "
-                                 f"{candidate.id}")
-            if candidate.id in batch_ids and not _same_candidate(candidate, prepared):
-                raise ValueError(f"batch contains conflicting candidate: {candidate.id}")
-            batch_ids.add(candidate.id)
-            prepared.append(candidate)
-
-        result = []
-        for candidate in _unique(prepared):
-            if experiment_id not in self.memory.candidate_experiments.get(candidate.id, set()):
-                self._append("candidate_registered", {
-                    "experiment_id": experiment_id,
-                    "candidate": asdict(candidate),
-                })
-            result.append(self.memory.candidates[candidate.id])
-        return result
-
-    def request_evaluations(self, experiment_id: str, candidate_ids, *,
-                            protocol: str | None = None,
-                            reuse: bool = False) -> list[Evaluation]:
-        self._running_experiment(experiment_id)
-        candidate_ids = list(dict.fromkeys(candidate_ids))
-        if not candidate_ids:
-            raise ValueError("at least one candidate is required")
-        for candidate_id in candidate_ids:
-            if candidate_id not in self.memory.candidates:
-                raise ValueError(f"unknown candidate: {candidate_id}")
-            if experiment_id not in self.memory.candidate_experiments[candidate_id]:
-                raise ValueError(f"candidate is not registered in experiment: {candidate_id}")
-        normalized_protocol = _text(protocol, "protocol") if protocol is not None else None
-        existing = {}
-        if reuse:
-            for evaluation in self.memory.evaluations_for(experiment_id=experiment_id):
-                if (evaluation.candidate_id not in candidate_ids or
-                        evaluation.protocol != normalized_protocol):
-                    continue
-                if evaluation.status == EVALUATION_COMPLETED:
-                    existing[evaluation.candidate_id] = evaluation
-                elif (evaluation.status == EVALUATION_REQUESTED and
-                      evaluation.candidate_id not in existing):
-                    existing[evaluation.candidate_id] = evaluation
-
-        result = []
-        for candidate_id in candidate_ids:
-            evaluation = existing.get(candidate_id)
-            if evaluation is None:
-                evaluation = Evaluation(
-                    id=f"eval-{uuid.uuid4().hex[:12]}",
-                    campaign_id=self.campaign.id,
-                    experiment_id=experiment_id,
-                    candidate_id=candidate_id,
-                    requested_at=now(),
-                    protocol=normalized_protocol,
-                )
-                self._append("evaluation_requested", {"evaluation": asdict(evaluation)})
-            result.append(evaluation)
-        return result
-
-    def complete_evaluation(self, evaluation_id: str, *, status: str,
-                            verdict: str | None = None, failed_rules=(),
-                            checks=None, artifacts=None) -> Evaluation:
-        if status not in (EVALUATION_COMPLETED, EVALUATION_FAILED):
-            raise ValueError(f"invalid evaluation status: {status}")
-        evaluation = self.memory.evaluations.get(evaluation_id)
-        if evaluation is None:
-            raise ValueError(f"unknown evaluation: {evaluation_id}")
-        if evaluation.status != EVALUATION_REQUESTED:
-            raise ValueError(f"evaluation is already closed: {evaluation_id}")
-        self._append("evaluation_completed", {
-            "evaluation_id": evaluation_id,
-            "status": status,
-            "completed_at": now(),
-            "verdict": verdict,
-            "failed_rules": _strings(failed_rules, "failed_rules"),
-            "checks": _mapping(checks, "checks"),
-            "artifacts": _mapping(artifacts, "artifacts"),
-        })
-        return self.memory.evaluations[evaluation_id]
-
-    def record_observation(self, experiment_id: str, text: str, *, evidence=()) -> Observation:
-        self._experiment(experiment_id)
-        observation = Observation(
-            id=f"obs-{uuid.uuid4().hex[:12]}",
-            campaign_id=self.campaign.id,
-            experiment_id=experiment_id,
-            text=_text(text, "text"),
-            created_at=now(),
-            evidence=tuple(_strings(evidence, "evidence")),
-        )
-        self._append("observation_recorded", {"observation": asdict(observation)})
-        return observation
-
-    def start_tool_run(self, tool: str, action: str, request=None, *,
-                       experiment_id: str | None = None) -> ToolRun:
-        if experiment_id is not None:
-            self._experiment(experiment_id)
-        tool_run = ToolRun(
-            id=f"toolrun-{uuid.uuid4().hex[:12]}",
-            campaign_id=self.campaign.id,
-            tool=_text(tool, "tool"),
-            action=_text(action, "action"),
-            created_at=now(),
-            experiment_id=experiment_id,
-            request=_mapping(request, "request"),
-        )
-        self._append("tool_started", {"tool_run": asdict(tool_run)})
-        return tool_run
-
-    def complete_tool_run(self, tool_run_id: str, *, status: str,
-                          outputs=None, artifacts=(), error: str | None = None) -> ToolRun:
-        if status not in (TOOL_COMPLETED, TOOL_FAILED):
-            raise ValueError(f"invalid tool run status: {status}")
-        tool_run = self.memory.tool_runs.get(tool_run_id)
-        if tool_run is None:
-            raise ValueError(f"unknown tool run: {tool_run_id}")
-        if tool_run.status != TOOL_RUNNING:
-            raise ValueError(f"tool run is already closed: {tool_run_id}")
-        artifact_paths = _strings(artifacts, "artifacts")
-        for relative in artifact_paths:
-            if not self.workspace.path(relative).exists():
-                raise ValueError(f"tool artifact does not exist: {relative}")
-        self._append("tool_completed", {
-            "tool_run_id": tool_run_id,
-            "status": status,
-            "completed_at": now(),
-            "outputs": _mapping(outputs, "outputs"),
-            "artifacts": artifact_paths,
-            "error": _text(error, "error") if error is not None else None,
-        })
-        return self.memory.tool_runs[tool_run_id]
-
-    def close_experiment(self, experiment_id: str, conclusion: str, *,
-                         abandoned: bool = False) -> Experiment:
-        self._running_experiment(experiment_id)
-        status = EXPERIMENT_ABANDONED if abandoned else EXPERIMENT_COMPLETED
-        self._append("experiment_completed", {
-            "experiment_id": experiment_id,
-            "status": status,
-            "closed_at": now(),
-            "conclusion": _text(conclusion, "conclusion"),
-        })
-        return self.memory.experiments[experiment_id]
-
-    def status(self) -> dict:
-        return self.memory.summary()
-
-    def _experiment(self, experiment_id: str) -> Experiment:
-        experiment = self.memory.experiments.get(experiment_id)
-        if experiment is None:
-            raise ValueError(f"unknown experiment: {experiment_id}")
-        return experiment
-
-    def _running_experiment(self, experiment_id: str) -> Experiment:
-        experiment = self._experiment(experiment_id)
-        if experiment.status != EXPERIMENT_RUNNING:
-            raise ValueError(f"experiment is not running: {experiment_id}")
-        return experiment
-
-    def _append(self, event_type: str, data: dict) -> dict:
-        with self._write_lock:
-            event = self.journal.append(event_type, data)
-            self.memory.apply(event)
-            return event
+def new_id(prefix):
+    return f"{prefix}-{uuid.uuid4().hex[:16]}"
 
 
-def _candidate_id(sequence: str, structure_sha256: str) -> str:
-    value = digest({"sequence": sequence, "structure_sha256": structure_sha256})
-    return f"cand-{value[:16]}"
-
-
-def _sequence(value) -> str:
-    if not isinstance(value, str) or not value:
-        raise ValueError("sequence must be a non-empty string")
-    sequence = value.strip().upper()
-    if set(sequence) - set(AMINO_ACIDS):
-        raise ValueError("sequence contains non-amino-acid characters")
-    return sequence
-
-
-def _text(value, name: str) -> str:
+def text(value, name):
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{name} must be a non-empty string")
+        raise ValueError(f"{name} must be a nonempty string")
     return value.strip()
 
 
-def _strings(values, name: str) -> list[str]:
-    if values is None:
-        return []
-    if isinstance(values, (str, bytes)):
-        raise ValueError(f"{name} must be a sequence of strings")
-    return [_text(value, name) for value in values]
+class Lab:
+    def __init__(self, workspace):
+        self.workspace = workspace
+        self.campaign = workspace.campaign()
+        self.store = Store(workspace.root)
 
+    @classmethod
+    def initialize(cls, root, target, site, *, kind="experiment"):
+        from .contract import build
+        root = Path(root).resolve()
+        if root.exists() and any(root.iterdir()):
+            raise ValueError("New campaign directory must be empty")
+        root.mkdir(parents=True, exist_ok=True)
+        context = build(target, site, root)
+        campaign = Campaign(id=new_id("campaign"), target=target, site=site, kind=kind,
+                            created_at=now(), contract_sha256=digest(context))
+        return cls(Workspace.initialize(root, campaign, context))
 
-def _mapping(value, name: str) -> dict:
-    if value is None:
-        return {}
-    if not isinstance(value, Mapping):
-        raise ValueError(f"{name} must be an object")
-    return dict(value)
+    @classmethod
+    def open(cls, root):
+        return cls(Workspace.open(root))
 
+    def get(self, object_id, cls=None):
+        value = self.store.read().get(object_id)
+        if value is None or (cls is not None and not isinstance(value, cls)):
+            raise ValueError(f"Unknown {cls.kind if cls else 'object'}: {object_id}")
+        return value
 
-def _unique(candidates: list[Candidate]) -> list[Candidate]:
-    seen, result = set(), []
-    for candidate in candidates:
-        if candidate.id not in seen:
-            seen.add(candidate.id)
-            result.append(candidate)
-    return result
+    def list(self, kind=None):
+        return [item for item in self.store.read().values() if kind is None or item.kind == kind]
 
+    def start_experiment(self, hypothesis):
+        obj = Experiment(id=new_id("exp"), created_at=now(), hypothesis=text(hypothesis, "hypothesis"))
+        self.store.put(obj)
+        return obj
 
-def _same_candidate(candidate: Candidate, prepared: list[Candidate]) -> bool:
-    for existing in prepared:
-        if existing.id != candidate.id:
-            continue
-        return (existing.sequence == candidate.sequence and
-                existing.structure_sha256 == candidate.structure_sha256 and
-                existing.structure_file == candidate.structure_file and
-                existing.parent_ids == candidate.parent_ids)
-    return False
+    def close_experiment(self, experiment_id, conclusion, *, abandoned=False):
+        def close(state):
+            obj = self._experiment(state, experiment_id)
+            result = replace(obj, conclusion=text(conclusion, "conclusion"), closed_at=now(),
+                             status="abandoned" if abandoned else "completed")
+            return [result], result
+        return self.store.transaction(close)
+
+    @staticmethod
+    def _experiment(state, experiment_id):
+        obj = state.get(experiment_id)
+        if not isinstance(obj, Experiment) or obj.status != "running":
+            raise ValueError(f"Experiment is missing or closed: {experiment_id}")
+        return obj
+
+    def note(self, experiment_id, message, evidence_ids=()):
+        obj = Note(id=new_id("note"), created_at=now(), experiment_id=experiment_id,
+                   text=text(message, "text"), evidence_ids=list(evidence_ids))
+        self.store.put(obj)
+        return obj
+
+    def import_evidence(self, title, source, content=""):
+        self._source(source)
+        obj = Evidence(id=new_id("evidence"), created_at=now(), title=text(title, "title"),
+                       source=source, text=content)
+        self.store.put(obj)
+        return obj
+
+    @staticmethod
+    def _source(source):
+        if not isinstance(source, dict) or not any(source.get(k) for k in ("url", "citation", "tool", "description")):
+            raise ValueError("Source must include a URL, citation, tool or description")
+
+    def register_batch(self, experiment_id, method, items, *, parameters=None,
+                       source=None, rejected=(), job_id=None, role="design"):
+        """Validate the whole batch before writing candidates, structures and set atomically."""
+        from biology.structures import pdb_sequences
+        self._source(source)
+        target_sequence = self.workspace.context()["target"]["chain_sequences"]["A"]
+        proposals = []
+        for item in items:
+            if not isinstance(item, dict):
+                raise ValueError("Each batch item must be an object")
+            sequence = text(item.get("sequence"), "sequence").upper()
+            sha = hashlib.sha256(sequence.encode()).hexdigest()
+            candidate = Candidate(id=f"cand-{sha[:24]}", created_at=now(), sequence=sequence, sequence_sha256=sha)
+            structures = []
+            if item.get("structure_file"):
+                raw = Path(item["structure_file"])
+                path = raw if raw.is_absolute() else self.workspace.path(str(raw))
+                if path.suffix.lower() != ".pdb":
+                    raise ValueError("Normalize structure with structure prepare before registering it")
+                chains = pdb_sequences(path)
+                if chains != {"A": target_sequence, "B": sequence}:
+                    raise ValueError("Structure does not match campaign antigen and candidate sequence")
+                frozen, struct_sha = self.workspace.freeze(path)
+                origin = dict(item.get("source") or source)
+                origin["input_sha256"] = struct_sha
+                structure = Structure(id=new_id("struct"), created_at=now(), candidate_id=candidate.id,
+                                      path=frozen, sha256=struct_sha, role=role, chains=chains, source=origin,
+                                      parent_id=item.get("parent_structure_id"))
+                structures.append(structure)
+            member = {"candidate_id": candidate.id, "structure_id": structures[0].id if structures else None,
+                      "parent_ids": list(item.get("parent_ids") or []), "source": dict(item.get("source") or source),
+                      "metrics": dict(item.get("metrics") or {})}
+            proposals.append((candidate, structures, member))
+        batch = CandidateSet(id=new_id("set"), created_at=now(), experiment_id=experiment_id,
+                             method=text(method, "method"), items=[p[2] for p in proposals],
+                             parameters=dict(parameters or {}), source=source, rejected=list(rejected), job_id=job_id)
+        def prepare(state):
+            self._experiment(state, experiment_id)
+            records = []
+            known = set(state)
+            for candidate, structures, member in proposals:
+                if candidate.id not in known:
+                    records.append(candidate)
+                    known.add(candidate.id)
+                elif candidate.id in state and state[candidate.id].sequence != candidate.sequence:
+                    raise ValueError("Candidate hash collision")
+                records.extend(structures)
+            records.append(batch)
+            return records, batch
+        return self.store.transaction(prepare)
+
+    def resolve(self, refs, *, structure_id=None, require_structure=True, allow_prediction=False):
+        """Resolve explicit object/set IDs without choosing among ambiguous poses."""
+        state = self.store.read()
+        selected = []
+        for ref in refs:
+            obj = state.get(ref)
+            if isinstance(obj, CandidateSet):
+                selected.extend({"candidate_id": i["candidate_id"], "structure_id": i.get("structure_id")} for i in obj.items)
+            elif isinstance(obj, Structure):
+                selected.append({"candidate_id": obj.candidate_id, "structure_id": obj.id})
+            elif isinstance(obj, Candidate):
+                options = [s for s in state.values() if isinstance(s, Structure) and s.candidate_id == obj.id
+                           and (allow_prediction or s.role != "prediction")]
+                if structure_id:
+                    options = [s for s in options if s.id == structure_id]
+                    if not options:
+                        raise ValueError("Selected structure does not belong to candidate")
+                if require_structure and len(options) != 1:
+                    raise ValueError(f"Candidate {obj.id} has {len(options)} eligible structures; select a Structure ID")
+                selected.append({"candidate_id": obj.id, "structure_id": options[0].id if len(options) == 1 else None})
+            else:
+                raise ValueError(f"Expected candidate, structure or set ID: {ref}")
+        result, seen = [], set()
+        for item in selected:
+            candidate = state[item["candidate_id"]]
+            structure = state.get(item["structure_id"])
+            if require_structure and structure is None:
+                raise ValueError(f"Candidate {candidate.id} has no structure; use structure repack/prepare")
+            if structure is not None and not allow_prediction and structure.role == "prediction":
+                raise ValueError("Prediction output cannot be substituted as an original design")
+            key = (candidate.id, structure.id if structure else None)
+            if key in seen:
+                continue
+            seen.add(key)
+            if structure and file_hash(self.workspace.path(structure.path)) != structure.sha256:
+                raise ValueError("Immutable structure artifact has changed")
+            result.append((candidate, structure))
+        return result
+
+    def summary(self):
+        from collections import Counter
+        state = self.store.read()
+        evaluations = [x for x in state.values() if isinstance(x, Evaluation)]
+        return {"campaign": self.campaign.id, "target": self.campaign.target, "site": self.campaign.site,
+                "ruleset": "v4", "contract_sha256": self.campaign.contract_sha256,
+                "objects": dict(Counter(x.kind for x in state.values())),
+                "verdicts": dict(Counter(x.verdict for x in evaluations)),
+                "unique_pass_candidates": len({x.candidate_id for x in evaluations if x.verdict == "pass"})}

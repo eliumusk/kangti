@@ -13,9 +13,9 @@ sys.path.insert(0, str(ROOT / "src"))
 
 class Bindcraft2RegistrationTests(unittest.TestCase):
     def test_registered_in_lab_registry(self):
-        from lab.tools import lab_registry
-        names = lab_registry().names()
-        for expected in ("bindcraft2", "boltzgen", "esmfold2", "chai"):
+        from lab.registry import OPERATIONS
+        names = OPERATIONS
+        for expected in ("generate.bindcraft2", "generate.boltzgen", "measure.esmfold2", "predict.chai"):
             self.assertIn(expected, names)
 
     def test_action_surface_is_design_only(self):
@@ -27,7 +27,7 @@ class Bindcraft2RegistrationTests(unittest.TestCase):
 
 class Bindcraft2SettingsTests(unittest.TestCase):
     def _context(self, target="gsn"):
-        return type("C", (), {"campaign": type("M", (), {"target": target})()})()
+        return type("C", (), {"workspace": type("W", (), {"context": lambda self: {"target": {"hotspots": [85, 74, 83]}}})()})()
 
     def test_defaults_from_target_spec(self):
         from lab.tools.bindcraft2 import _settings
@@ -60,9 +60,9 @@ class Bindcraft2SettingsTests(unittest.TestCase):
 class Bindcraft2CliTests(unittest.TestCase):
     def test_cli_parser_accepts_bindcraft2(self):
         from lab.cli import parser
-        args = parser().parse_args(["bindcraft2", "--final-designs", "3",
+        args = parser().parse_args(["generate", "--method", "bindcraft2", "--experiment", "exp-test", "--final-designs", "3",
                                     "--max-trajectories", "60"])
-        self.assertEqual(args.command, "bindcraft2")
+        self.assertEqual((args.command, args.method), ("generate", "bindcraft2"))
         self.assertEqual(args.final_designs, 3)
         self.assertEqual(args.max_trajectories, 60)
 

@@ -70,7 +70,7 @@ class BoltzgenTool:
         if not gpus:
             raise ValueError("This campaign context has no GPUs")
 
-        target = ROOT / "targets" / context.campaign.target / "target.pdb"
+        target = Path(context.workspace.context()["target"]["antigen_structure_path"])
         scaffold = SCAFFOLDS[settings["scaffold"]]
         if not EXECUTABLE.is_file():
             raise ValueError(f"BoltzGen executable is missing: {EXECUTABLE}")
@@ -149,9 +149,7 @@ class BoltzgenTool:
                      _relative(context, directory / "step.json"))
         if outputs.get("metrics_csv"):
             artifacts += (_relative(context, context.workspace.path(outputs["metrics_csv"])),)
-        status = "completed" if outputs["designs"] else "failed"
-        if status == "failed":
-            outputs["error"] = "BoltzGen produced no candidate-ready designs"
+        status = "completed"
         return ToolResult(status=status, outputs=outputs, artifacts=artifacts)
 
 

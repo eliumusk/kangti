@@ -1,121 +1,186 @@
-"""Pure domain objects for the agent-native lab.
-
-No disk access, no subprocesses, no strategy. These records are the stable vocabulary
-shared by the journal, memory, tools and evaluator.
-"""
+"""Schema 2 scientific records. Coordinates, predictions and verdicts are distinct."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import asdict, dataclass, field, fields
+from typing import Any, ClassVar
 
-SCHEMA_VERSION = 1
-
-CAMPAIGN_EXPERIMENT = "experiment"
-CAMPAIGN_TEST = "test"
-CAMPAIGN_KINDS = frozenset({CAMPAIGN_EXPERIMENT, CAMPAIGN_TEST})
-
-EXPERIMENT_RUNNING = "running"
-EXPERIMENT_COMPLETED = "completed"
-EXPERIMENT_ABANDONED = "abandoned"
-EXPERIMENT_STATUSES = frozenset({EXPERIMENT_RUNNING, EXPERIMENT_COMPLETED, EXPERIMENT_ABANDONED})
-
-EVALUATION_REQUESTED = "requested"
-EVALUATION_COMPLETED = "completed"
-EVALUATION_FAILED = "failed"
-EVALUATION_STATUSES = frozenset({EVALUATION_REQUESTED, EVALUATION_COMPLETED, EVALUATION_FAILED})
-
-TOOL_RUNNING = "running"
-TOOL_COMPLETED = "completed"
-TOOL_FAILED = "failed"
-TOOL_STATUSES = frozenset({TOOL_RUNNING, TOOL_COMPLETED, TOOL_FAILED})
-
+SCHEMA_VERSION = 2
 AMINO_ACIDS = frozenset("ACDEFGHIKLMNPQRSTVWY")
+EXECUTION_STATES = frozenset({"queued", "running", "succeeded", "failed", "cancelled", "timed_out", "interrupted"})
+TERMINAL_STATES = EXECUTION_STATES - {"queued", "running"}
+PRODUCTION_STATES = frozenset({"not_applicable", "produced", "empty", "partial"})
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
+class Record:
+    kind: ClassVar[str]
+    id: str
+    created_at: str
+
+    def to_dict(self) -> dict:
+        return {"kind": self.kind, **asdict(self)}
+
+
+@dataclass(frozen=True, kw_only=True)
 class Campaign:
     id: str
     target: str
     site: str
     created_at: str
+    contract_sha256: str
+    kind: str = "experiment"
     schema_version: int = SCHEMA_VERSION
-    metadata: dict[str, Any] = field(default_factory=dict)
-    kind: str = CAMPAIGN_EXPERIMENT
 
     def __post_init__(self):
-        if self.kind not in CAMPAIGN_KINDS:
-            raise ValueError(f"Unsupported campaign kind: {self.kind!r}")
+        if self.schema_version != SCHEMA_VERSION:
+            raise ValueError("Unsupported campaign schema; import selected inputs into a new campaign")
+        if self.kind not in {"experiment", "test"}:
+            raise ValueError("Campaign kind must be experiment or test")
 
 
-@dataclass(frozen=True)
-class Experiment:
-    id: str
-    campaign_id: str
+@dataclass(frozen=True, kw_only=True)
+class Experiment(Record):
+    kind: ClassVar[str] = "experiment"
     hypothesis: str
-    created_at: str
-    status: str = EXPERIMENT_RUNNING
-    closed_at: str | None = None
+    status: str = "running"
     conclusion: str | None = None
-    tags: tuple[str, ...] = ()
+    closed_at: str | None = None
 
 
-@dataclass(frozen=True)
-class Candidate:
-    """A sequence plus a concrete structure, identified by their content.
-
-    The same content can be registered in more than one experiment; that relationship
-    lives in memory, not in the candidate record.
-    """
-
-    id: str
-    campaign_id: str
+@dataclass(frozen=True, kw_only=True)
+class Candidate(Record):
+    kind: ClassVar[str] = "candidate"
     sequence: str
-    structure_file: str
-    structure_sha256: str
-    created_at: str
-    parent_ids: tuple[str, ...] = ()
-    origin: dict[str, Any] = field(default_factory=dict)
-    metadata: dict[str, Any] = field(default_factory=dict)
-    source_structure_file: str | None = None
+    sequence_sha256: str
+
+    def __post_init__(self):
+        if not self.sequence or set(self.sequence) - AMINO_ACIDS:
+            raise ValueError("Candidate needs a nonempty canonical amino-acid sequence")
 
 
-@dataclass(frozen=True)
-class Evaluation:
-    id: str
-    campaign_id: str
-    experiment_id: str
+@dataclass(frozen=True, kw_only=True)
+class Structure(Record):
+    kind: ClassVar[str] = "structure"
     candidate_id: str
-    requested_at: str
-    protocol: str | None = None
-    status: str = EVALUATION_REQUESTED
-    completed_at: str | None = None
-    verdict: str | None = None
-    failed_rules: tuple[str, ...] = ()
-    checks: dict[str, Any] = field(default_factory=dict)
-    artifacts: dict[str, Any] = field(default_factory=dict)
+    path: str
+    sha256: str
+    role: str
+    chains: dict[str, str]
+    source: dict[str, Any]
+    parent_id: str | None = None
+
+    def __post_init__(self):
+        if self.role not in {"design", "reference", "prediction"}:
+            raise ValueError("Structure role must be design, reference or prediction")
 
 
-@dataclass(frozen=True)
-class Observation:
-    id: str
-    campaign_id: str
+@dataclass(frozen=True, kw_only=True)
+class CandidateSet(Record):
+    kind: ClassVar[str] = "candidate_set"
+    experiment_id: str
+    method: str
+    items: list[dict[str, Any]]
+    parameters: dict[str, Any] = field(default_factory=dict)
+    rejected: list[dict[str, Any]] = field(default_factory=list)
+    source: dict[str, Any] = field(default_factory=dict)
+    job_id: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Prediction(Record):
+    kind: ClassVar[str] = "prediction"
+    candidate_id: str
+    structure_id: str
+    model: str
+    protocol: dict[str, Any]
+    metrics: dict[str, Any]
+    source: dict[str, Any]
+    input_structure_id: str | None = None
+    job_id: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Measurement(Record):
+    kind: ClassVar[str] = "measurement"
+    candidate_id: str
+    structure_id: str
+    method: str
+    values: dict[str, Any]
+    definitions: dict[str, str]
+    source: dict[str, Any]
+    job_id: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Evaluation(Record):
+    kind: ClassVar[str] = "evaluation"
+    candidate_id: str
+    structure_id: str
+    experiment_id: str
+    contract_sha256: str
+    verdict: str
+    checks: dict[str, Any]
+    failed_rules: list[str]
+    source: dict[str, Any]
+    job_id: str | None = None
+
+    def __post_init__(self):
+        if self.verdict not in {"pass", "fail", "incomplete"}:
+            raise ValueError("V4 verdict must be pass, fail or incomplete")
+
+
+@dataclass(frozen=True, kw_only=True)
+class Evidence(Record):
+    kind: ClassVar[str] = "evidence"
+    title: str
+    source: dict[str, Any]
+    text: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
+class Note(Record):
+    kind: ClassVar[str] = "note"
     experiment_id: str
     text: str
-    created_at: str
-    evidence: tuple[str, ...] = ()
+    evidence_ids: list[str] = field(default_factory=list)
 
 
-@dataclass(frozen=True)
-class ToolRun:
-    id: str
-    campaign_id: str
-    tool: str
-    action: str
-    created_at: str
-    experiment_id: str | None = None
-    status: str = TOOL_RUNNING
-    completed_at: str | None = None
-    request: dict[str, Any] = field(default_factory=dict)
-    outputs: dict[str, Any] = field(default_factory=dict)
-    artifacts: tuple[str, ...] = ()
-    error: str | None = None
+@dataclass(frozen=True, kw_only=True)
+class Job(Record):
+    kind: ClassVar[str] = "job"
+    request: dict[str, Any]
+    request_sha256: str
+    idempotency_key: str
+    execution: str = "queued"
+    production: str = "not_applicable"
+    phase: str = "queued"
+    result: dict[str, Any] = field(default_factory=dict)
+    error: dict[str, Any] | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
+    heartbeat_at: str | None = None
+    pid: int | None = None
+    process_identity: str | None = None
+    host: str | None = None
+    cancellation_requested: bool = False
+    revision: int = 0
+
+    def __post_init__(self):
+        if self.execution not in EXECUTION_STATES or self.production not in PRODUCTION_STATES:
+            raise ValueError("Invalid execution or production state")
+
+
+RECORD_TYPES = {t.kind: t for t in (Experiment, Candidate, Structure, CandidateSet,
+                                   Prediction, Measurement, Evaluation, Evidence, Note, Job)}
+
+
+def decode(value: dict) -> Record:
+    if not isinstance(value, dict) or value.get("kind") not in RECORD_TYPES:
+        raise ValueError("Unknown record kind")
+    cls = RECORD_TYPES[value["kind"]]
+    if set(value) - {"kind", *(f.name for f in fields(cls))}:
+        raise ValueError(f"Unexpected fields in {cls.kind}")
+    obj = cls(**{k: v for k, v in value.items() if k != "kind"})
+    if not isinstance(obj.id, str) or not obj.id or not obj.created_at:
+        raise ValueError("Record identity and timestamp are required")
+    return obj

@@ -75,7 +75,7 @@ class GerminalTool:
         if not gpus:
             raise ValueError("This campaign context has no GPUs")
         spec = _site_spec(context)
-        target_pdb = ROOT / "targets" / context.campaign.target / "target.pdb"
+        target_pdb = Path(context.workspace.context()["target"]["antigen_structure_path"])
         for path in (PYTHON, RUNNER, SOURCE_CONFIGS / "run/vhh_pdl1.yaml",
                      SOURCE_CONFIGS / "filter", CHAI_DOWNLOADS, AF_PARAMS, target_pdb):
             if not path.exists():
@@ -127,9 +127,7 @@ class GerminalTool:
         outputs = base_outputs | outputs
         write_json(directory / "designs.json", {"tool": self.name, **outputs})
         outputs["designs_index"] = _relative(context, directory / "designs.json")
-        status = "completed" if outputs["designs"] else "failed"
-        if status == "failed":
-            outputs["error"] = "Germinal produced no candidate-ready designs"
+        status = "completed"
         return ToolResult(status=status, outputs=outputs,
                           artifacts=(_relative(context, directory),))
 
@@ -141,13 +139,7 @@ def germinal_registry() -> ToolRegistry:
 
 
 def _site_spec(context: ToolContext) -> dict:
-    spec_path = ROOT / "targets" / context.campaign.target / "target.json"
-    spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    site = next((item for item in spec["targets"]
-                 if item["id"] == context.campaign.site), None)
-    if site is None:
-        raise ValueError(f"unknown site {context.campaign.site}")
-    return site
+    return context.workspace.context()["target"]
 
 
 def _build_config_dir(work: Path, context: ToolContext, spec: dict,

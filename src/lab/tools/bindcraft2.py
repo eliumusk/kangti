@@ -90,7 +90,7 @@ class Bindcraft2Tool:
         for path, label in ((BINDCRAFT, "bindcraft CLI"), (AF2_PARAMS, "AF2 params")):
             if not path.exists():
                 raise ValueError(f"BindCraft2 {label} is missing: {path}")
-        target = ROOT / "targets" / context.campaign.target / "target.pdb"
+        target = Path(context.workspace.context()["target"]["antigen_structure_path"])
         if not target.is_file():
             raise ValueError(f"target structure is missing: {target}")
 
@@ -169,8 +169,8 @@ def _settings(payload, context: ToolContext) -> dict[str, Any]:
         raise ValueError("max_trajectories must be an integer in 1..200")
     hotspots = payload.get("hotspots")
     if hotspots is None:
-        spec = read_json(ROOT / "targets" / context.campaign.target / "target.json")
-        hotspots = ",".join(str(h) for h in spec["targets"][0].get("hotspots") or [])
+        site = context.workspace.context()["target"]
+        hotspots = ",".join(str(h) for h in site.get("hotspots") or [])
         if not hotspots:
             raise ValueError("no hotspots in the target spec; pass --hotspots")
     elif not isinstance(hotspots, str) or not hotspots.replace(",", "").strip().isdigit():

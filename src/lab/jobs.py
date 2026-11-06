@@ -1,0 +1,204 @@
+"""Durable operation jobs with idempotent submission and detached execution."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import replace
+import fcntl
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+from settings import ROOT
+from utils import digest, now
+from .domain import Job, TERMINAL_STATES
+from .lab import Lab, new_id
+from .registry import normalize, OPERATIONS
+
+
+def identity(pid):
+    try:
+        text = Path(f"/proc/{pid}/stat").read_text()
+        fields = text[text.rindex(")") + 2:].split()
+        if fields[0] == "Z":
+            return None
+        return fields[19]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+class Jobs:
+    def __init__(self, lab):
+        self.lab = lab
+        self.directory = lab.workspace.root / "jobs"
+        self.directory.mkdir(exist_ok=True)
+
+    def update(self, job_id, **changes):
+        def update(state):
+            old = state[job_id]
+            if old.execution in TERMINAL_STATES:
+                return [], old
+            new = replace(old, **changes, revision=old.revision + 1)
+            return [new], new
+        return self.lab.store.transaction(update)
+
+    def submit(self, request, *, key=None, new_attempt=False, launch=True):
+        request = normalize(request)
+        fingerprint = digest({"request": request, "contract": self.lab.campaign.contract_sha256})
+        key = key or fingerprint
+        if new_attempt:
+            key = f"{key}:{new_id('attempt')}"
+        def create(state):
+            existing = next((x for x in state.values() if isinstance(x, Job) and x.idempotency_key == key), None)
+            if existing:
+                if existing.request_sha256 != fingerprint:
+                    raise ValueError("Idempotency key already refers to a different request")
+                return [], existing
+            job = Job(id=new_id("job"), created_at=now(), request=request,
+                      request_sha256=fingerprint, idempotency_key=key)
+            return [job], job
+        job = self.lab.store.transaction(create)
+        if launch and job.execution == "queued":
+            self.start(job.id)
+        return self.get(job.id)
+
+    def start(self, job_id):
+        directory = self.directory / job_id
+        directory.mkdir(exist_ok=True)
+        # The runner takes a per-job flock before doing anything. Duplicate launch
+        # attempts cannot cause duplicate scientific calls.
+        with (directory / "runner.log").open("a") as log:
+            process = subprocess.Popen([sys.executable, "-m", "lab.jobs", "--root", str(self.lab.workspace.root),
+                                        "--run", job_id], cwd=ROOT,
+                                       env=os.environ | {"PYTHONPATH": str(ROOT / "src")},
+                                       stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                       start_new_session=True)
+        threading.Thread(target=process.wait, daemon=True).start()
+        return process.pid
+
+    def get(self, job_id):
+        job = self.lab.get(job_id, Job)
+        if job.execution == "running" and job.host == socket.gethostname():
+            if identity(job.pid) != job.process_identity:
+                job = self.update(job.id, execution="interrupted", phase="worker_lost", finished_at=now(),
+                                  production="partial" if job.result else "not_applicable",
+                                  error={"kind": "worker_lost", "stage": job.phase, "retryable": True,
+                                         "message": "Worker exited without a terminal result; partial artifacts are retained"})
+        return job
+
+    def list(self):
+        return [self.get(item.id) for item in self.lab.list("job")]
+
+    def recover(self):
+        recovered = []
+        for job in self.list():
+            if job.execution == "queued":
+                self.start(job.id)
+            recovered.append(self.get(job.id))
+        return recovered
+
+    def wait(self, job_id, timeout=30):
+        if not 0 <= timeout <= 60:
+            raise ValueError("wait timeout must be between 0 and 60 seconds")
+        deadline = time.monotonic() + timeout
+        while True:
+            job = self.get(job_id)
+            if job.execution in TERMINAL_STATES or time.monotonic() >= deadline:
+                return job
+            time.sleep(min(.2, max(0., deadline - time.monotonic())))
+
+    def cancel(self, job_id):
+        job = self.get(job_id)
+        if job.execution in TERMINAL_STATES:
+            return job
+        directory = self.directory / job.id
+        directory.mkdir(exist_ok=True)
+        (directory / "cancel").touch()
+        if job.execution == "queued":
+            return self.update(job.id, execution="cancelled", phase="cancelled", cancellation_requested=True,
+                               finished_at=now())
+        self.update(job.id, cancellation_requested=True)
+        # Cancellation is cooperative first: nested GPU/process calls see the
+        # file-backed event and release leases before their supervisor returns.
+        return self.wait(job.id, timeout=5)
+
+
+def execute(root, job_id):
+    lab = Lab.open(root)
+    jobs = Jobs(lab)
+    directory = jobs.directory / job_id
+    directory.mkdir(exist_ok=True)
+    with (directory / "execution.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        job = jobs.get(job_id)
+        if job.execution != "queued":
+            return
+        cancel_file = directory / "cancel"
+        os.environ["KANGTI_JOB_CANCEL_FILE"] = str(cancel_file)
+        os.environ["KANGTI_JOB_ID"] = job_id
+        jobs.update(job_id, execution="running", phase="starting", pid=os.getpid(),
+                    process_identity=identity(os.getpid()), host=socket.gethostname(),
+                    started_at=now(), heartbeat_at=now())
+        stopped = threading.Event()
+        expired = threading.Event()
+        timeout = OPERATIONS[job.request["operation"]].timeout
+        def watch():
+            deadline = time.monotonic() + timeout
+            while not stopped.wait(2):
+                if time.monotonic() >= deadline:
+                    expired.set()
+                    cancel_file.touch()
+                jobs.update(job_id, heartbeat_at=now())
+        def cancelled(signum, frame):
+            cancel_file.touch()
+        signal.signal(signal.SIGTERM, cancelled)
+        signal.signal(signal.SIGINT, cancelled)
+        thread = threading.Thread(target=watch, daemon=True)
+        thread.start()
+        def progress(phase, result=None):
+            if cancel_file.exists():
+                raise InterruptedError("Job cancellation requested")
+            changes = {"phase": phase, "heartbeat_at": now()}
+            if result is not None:
+                changes.update(result=result, production="partial")
+            jobs.update(job_id, **changes)
+        try:
+            from .operations import Operations
+            result = Operations(lab, progress).run(job.request, job_id)
+            terminal = "timed_out" if expired.is_set() else "cancelled" if cancel_file.exists() else "succeeded"
+            jobs.update(job_id, execution=terminal, phase=terminal, finished_at=now(),
+                        production=result["production"], result=result["data"])
+        except Exception as exc:
+            from .operations import ToolFailure
+            terminal = "timed_out" if expired.is_set() else "cancelled" if cancel_file.exists() else "failed"
+            current = jobs.get(job_id)
+            kind = "timeout" if expired.is_set() else "cancelled" if cancel_file.exists() else (
+                "invalid_input" if isinstance(exc, ValueError) else "tool_error")
+            error = {"kind": kind, "stage": getattr(exc, "stage", current.phase),
+                     "retryable": kind in {"timeout", "cancelled", "tool_error"},
+                     "message": str(exc), "details": getattr(exc, "details", {}),
+                     "partial_artifact_directory": str(directory.relative_to(lab.workspace.root))}
+            jobs.update(job_id, execution=terminal, phase=terminal, error=error, finished_at=now(),
+                        production="partial" if current.result else "not_applicable")
+        finally:
+            stopped.set()
+            thread.join(timeout=3)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--root", required=True)
+    p.add_argument("--run", required=True)
+    args = p.parse_args()
+    execute(args.root, args.run)
+
+
+if __name__ == "__main__":
+    main()

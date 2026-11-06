@@ -37,28 +37,18 @@ class CommandTool:
                                                  "payload": dict(request.payload)},
                   "argv": argv, "cwd": str(context.workspace.root), "started_at": now()}
         write_json(record_path, record)
-        try:
-            process = subprocess.run(argv, cwd=context.workspace.root, capture_output=True,
-                                     text=True, errors="replace", timeout=self.timeout)
-            stdout_path.write_text(process.stdout, encoding="utf-8")
-            stderr_path.write_text(process.stderr, encoding="utf-8")
-            status = "completed" if process.returncode == 0 else "failed"
-            outputs = {"returncode": process.returncode,
-                       "stdout_path": stdout_relative, "stderr_path": stderr_relative}
-            error = None
-        except subprocess.TimeoutExpired as exc:
-            stdout_path.write_text(_text(exc.stdout), encoding="utf-8")
-            stderr_path.write_text(_text(exc.stderr), encoding="utf-8")
-            status = "failed"
-            outputs = {"returncode": None, "error": "timeout",
-                       "stdout_path": stdout_relative, "stderr_path": stderr_relative}
-            error = "timeout"
-        except OSError as exc:
-            stderr_path.write_text(f"{type(exc).__name__}: {exc}", encoding="utf-8")
-            status = "failed"
-            outputs = {"returncode": None, "error": f"{type(exc).__name__}: {exc}",
-                       "stdout_path": stdout_relative, "stderr_path": stderr_relative}
-            error = type(exc).__name__
+        from runtime import run_process
+        from lab.cancellation import Cancellation
+        process = run_process(argv, context.workspace.root, output / "process", self.timeout,
+                              cancel=Cancellation())
+        stdout_path.write_text((output / "process/stdout.jsonl").read_text() if
+                               (output / "process/stdout.jsonl").exists() else "", encoding="utf-8")
+        stderr_path.write_text((output / "process/stderr.log").read_text() if
+                               (output / "process/stderr.log").exists() else "", encoding="utf-8")
+        status = process["status"]
+        error = None if status == "completed" else process.get("error", status)
+        outputs = {"returncode": process.get("returncode"), "stdout_path": stdout_relative,
+                   "stderr_path": stderr_relative, "error": error}
         record.update(status=status, finished_at=now(),
                       returncode=outputs.get("returncode"), error=error)
         write_json(record_path, record)

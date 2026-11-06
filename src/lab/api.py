@@ -1,0 +1,140 @@
+"""Allowlisted Lab requests shared by CLI and the trusted HTTP service."""
+from dataclasses import asdict
+from pathlib import Path
+
+from .domain import CandidateSet, Evaluation, Structure
+from .jobs import Jobs
+from .operations import Operations
+from .registry import OPERATIONS
+
+
+def input_path(lab, value):
+    path = Path(value)
+    if not path.is_absolute():
+        path = lab.workspace.path(str(path))
+    path = path.resolve()
+    allowed = [lab.workspace.root / name for name in ("scratch", "inputs", "artifacts")]
+    if not any(path.is_relative_to(root) for root in allowed):
+        raise ValueError("Imports must be placed in campaign scratch (or refer to its existing artifacts/inputs)")
+    if not path.is_file():
+        raise ValueError("Import file does not exist")
+    return path
+
+
+def dispatch(lab, command):
+    if not isinstance(command, dict) or set(command) != {"action", "payload"}:
+        raise ValueError("Request must contain action and payload")
+    action, p = command["action"], command["payload"]
+    if not isinstance(p, dict):
+        raise ValueError("payload must be an object")
+    if action == "tools":
+        if set(p) - {"name"}:
+            raise ValueError("Unknown tools arguments")
+        if p.get("name"):
+            if p["name"] not in OPERATIONS:
+                raise ValueError("Unknown operation")
+            return OPERATIONS[p["name"]].describe()
+        return [op.describe() for op in OPERATIONS.values()]
+    if action == "show":
+        if set(p) - {"kind", "ids", "verdict", "failed_rule", "limit", "sort_by", "descending"}:
+            raise ValueError("Unknown show arguments")
+        kind = p.get("kind", "summary")
+        if kind in {"summary", "campaign"}:
+            return lab.summary()
+        if kind == "target":
+            context = lab.workspace.context()
+            return {"target": context["target"], "contract": context["contract"], "reward": context["reward"]}
+        if kind == "history":
+            # History is new-schema campaigns only, scoped to the same target/site.
+            roots = lab.workspace.root.parent
+            values = []
+            from .lab import Lab
+            from utils import read_json
+            for root in roots.iterdir():
+                config = root / "lab.json"
+                if not config.is_file():
+                    continue
+                raw = read_json(config)
+                if raw.get("schema_version") != 2:
+                    continue
+                c = raw["campaign"]
+                if (c["target"], c["site"], c["kind"]) == (lab.campaign.target, lab.campaign.site, "experiment"):
+                    values.append(Lab.open(root).summary())
+            return values
+        if p.get("ids"):
+            values = [lab.get(i).to_dict() for i in p["ids"]]
+            if kind != "compare" and any(v["kind"] != kind for v in values):
+                raise ValueError("Object kind does not match requested view")
+        else:
+            values = [o.to_dict() for o in lab.list(kind)]
+        if p.get("verdict"):
+            values = [v for v in values if v.get("verdict") == p["verdict"]]
+        if p.get("failed_rule"):
+            values = [v for v in values if p["failed_rule"] in v.get("failed_rules", [])]
+        if p.get("sort_by"):
+            key = p["sort_by"].split(".")
+            def get(v):
+                for k in key:
+                    v = v.get(k) if isinstance(v, dict) else None
+                return v
+            available = [v for v in values if get(v) is not None]
+            missing = [v for v in values if get(v) is None]
+            values = sorted(available, key=get, reverse=p.get("descending", False)) + missing
+        limit = p.get("limit")
+        if limit is not None:
+            if type(limit) is not int or limit < 1:
+                raise ValueError("limit must be a positive integer")
+            values = values[:limit]
+        return values
+    if action == "experiment.start":
+        if set(p) != {"hypothesis"}:
+            raise ValueError("start only accepts hypothesis")
+        return lab.start_experiment(p["hypothesis"]).to_dict()
+    if action == "experiment.note":
+        if set(p) - {"id", "text", "evidence_ids"}:
+            raise ValueError("Unknown note arguments")
+        return lab.note(p["id"], p["text"], p.get("evidence_ids", [])).to_dict()
+    if action == "experiment.close":
+        if set(p) - {"id", "conclusion", "abandoned"}:
+            raise ValueError("Unknown close arguments")
+        return lab.close_experiment(p["id"], p["conclusion"], abandoned=p.get("abandoned", False)).to_dict()
+    if action == "import":
+        allowed = {"kind", "experiment", "sequence", "file", "source", "title", "text", "parent_ids"}
+        if set(p) - allowed:
+            raise ValueError("Unknown import arguments")
+        source = p.get("source") or {}
+        if p["kind"] == "evidence":
+            return lab.import_evidence(p["title"], source, p.get("text", "")).to_dict()
+        if p["kind"] not in {"candidate", "structure"}:
+            raise ValueError("Import kind must be candidate, structure or evidence")
+        path = input_path(lab, p["file"]) if p.get("file") else None
+        sequence = p.get("sequence")
+        if not sequence and path:
+            from biology.structures import pdb_sequences
+            sequence = pdb_sequences(path)["B"]
+        source = source | {"category": "modified" if p.get("parent_ids") else "imported"}
+        batch = lab.register_batch(p["experiment"], "imported", [{"sequence": sequence,
+                                   "structure_file": str(path) if path else None,
+                                   "parent_ids": p.get("parent_ids", [])}], source=source, role="reference")
+        return batch.to_dict()
+    jobs = Jobs(lab)
+    if action == "submit":
+        if set(p) - {"request", "key", "new_attempt"}:
+            raise ValueError("Unknown submission arguments")
+        request = p["request"]
+        if request.get("file"):
+            request = dict(request, file=str(input_path(lab, request["file"]).relative_to(lab.workspace.root)))
+        return jobs.submit(request, key=p.get("key"), new_attempt=p.get("new_attempt", False)).to_dict()
+    if action == "job.list":
+        if p:
+            raise ValueError("job list takes no arguments")
+        return [job.to_dict() for job in jobs.list()]
+    if action in {"job.show", "job.wait", "job.cancel"}:
+        if set(p) - {"id", "timeout"}:
+            raise ValueError("Unknown job arguments")
+        if action == "job.wait":
+            return jobs.wait(p["id"], p.get("timeout", 30)).to_dict()
+        if action == "job.cancel":
+            return jobs.cancel(p["id"]).to_dict()
+        return jobs.get(p["id"]).to_dict()
+    raise ValueError(f"Unknown or private action: {action}")

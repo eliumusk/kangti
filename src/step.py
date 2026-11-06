@@ -28,6 +28,8 @@ def run(root, directory, argv, environment, timeout, gpus=(), minimum_free_mb=12
     `environment(uuid)` builds the child environment once the leased GPU is known.
     `prepare(directory)` writes anything the command needs to read on startup.
     """
+    from lab.cancellation import Cancellation
+    cancel = Cancellation(cancel)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False)
     if prepare is not None:
