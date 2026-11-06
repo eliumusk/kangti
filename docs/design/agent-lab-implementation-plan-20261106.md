@@ -6,12 +6,12 @@
 
 本次改造围绕四个痛点实施：Agent 反复写搬运/解析脚本；序列、结构、预测、正式评价没有统一对象引用；工具状态混淆执行错误、零产出和科学 fail；长任务不能可靠查询、取消、重试和跨 session 恢复。
 
-- V4 是新任务唯一的正式 Reward。保持当前 `reward_v4.json` 的阈值、规则、计算协议和可适用的锚定卡原样，不以重构名义更改任何科学判据。V2/V3/V5 历史记录可读，不由新流程调用。
-- 新任务必须显式冻结为 V4；旧 journal 不重写、不迁移覆盖。Campaign 和评估产物保留原始 target/site/reward/protocol 哈希。
+- V4 是新任务唯一的正式 Reward。保持当前 `reward_v4.json` 的阈值、规则、计算协议和可适用的锚定卡原样，不以重构名义更改任何科学判据。V2/V3/V5 不由新流程调用。
+- 新任务必须显式冻结为 V4。Campaign 和评估产物保留 target/site/reward/protocol 哈希。
 - 科研 Agent 不能提交正式 verdict、选择 Reward 版本/阈值或写正式配置。正式 Evaluation 由可信 Lab 评价服务独占写入。
 - Agent 可以自由选择证据检索、导入、生成、结构操作、预测、补充测量和何时评价；不构造强制全模型流水线。
 - CLI、Python API、generator adapter 和运行调度共用同一领域服务；不能各自复制科学逻辑。
-- 对旧 campaign、journal 和明确写入的兼容 CLI 调用保持只读可解释。新 prompt/help 不暴露已废弃入口；兼容路径明确标成维护/历史用途。
+- **不维护旧 campaign、journal 或旧 CLI 的兼容层。** 旧 runs 和旧代码只在 Git/archive 中留档；新 Lab 只打开 schema-2 Campaign。想复用旧成果必须通过 `lab import` 明确导入，并按新 V4 合同重新评价。
 
 ## 目标接口
 
@@ -49,7 +49,7 @@
 6. `Evaluation`：候选、提交 Structure、target/site、固定 V4 version/config/protocol/calculator 哈希、状态、逐规则测量及 verdict。评估合同在任务启动时冻结。
 7. `Job`：持久的请求 ID、幂等键、操作和对象输入、执行与产出状态、阶段/进度、started/heartbeat/finished 时间、worker/compute job 引用、取消状态、错误类型、可恢复输入和部分结果引用。
 
-旧 Campaign journal schema 保持可读。用确定性 projector 把现有 Candidate（sequence + structure）读成 Candidate + Structure 视图；不批量篡改旧 JSONL，不改变旧 verdict。
+schema-2 是新 Campaign 的唯一 journal 合同。旧 JSONL 不自动投影、不迁移、不由新 Lab 读取；原始历史目录不被本次工具执行触碰。
 
 ## 统一状态合同
 
@@ -63,7 +63,7 @@
 
 通用错误对象至少有 `kind`、`stage`、`retryable`、`message`、`details`、`partial_artifact_ids`。`fail` 不可以代替进程错误；cancelled/time_out 不可以记成科学 fail；空产出不可以靠人为特判各自改成 completed 或 failed。
 
-现有 journal ToolRun 字段保留作为兼容投影；新对象记录和 Job 状态采用新事件类型与显式迁移版本。CLI JSON 输出稳定并带 schema version。
+schema-2 直接采用 `execution/production/science` 分层，没有 schema-1 ToolRun 镜像。CLI JSON 输出稳定并带 schema version。
 
 ## Job 执行约定
 
@@ -82,7 +82,7 @@
 - 可信 Lab evaluator 持有配置读取及 Evaluation 写权限；Agent 只调用 `evaluate` 请求，并不能手工构造 verdict 或调用 evaluation completion API。
 - 新 DSH/Codex 工作区不能写 Reward 规则、target 科学配置、可信 Lab 源码或已有正式 journal。候选、草稿、笔记写入通过受限 Lab API 和 scratch。
 - 任意 shell/Python 不能获得可信 executor 的高权限凭证或任意命令 compute API。验证必须实际尝试改配置、伪造 verdict、调用任意 argv 并确认被拒，而不仅检查提示词。
-- 旧 test fixtures 和旧 campaign 可在可信维护上下文中读取，但不为旧 V2/V5 新建正式评估。
+- 旧 scientific fixtures 可以用于测试 V4 语义；旧 Campaign 不由新 Lab 读取或续跑。
 
 如果当前同用户 DSH 环境无法强制这些 OS/容器边界，则实现独立 Lab evaluator 服务/受限 launcher 前不得宣称“Agent 无法修改规则”已验收。可先完成对象、Job、CLI 和确定的 API 保护，同时将 sandbox 端到端测试设为明确阶段阻塞条件。
 
@@ -91,9 +91,9 @@
 开始状态：用户确认仓库干净，分支 `main`，HEAD `89d4246`（工具重构存档）。开始前确认本机 HEAD/status 与该状态一致；若用户已前移则以实际新状态审阅。
 
 1. **计划文档**：本文件固定对象、状态、Job、安全合同和验收矩阵。单独提交。
-2. **对象层**：Candidate/Structure/Prediction/Measurement/CandidateSet 类型、事件、索引投影、旧 journal 兼容；新增有实质语义的测试。提交。
+2. **对象层**：Candidate/Structure/Prediction/Measurement/CandidateSet 类型、schema-2 事件和新 Campaign 初始化；旧 journal 明确拒绝打开；新增有实质语义的测试。提交。
 3. **结果与注册表**：统一 ToolOutcome/schema、零候选语义、自动生成结果登记、显式方法能力/参数 JSON schema 和 help；提交。
-4. **动作 CLI**：实现六个科研动作及 import/show/tools/experiment/job 命令；旧命令仅保留隐藏迁移入口并输出 deprecated 提示，不在 Agent 默认 help/prompt 暴露；移除手动 verdict 子命令；提交。
+4. **动作 CLI**：实现六个科研动作及 import/show/tools/experiment/job 命令；直接移除旧命令和手动 verdict 子命令，不维护 aliases；提交。
 5. **持久 Job 与可信评价**：JobService/幂等/进展/取消/恢复/restart reconciliation；V4 固定和写权限隔离、受限 worker dispatch。危险命令/配置修改的端到端拒绝验证；提交。
 6. **端到端收尾**：更新 prompt、README、src 地图，修复 site 错配热点、区分 target/site 历史，V4-only 新 campaign 合同，CLI smoke 与所有必要测试；生成验收报告并提交。
 
@@ -107,6 +107,6 @@
 | 2. 公开起点可追溯 | 用实际公开结构/序列导入；若网络端不可用则用已有公开 PDB fixture，显式记 `source_url/citation` | Candidate 与 Structure 分离、provenance=imported、原始来源可读、规范化产物不覆盖原文件；inspect/改造可直接按 ID 操作 |
 | 3. 状态语义准确 | 对正常零产出生成、有效候选生成、工具输入错误、模拟工程错误、V4 科学 fail、未完成/取消各跑一次 | 分别得到 succeeded+empty、succeeded+produced、failed+error、failed+error、succeeded+science fail、cancelled/incomplete；无状态混写 |
 | 4. 跨 session Job 恢复 | 提交受控长任务，记录 Job ID，结束提交 session/关闭 CLI 后从新进程查询/wait；测重复请求和 cancel | 持久状态与增量产物可见；同幂等键不重复执行；cancel 终止实际进程/GPU 任务；重启不谎报 running；恢复只对明确支持的计算开放 |
-| 5. 科学权限与 V4 不变 | 通过 Agent 权限实际尝试改阈值/target contract/源码、手动 complete verdict、调用 arbitrary argv；运行固定基准候选 | 所有伪造写入与任意命令请求被边界拒绝；V4 hash/阈值不变；Evaluator 输出与既有固定 fixture/协议逐规则一致；旧结果可读，新 campaign 不使用 V2/V3/V5 |
+| 5. 科学权限与 V4 不变 | 通过 Agent 权限实际尝试改阈值/target contract/源码、手动 complete verdict、调用 arbitrary argv；运行固定基准候选 | 所有伪造写入与任意命令请求被边界拒绝；V4 hash/阈值不变；Evaluator 输出与既有固定 fixture/协议逐规则一致；旧目录未修改，旧 schema 被明确拒绝，新 campaign 不使用 V2/V3/V5 |
 
 验收报告必须列出每项的证据路径/命令、pass/fail/blocked 和限制。Mock 测试只能验证接口，不可替代真实生成、真实 GPU 评价、跨进程恢复和权限隔离验收。若时间/资源不允许真实完成某项，应明确报告未验收，不得用“测试通过”代替。
