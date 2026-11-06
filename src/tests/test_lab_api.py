@@ -131,6 +131,30 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(lost.error['kind'], 'worker_lost')
         self.assertEqual(self.lab.list('evaluation'), [])
 
+    def test_batch_evaluation_amortizes_distinct_sequences_and_keeps_poses_separate(self):
+        other_sequence = ('A' if self.sequence[0] != 'A' else 'V') + self.sequence[1:]
+        from lab.domain import Candidate, Structure
+        from utils import digest
+        other = Candidate(id='cand-other', created_at=now(), sequence=other_sequence, sequence_sha256=digest(other_sequence))
+        # The runner is mocked; these records test panel selection, not molecular validity.
+        structure = replace(self.structure, id='struct-other', candidate_id=other.id,
+                            chains={'A': self.structure.chains['A'], 'B': other_sequence})
+        self.lab.store.put(other, structure)
+        ops = Operations(self.lab)
+        def measure(name, params):
+            from utils import read_json
+            rows = read_json(self.lab.workspace.path(params['candidates']))
+            return {'candidates': [{'id': row['id'], 'status': 'fail', 'checks': {}, 'failed_rules': []} for row in rows]}, {'tool': 'reward'}
+        with patch.object(ops, '_call', side_effect=measure) as call:
+            result = ops.run({'operation':'evaluate.v4','experiment':self.exp.id,'refs':[self.structure.id,structure.id]})
+        self.assertEqual(call.call_count, 1)
+        self.assertEqual(result['data']['count'], 2)
+
+    def test_method_arguments_cannot_inject_commands(self):
+        from lab.tools.rfantibody import _settings
+        with self.assertRaisesRegex(ValueError, 'numeric lengths'):
+            _settings({'loops': "H1:7'; touch /tmp/injected; '"})
+
 
 if __name__ == '__main__':
     unittest.main()

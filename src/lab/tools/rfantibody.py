@@ -17,6 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import os
+import re
+import shlex
 from pathlib import Path
 import subprocess
 from typing import Any, ClassVar
@@ -137,7 +139,7 @@ def _pipeline(directory: Path, target_pdb: Path, hotspots: str,
     return (
         f"set -euo pipefail\n"
         f"rfdiffusion -t {target_pdb} -f {FRAMEWORK} -q {directory}/1_rfdiffusion.qv "
-        f"-n {settings['num_designs']} -l {loops!r} -h {hotspots} "
+        f"-n {settings['num_designs']} -l {shlex.quote(loops)} -h {hotspots} "
         f"--no-trajectory -e hydra.run.dir={directory}/hydra/rfdiffusion\n"
         f"proteinmpnn -q {directory}/1_rfdiffusion.qv --output-quiver {directory}/2_proteinmpnn.qv "
         f"-n {settings['seqs_per_struct']} -t 0.2 -l H1,H2,H3\n"
@@ -167,8 +169,11 @@ def _settings(payload) -> dict[str, Any]:
         raise ValueError("num_designs must be an integer between 1 and 128")
     if type(seqs) is not int or not 1 <= seqs <= 8:
         raise ValueError("seqs_per_struct must be an integer between 1 and 8")
+    loops = payload.get("loops", DEFAULT_LOOPS)
+    if not isinstance(loops, str) or not re.fullmatch(r"H1:\d+(?:-\d+)?,H2:\d+(?:-\d+)?,H3:\d+(?:-\d+)?", loops):
+        raise ValueError("loops must contain H1,H2,H3 numeric lengths/ranges")
     return {"num_designs": num_designs, "seqs_per_struct": seqs,
-            "loops": payload.get("loops", DEFAULT_LOOPS)}
+            "loops": loops}
 
 
 def _environment(uuid_value) -> dict[str, str]:
@@ -189,10 +194,7 @@ def _environment(uuid_value) -> dict[str, str]:
 
 
 def _materialize(context: ToolContext, directory: Path) -> dict[str, Any]:
-    spec_path = ROOT / "targets" / context.campaign.target / "target.json"
-    spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    site = next(item for item in spec["targets"]
-                if item["id"] == context.campaign.site)
+    site = context.workspace.context()["target"]
     target_sequence = site["chain_sequences"]["A"]
 
     final = directory / "final"

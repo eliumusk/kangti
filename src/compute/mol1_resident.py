@@ -7,7 +7,7 @@ def predict(payload, runner=None):
     from biology.af3 import confidence_metrics
     from biology.ipsae import calculate as calculate_ipsae
     from biology.structures import cif_to_pdb, pdb_sequences
-    from biology.v5_predict import run_mol1
+    from biology.mol1 import run_mol1
     from utils import file_hash, read_json, verified_file, write_json
 
     request = read_json(payload["request"])

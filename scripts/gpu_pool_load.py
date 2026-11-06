@@ -13,11 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from gpu_pool_benchmark import GpuMonitor, now, prepare
-from lab.tools import ToolService, science_registry
-from lab.tools.chai import chai_registry
-from lab.tools.esmfold2 import esmfold2_registry
-from lab.tools.mol1 import mol1_registry
+from gpu_pool_benchmark import GpuMonitor, now, prepare, benchmark_request
+from lab.jobs import Jobs
 from utils import read_json, write_json
 
 
@@ -33,9 +30,6 @@ def main(argv=None):
         parser.error("sessions must be positive")
     root = args.workspace.resolve()
     root.mkdir(parents=True, exist_ok=False)
-    registry = (science_registry() if args.model == "af3" else
-                {"mol1": mol1_registry, "esmfold2": esmfold2_registry,
-                 "chai": chai_registry}[args.model]())
     manifest = {"model": args.model, "sessions": args.sessions,
                 "target": args.target, "started_at": now(), "runs": []}
     output = root / "benchmark.json"
@@ -44,22 +38,15 @@ def main(argv=None):
     def execute(index):
         started = time.monotonic()
         lab, experiment, site, structure = prepare(root / f"session-{index:03d}" / "campaign", args.target)
-        payload = ({"sequence": site["seed_binder_sequence"]} if args.model == "af3"
-                   else {"structure": "inputs/seed-complex.pdb", "seed": args.seed})
+        batch = lab.register_batch(experiment.id, "imported", [{"sequence": site["seed_binder_sequence"],
+                                   "structure_file": str(structure)}], source={"description": "Load-test seed"})
+        payload = benchmark_request(args.model, experiment.id, batch.id, seed=args.seed)
         try:
-            run = ToolService(lab, registry).run(
-                "predict" if args.model == "af3" else args.model, "predict", payload,
-                experiment_id=experiment.id)
-            result = {"session": index, "status": run.status, "outputs": run.outputs,
-                      "error": run.error}
-            record_path = (Path(run.outputs["output"]) / "af3/process/process.json"
-                           if args.model == "af3" and run.outputs.get("output")
-                           else run.outputs.get("step_record"))
-            if record_path:
-                record = read_json(lab.workspace.path(record_path))
-                result["execution"] = {key: record.get(key) for key in
-                                       ("host", "gpu_index", "gpu_uuid", "compute_worker_id",
-                                        "compute_job_id", "model_initialization_seconds")}
+            jobs = Jobs(lab)
+            job = jobs.submit(payload)
+            while job.execution in {"queued", "running"}:
+                job = jobs.wait(job.id, 30)
+            result = {"session": index, "status": job.execution, "outputs": job.result, "error": job.error}
         except Exception as exc:
             result = {"session": index, "status": "error", "error": f"{type(exc).__name__}: {exc}"}
         result["elapsed_seconds"] = round(time.monotonic() - started, 3)
@@ -80,7 +67,7 @@ def main(argv=None):
                       "status_counts": {status: sum(row["status"] == status for row in manifest["runs"])
                                         for status in {row["status"] for row in manifest["runs"]}},
                       "benchmark": str(output)}, ensure_ascii=False))
-    return 0 if all(row["status"] == "completed" for row in manifest["runs"]) else 1
+    return 0 if all(row["status"] == "succeeded" for row in manifest["runs"]) else 1
 
 
 if __name__ == "__main__":

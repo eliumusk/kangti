@@ -122,12 +122,16 @@ def dispatch(args):
                                                                "state_directory": str(destination)}))
             if record["status"] != "completed":
                 error = directory / "error.json"
-                raise RuntimeError(read_json(error)["error"] if error.exists()
-                                   else f"Tool {record['status']}; inspect {directory / 'logs'}")
+                if error.exists():
+                    detail = read_json(error)
+                    error_class = ValueError if detail.get("type") == "ValueError" else RuntimeError
+                    raise error_class(detail["error"])
+                raise RuntimeError(f"Tool {record['status']}; inspect {directory / 'logs'}")
             print(json.dumps(record | {"result": read_json(directory / "result.json")}, ensure_ascii=False))
         return 0
     except Exception as exc:
-        print(json.dumps({"tool": args.tool, "status": "failed", "error": str(exc)}, ensure_ascii=False))
+        print(json.dumps({"tool": args.tool, "status": "failed", "error": str(exc),
+                          "error_type": type(exc).__name__}, ensure_ascii=False))
         return 1
     finally:
         restore_handlers(handlers)

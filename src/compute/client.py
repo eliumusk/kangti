@@ -54,12 +54,26 @@ class ComputeClient:
     def wait(self, job_id, timeout=None, cancel=None):
         deadline = None if timeout is None else time.monotonic() + timeout
         cancelling = False
+        disconnected_since = None
         while True:
             remaining = None if deadline is None else deadline - time.monotonic()
             wait = 5 if remaining is None else min(5, max(0, remaining))
-            job = self.call("/v1/jobs/get", {"id": job_id, "wait": wait}, timeout=30)
+            try:
+                job = self.call("/v1/jobs/get", {"id": job_id, "wait": wait}, timeout=30)
+                disconnected_since = None
+            except (urllib.error.URLError, OSError):
+                disconnected_since = disconnected_since or time.monotonic()
+                if time.monotonic() - disconnected_since > 30:
+                    raise
+                time.sleep(.2)
+                continue
             if job["status"] not in ("queued", "running"):
                 return job
+            if os.environ.get("KANGTI_JOB_PROGRESS_FILE"):
+                from utils import write_json
+                write_json(os.environ["KANGTI_JOB_PROGRESS_FILE"], {
+                    "phase": "waiting:compute_pool" if job["status"] == "queued" else "executing:compute_pool",
+                    "compute_job_id": job_id})
             if (cancel and cancel.is_set()) or (remaining is not None and remaining <= 0):
                 if not cancelling:
                     self.call("/v1/jobs/cancel", {"id": job_id})

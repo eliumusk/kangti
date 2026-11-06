@@ -1,79 +1,36 @@
-# src/ 地图
+# 实现地图
 
-当前生产路径只有 **agent-native lab**：`src/lab/` 负责事实与动作边界，
-`src/tools.py`/`src/biology/` 负责固定科学计算。旧 `run.py`、子智能体、`loop/` 和 `env/`
-已移出工作树，不再维护或提供兼容入口。
-
-```text
-src/lab/launch.py
-   │  campaign + prompt + DSH/Codex process
-   ▼
-src/lab/cli.py ──► src/lab/lab.py ──► journal.py / workspace.py / memory.py
-   │                    │
-   │                    ├── tools/service.py ──► tools/science.py
-   │                    │                            │
-   │                    │                            ▼
-   │                    │                       src/tools.py
-   │                    │                            │
-   │                    │                            ▼
-   │                    │                       src/biology/
-   │                    │
-   │                    └── evaluation.py ──► reward_evaluator.py
-   │                                             │
-   │                                             ▼
-   │                                        src/tools.py reward
-   ▼
-Agent reads experiment/journal/artifacts and decides the next experiment
-```
-
-## lab/
+schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4 是唯一现行正式评价；原 V5 面板执行路径已移除，Mol-1 独立适配代码在 `biology/mol1.py`。
 
 | 文件 | 职责 |
 |---|---|
-| `domain.py` | 纯 dataclass 与状态常量；不读文件、不起进程 |
-| `journal.py` | append-only JSONL、文件锁、严格回放 |
-| `workspace.py` | campaign 目录、配置、artifact 路径与 target seed 快照 |
-| `memory.py` | 从 journal 重建查询视图；只读，不是第二事实源 |
-| `lab.py` | 面向 agent 的 facade；所有事实写入的唯一入口 |
-| `evaluation.py` | evaluator protocol 与幂等评估编排 |
-| `reward_evaluator.py` | 固定 reward、GPU shard、Evaluation 写回 |
-| `v5_reward_evaluator.py` | 单独 shadow 靶点的五模型 V5 评估与版本/产物绑定；不改 V2/V4 |
-| `cli.py` | 薄命令行入口；agent 的机器接口。科学原子、生成器与预测器各对应一个 `lab <动词>` |
-| `launch.py` | campaign 初始化、prompt/console 归档、DSH/Codex 启动 |
-| `tools/` | Tool 接口、registry、command adapter、科学原子、生成器、正交预测器与 ToolRun 记录 |
+| `lab/domain.py` | Candidate、Structure、CandidateSet、Prediction、Measurement、Evaluation、Job 等纯记录 |
+| `lab/store.py` | 带校验链的 append-only 事务；跨进程锁、原子验证、不可变科学对象 |
+| `lab/contract.py` | 用户控制的 V4/target/site 合同冻结及哈希验证 |
+| `lab/workspace.py` | schema-2 工作区和内容寻址文件存储 |
+| `lab/lab.py` | 实验、导入、批次登记、对象解析、摘要；不含搜索策略 |
+| `lab/registry.py` | 统一操作目录、参数校验、JSON schema、能力说明和实测成本 |
+| `lab/operations.py` | 科研动作编排、模型产物自动登记、批量 V4 评价 |
+| `lab/jobs.py` | 持久 Job、幂等、独立 runner、阶段/心跳、取消与失联恢复 |
+| `lab/api.py` | 受限操作 API；拒绝任意 argv、阈值覆盖和手工 verdict |
+| `lab/server.py` | campaign 专属 socket 服务，持有正式写权限 |
+| `lab/cli.py` | 与服务共用 API 的命令行客户端 |
+| `lab/launch.py` | 创建 campaign，启动可信服务和只读 Agent 容器 |
+| `lab/harness.py` | DSH 模型配置生成 |
+| `lab/cancellation.py` | 跨嵌套进程的取消信号 |
+| `lab/diversity.py` | 描述性序列多样性；不改科学判据 |
+| `lab/tools/` | 现有固定模型适配器，内部调用，不是第二套 Agent CLI |
+| `tools.py` / `biology/operations.py` | 固定科学计算进程边界 |
+| `biology/measure.py` / `rules.py` | V4 测量与判定，科学算法保持原样 |
+| `biology/model_metrics.py` | 模型原生置信度的链映射与尺度校验 |
+| `compute/controller.py` | 计算队列、持久 lease、worker 心跳与重启恢复 |
+| `compute/client.py` | 可信进程的计算池客户端；重连、取消与阶段反馈 |
+| `compute/worker.py` / `resident.py` | 通用进程和常驻预测器执行 |
 
-## 共享科学层
+Agent 的可写目录是 scratch 和 harness 自己的会话数据。项目实现、正式合同和 journal 只读；用户凭证与 compute 凭证不混用。CLI 从只读 client descriptor 取得服务地址及 token 路径，避免依赖被 harness 清理的环境变量。
 
-| 文件 | 职责 |
-|---|---|
-| `tools.py` | 内置科学 CLI：inspect / number / design / sample / predict / reward / doctor |
-| `step.py` | 一次计算步骤：目录、GPU 租约、超时、记录 |
-| `runtime.py` | 子进程、GPU 锁、取消与信号、缓存环境 |
-| `biology/operations.py` | 把 CLI 参数翻译成科学计算并写 `result.json` |
-| `biology/measure.py` | 固定 reward 测量链：编号、fresh AF3、ipSAE、几何、规则 |
-| `biology/reward.json` | 冻结的 15 规则阈值；不得由 agent 修改 |
-| `biology/` 其余 | AF3、ipSAE、Rosetta、ProteinMPNN、结构、编号等单纯科学实现 |
-| `settings.py`、`utils.py` | 配置、路径、JSON、哈希、序列与 journal 基础函数 |
+新事务按整笔验证后写入。Candidate 身份只取决于序列；每次结构/预测有来源与独立身份。CandidateSet 保存父代与来源，避免同一序列再次产生时覆盖旧来源。Evaluation 必须带提交 Structure 和 contract hash。正式评价按候选/结构加锁并复用完成结果；AF3 合批仍保留，最多六条不同序列进入一批。
 
-## 工具级计算池
+控制器状态文件与事件日志只用于计算调度，不是科学结果的第二事实源。失联 Job 不自动重新生成，重试需显式 new-attempt；同输入 Reward 已保存的测量在严格哈希匹配时可继续。
 
-- `compute/controller.py` 维护跨 session、跨节点的工具队列、worker 租约和心跳；`compute/client.py` 是调用接口，`compute/worker.py` 执行真实子进程或常驻预测。请求路径统一处理失联租约，共享同卡时按 `minimum_free_mb` 做保守预留。
-- `step.py` 在设置 `KANGTI_COMPUTE_ENDPOINT` 和 `KANGTI_COMPUTE_TOKEN_FILE` 时使用计算池；否则保留本机 GPU flock。正常 worker 注销立即释放资源，offline worker 重新注册后再取任务，lost worker 取消旧执行并退役；Controller 的队列在内存中，只允许空闲时重启。
-- `runtime.gpu_process` 只包住 AF3 的实际预测子进程；编号、ipSAE 和 Rosetta 不在 GPU 租约内。每个实际执行仍保留 process、主机、GPU 和 compute job 记录。
-- `KANGTI_RESIDENT_MODELS` 选择常驻预测器。同类 `share_group` 才允许同卡多实例，常驻 worker 不接收通用 process 任务；predictor 在独立常驻子进程中复用，取消或超时后回收并在下次取任务前重建。
-- `scripts/gpu_pool.py` 管理单个 worker；`scripts/gpu_pool_fleet.py` 做健康检查后的分组启动；`scripts/gpu_pool_benchmark.py`、`scripts/gpu_pool_load.py` 用于真实对照实验。
-- `assets/envs/compute/Dockerfile` 与 `assets/manifests/compute-worker.json` 固定远端执行镜像；驱动库由宿主机注入，Python/CUDA 编译环境和缓存在镜像内统一管理。
-
-## 约定
-
-- `domain` 不依赖磁盘；只有 facade/workspace 写事实。
-- `memory` 只读 journal；不要写回，也不要成为缓存事实源。
-- 新科学能力优先加 `tools/` adapter，不把策略塞进 facade。
-- 所有不确定输入显式报错，不静默 fallback；缺失指标不补默认值。
-- 不为旧 loop/run state 做兼容层。
-
-## 验证
-
-```bash
-PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
-```
+测试：`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests`。

@@ -1,15 +1,16 @@
-"""Thread-safe in-memory tool queue with a small authenticated HTTP transport."""
+"""Thread-safe durable tool queue with authenticated worker leases."""
 from __future__ import annotations
 
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import threading
 import time
 import uuid
 
-from utils import now, write_json
+from utils import now, read_json, write_json
 
 TERMINAL = {"completed", "failed", "cancelled", "timeout", "lost"}
 
@@ -24,12 +25,31 @@ class Controller:
         self.jobs = {}
         self.workers = {}
         self.event_path = Path(event_path) if event_path else None
+        self.state_path = self.event_path.with_suffix(".state.json") if self.event_path else None
+        if self.state_path and self.state_path.exists():
+            state = read_json(self.state_path)
+            if state.get("schema_version") != 1:
+                raise ComputeError("Unsupported compute state schema")
+            self.jobs, self.workers = state["jobs"], state["workers"]
+            # Persist active lease identities. A restarted controller gives workers
+            # a bounded reconnect grace period instead of scheduling duplicate jobs.
+            for worker in self.workers.values():
+                worker["last_seen"] = time.monotonic()
+
+    def _persist(self):
+        if self.state_path:
+            self.state_path.parent.mkdir(parents=True, exist_ok=True)
+            write_json(self.state_path, {"schema_version": 1, "jobs": self.jobs, "workers": self.workers})
+            with self.state_path.open("rb") as stream:
+                os.fsync(stream.fileno())
 
     def _event(self, kind, **data):
         if self.event_path:
+            self.event_path.parent.mkdir(parents=True, exist_ok=True)
             with self.event_path.open("a", encoding="utf-8") as stream:
                 import json
                 stream.write(json.dumps({"at": now(), "type": kind, **data}) + "\n")
+            self._persist()
 
     def submit(self, request):
         job_id = request.get("id") or f"job-{uuid.uuid4().hex[:16]}"
@@ -174,6 +194,7 @@ class Controller:
             if job["status"] == "queued":
                 job.update(status="cancelled", finished_at=now())
                 self.condition.notify_all()
+            self._event("cancel_requested", job_id=job_id)
             return job
 
     def job(self, job_id, wait=0):
@@ -286,10 +307,14 @@ def main(argv=None):
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--workspace", type=Path, required=True)
     args = parser.parse_args(argv)
-    args.workspace.mkdir(parents=True, exist_ok=False)
-    token = secrets.token_urlsafe(32)
+    args.workspace.mkdir(parents=True, exist_ok=True)
+    import fcntl
+    lock = (args.workspace / "controller.lock").open("a")
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     token_path = args.workspace / "token"
-    token_path.write_text(token + "\n", encoding="utf-8")
+    token = token_path.read_text().strip() if token_path.is_file() else secrets.token_urlsafe(32)
+    if not token_path.exists():
+        token_path.write_text(token + "\n", encoding="utf-8")
     token_path.chmod(0o600)
     controller = Controller(args.workspace / "events.jsonl")
     server = serve(controller, (args.host, args.port), token)
@@ -300,6 +325,7 @@ def main(argv=None):
     finally:
         write_json(args.workspace / "status.json", controller.status())
         server.server_close()
+        lock.close()
 
 
 if __name__ == "__main__":

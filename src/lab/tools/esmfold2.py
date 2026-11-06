@@ -1,12 +1,7 @@
-"""ESMFold2 orthogonal structure predictor for candidate complexes.
+"""ESMFold2-base300M distogram measurement over A/B sequences.
 
-Pinned ESMFold2-Fast + ESMC-6B weights (local, hf-mirror downloaded), wrapped
-by the ESMscore module from assets/sources/easynano (score_only mode: skip
-diffusion, confidence straight from the pair representation — the fast triage
-path). `lab esmfold2` takes an A/B candidate complex, re-predicts from
-sequences, and reports pTM / ipTM / pLDDT / inter-chain PAE as a second
-orthogonal opinion next to Chai-1 and the fixed AF3-based evaluator.
-Prediction is evidence, not a verdict: it never writes evaluations.
+Returns derived contact probabilities/distances, not a structure, native
+ipTM/pLDDT/PAE, or formal Reward verdict.
 """
 from __future__ import annotations
 
@@ -34,11 +29,9 @@ ESM_CCD = ROOT / "assets/models/esmfold2/ccd/ccd.pkl"
 ACTIONS: dict[str, dict[str, Any]] = {
     "predict": {
         "description": (
-            "Run the pinned ESMFold2-Fast predictor on an A/B candidate complex in "
-            "score-only mode (no diffusion): confidence comes straight from the pair "
-            "representation, making this the fastest orthogonal second opinion for "
-            "triage. Reports pTM, ipTM, pLDDT, inter-chain PAE and interface contacts. "
-            "Prediction is evidence, not a verdict."
+            "Measure ESMFold2-base300M distogram-derived contacts and distances in "
+            "score-only mode. No output structure or native ipTM/pLDDT/PAE. "
+            "A supplementary measurement, never a formal verdict."
         ),
         "fields": {
             "structure": "workspace-relative A/B complex PDB",
@@ -51,7 +44,7 @@ ACTIONS: dict[str, dict[str, Any]] = {
 class EsmFold2Tool:
     name: str = "esmfold2"
     description: str = (
-        "Pinned ESMFold2-Fast orthogonal predictor (score-only, fast triage). "
+        "Pinned ESMFold2-base300M distogram measurement (score-only). "
         "Evidence, not a verdict."
     )
     timeout: float = 1800.0
@@ -106,7 +99,7 @@ class EsmFold2Tool:
                    "step_record": _relative(context, directory / "step.json")}
         if record.get("status") != "completed" or not result_path.is_file():
             error = "ESMFold2 prediction failed"
-            detail = directory / "stderr.log"
+            detail = directory / "logs/stderr.log"
             if detail.is_file():
                 tail = detail.read_text(encoding="utf-8").strip().splitlines()[-3:]
                 error += ": " + " | ".join(tail)

@@ -14,6 +14,8 @@ from utils import now, write_json
 
 
 def run_process(argv, cwd, log_dir, timeout, stdin=None, env=None, cancel=None, stdout_name="stdout.jsonl"):
+    from lab.cancellation import Cancellation
+    cancel = Cancellation(cancel)
     log_dir = Path(log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
@@ -88,12 +90,17 @@ def cache_environment(env, root):
 
 def gpu_process(root, argv, cwd, log_dir, timeout, environment, *, gpus=None,
                 minimum_free_mb=None, host=None, queue_timeout=None, cancel=None):
+    from lab.cancellation import Cancellation
+    cancel = Cancellation(cancel)
     from compute.client import ComputeClient
     from settings import load_config
     config = load_config()
     gpus = list(config["gpu_ids"] if gpus is None else gpus)
     minimum_free_mb = config["minimum_free_gpu_mb"] if minimum_free_mb is None else minimum_free_mb
     client = ComputeClient.from_env()
+    progress_file = os.environ.get("KANGTI_JOB_PROGRESS_FILE")
+    if progress_file:
+        write_json(progress_file, {"phase": "waiting:gpu"})
     if client is not None:
         child_environment = {key: str(value) for key, value in environment(None).items()
                              if not any(marker in key.upper() for marker in
@@ -115,6 +122,8 @@ def gpu_process(root, argv, cwd, log_dir, timeout, environment, *, gpus=None,
         write_json(Path(log_dir) / "process.json", process)
         return process
     with gpu_lease(root, gpus, queue_timeout, minimum_free_mb, cancel, host=host) as index:
+        if progress_file:
+            write_json(progress_file, {"phase": "executing:af3"})
         uuid = subprocess.check_output(["nvidia-smi", f"--id={index}", "--query-gpu=uuid",
                                        "--format=csv,noheader"], text=True, timeout=10).strip()
         process = run_process([str(item) for item in argv], cwd, log_dir, timeout,

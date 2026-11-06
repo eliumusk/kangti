@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from biology.af3 import confidence_metrics
-from biology.v5_metrics import normalize, normalize_boltz, normalize_mol
+from biology.model_metrics import normalize, normalize_boltz, normalize_mol
 from utils import read_json, write_json
 
 
@@ -91,20 +91,6 @@ class NativeAdapterTests(unittest.TestCase):
         write_json(bad, native | {"token_asym_id": [0, 1, 1]})
         with self.assertRaisesRegex(ValueError, "chain mapping"):
             normalize_mol(self.cif, bad, self.summary, self.root / "bad")
-    def test_local_metrics_use_native_atom_scores(self):
-        from types import SimpleNamespace
-        from unittest.mock import patch
-        from biology.v5_metrics import local_metrics
-        target = {"hotspots": [1], "cdr_positions": [1], "cdr3_positions": [1]}
-        full = {"token_chain_ids": ["A", "A", "B"], "token_res_ids": [1, 2, 1], "pae": self.pae}
-        source = SimpleNamespace(get_residue_contacts=lambda *args: {(1, 1): {}})
-        with patch("biology.geometry.upstream", return_value=source):
-            values, _ = local_metrics(self.root / "relaxed.pdb", self.cif, full, target,
-                                      {"residue_contact_distance_angstrom": 6.0})
-        self.assertEqual(values["interface_pae"], 5.0)
-        self.assertEqual(values["hotspot_pae"], 5.0)
-        self.assertAlmostEqual(values["interface_plddt"], 0.75)
-        self.assertAlmostEqual(values["cdr3_plddt"], 0.75)
 
 
 if __name__ == "__main__":

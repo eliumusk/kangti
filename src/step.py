@@ -40,6 +40,9 @@ def run(root, directory, argv, environment, timeout, gpus=(), minimum_free_mb=12
                   host=host or socket.gethostname(), started_at=now(), status="waiting_gpu")
     path = directory / record_name
     write_json(path, record)
+    progress_file = os.environ.get("KANGTI_JOB_PROGRESS_FILE")
+    if progress_file and gpus:
+        write_json(progress_file, {"phase": "waiting:gpu"})
     try:
         from compute.client import ComputeClient
         client = ComputeClient.from_env()
@@ -67,6 +70,8 @@ def run(root, directory, argv, environment, timeout, gpus=(), minimum_free_mb=12
                           compute_queued_at=job["submitted_at"])
         else:
             with gpu_lease(Path(root), list(gpus), lease_timeout, minimum_free_mb, cancel, host=record["host"]) as index:
+                if progress_file:
+                    write_json(progress_file, {"phase": f"executing:{record.get('tool', 'science')}"})
                 if index is not None:
                     record.update(gpu_index=index, gpu_uuid=gpu_uuid(index), leased_at=now())
                     write_json(path, record)

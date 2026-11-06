@@ -5,7 +5,7 @@ from pathlib import Path
 from .domain import CandidateSet, Evaluation, Structure
 from .jobs import Jobs
 from .operations import Operations
-from .registry import OPERATIONS
+from .registry import OPERATIONS, describe
 
 
 def input_path(lab, value):
@@ -33,10 +33,10 @@ def dispatch(lab, command):
         if p.get("name"):
             if p["name"] not in OPERATIONS:
                 raise ValueError("Unknown operation")
-            return OPERATIONS[p["name"]].describe()
-        return [op.describe() for op in OPERATIONS.values()]
+            return describe(OPERATIONS[p["name"]], lab)
+        return [describe(op, lab) for op in OPERATIONS.values()]
     if action == "show":
-        if set(p) - {"kind", "ids", "verdict", "failed_rule", "limit", "sort_by", "descending"}:
+        if set(p) - {"kind", "ids", "verdict", "failed_rule", "limit", "sort_by", "descending", "members"}:
             raise ValueError("Unknown show arguments")
         kind = p.get("kind", "summary")
         if kind in {"summary", "campaign"}:
@@ -67,6 +67,10 @@ def dispatch(lab, command):
                 raise ValueError("Object kind does not match requested view")
         else:
             values = [o.to_dict() for o in lab.list(kind)]
+        if p.get("members"):
+            if kind != "candidate_set":
+                raise ValueError("--members requires candidate_set view")
+            values = [dict(item, candidate_set_id=batch["id"]) for batch in values for item in batch["items"]]
         if p.get("verdict"):
             values = [v for v in values if v.get("verdict") == p["verdict"]]
         if p.get("failed_rule"):

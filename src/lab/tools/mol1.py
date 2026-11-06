@@ -10,7 +10,7 @@ import uuid
 
 import step
 from runtime import cache_environment
-from settings import ROOT, load_config, load_context
+from settings import ROOT, load_config
 from utils import read_json, write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
@@ -84,7 +84,7 @@ class Mol1Tool:
                    "step_record": _relative(context, directory / "step.json")}
         if record.get("status") != "completed" or not result_path.is_file():
             error = "Mol-1 prediction failed"
-            detail = directory / "stderr.log"
+            detail = directory / "logs/stderr.log"
             if detail.is_file():
                 error += ": " + " | ".join(detail.read_text().strip().splitlines()[-3:])
             value = {"error": error, **outputs}

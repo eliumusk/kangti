@@ -111,10 +111,10 @@ class Lab:
                 path = raw if raw.is_absolute() else self.workspace.path(str(raw))
                 if path.suffix.lower() != ".pdb":
                     raise ValueError("Normalize structure with structure prepare before registering it")
-                chains = pdb_sequences(path)
+                frozen, struct_sha = self.workspace.freeze(path)
+                chains = pdb_sequences(self.workspace.path(frozen))
                 if chains != {"A": target_sequence, "B": sequence}:
                     raise ValueError("Structure does not match campaign antigen and candidate sequence")
-                frozen, struct_sha = self.workspace.freeze(path)
                 origin = dict(item.get("source") or source)
                 origin["input_sha256"] = struct_sha
                 structure = Structure(id=new_id("struct"), created_at=now(), candidate_id=candidate.id,
@@ -184,10 +184,26 @@ class Lab:
 
     def summary(self):
         from collections import Counter
+        from datetime import datetime
         state = self.store.read()
         evaluations = [x for x in state.values() if isinstance(x, Evaluation)]
+        jobs = [x for x in state.values() if x.kind == "job"]
+        pass_ids = {x.candidate_id for x in evaluations if x.verdict == "pass"}
+        known = {x.candidate_id for x in evaluations if x.verdict in {"pass", "fail"}}
+        incomplete = {x.candidate_id for x in evaluations if x.verdict == "incomplete"} - known
+        from .diversity import effective_sequences
+        seconds = Counter()
+        for job in jobs:
+            if job.started_at and job.finished_at:
+                seconds[job.request["operation"]] += (datetime.fromisoformat(job.finished_at) -
+                                                     datetime.fromisoformat(job.started_at)).total_seconds()
         return {"campaign": self.campaign.id, "target": self.campaign.target, "site": self.campaign.site,
                 "ruleset": "v4", "contract_sha256": self.campaign.contract_sha256,
                 "objects": dict(Counter(x.kind for x in state.values())),
                 "verdicts": dict(Counter(x.verdict for x in evaluations)),
-                "unique_pass_candidates": len({x.candidate_id for x in evaluations if x.verdict == "pass"})}
+                "unique_pass_candidates": len(pass_ids), "unique_evaluated_candidates": len(known),
+                "incomplete_candidates": len(incomplete), "pass_rate": len(pass_ids) / len(known) if known else None,
+                "effective_pass_sequences": effective_sequences([state[c].sequence for c in pass_ids]),
+                "job_execution": dict(Counter(job.execution for job in jobs)),
+                "failed_rules": dict(Counter(rule for e in evaluations for rule in e.failed_rules)),
+                "operation_wall_seconds": {key: round(value, 3) for key, value in seconds.items()}}

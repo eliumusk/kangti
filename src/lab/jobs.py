@@ -84,8 +84,15 @@ class Jobs:
         job = self.lab.get(job_id, Job)
         if job.execution == "running" and job.host == socket.gethostname():
             if identity(job.pid) != job.process_identity:
+                # Descendant processes and remote workers observe the same
+                # cancellation file even when their Lab supervisor was killed.
+                directory = self.directory / job.id
+                directory.mkdir(exist_ok=True)
+                (directory / "cancel").touch()
+                objects = [item.id for item in self.lab.list() if getattr(item, "job_id", None) == job.id]
+                partial = job.result | ({"partial_object_ids": objects} if objects else {})
                 job = self.update(job.id, execution="interrupted", phase="worker_lost", finished_at=now(),
-                                  production="partial" if job.result else "not_applicable",
+                                  production="partial" if partial else "not_applicable", result=partial,
                                   error={"kind": "worker_lost", "stage": job.phase, "retryable": True,
                                          "message": "Worker exited without a terminal result; partial artifacts are retained"})
         return job
@@ -143,6 +150,7 @@ def execute(root, job_id):
         cancel_file = directory / "cancel"
         os.environ["KANGTI_JOB_CANCEL_FILE"] = str(cancel_file)
         os.environ["KANGTI_JOB_ID"] = job_id
+        os.environ["KANGTI_JOB_PROGRESS_FILE"] = str(directory / "progress.json")
         jobs.update(job_id, execution="running", phase="starting", pid=os.getpid(),
                     process_identity=identity(os.getpid()), host=socket.gethostname(),
                     started_at=now(), heartbeat_at=now())
@@ -155,7 +163,12 @@ def execute(root, job_id):
                 if time.monotonic() >= deadline:
                     expired.set()
                     cancel_file.touch()
-                jobs.update(job_id, heartbeat_at=now())
+                changes = {"heartbeat_at": now()}
+                progress_path = directory / "progress.json"
+                if progress_path.exists():
+                    from utils import read_json
+                    changes["phase"] = read_json(progress_path)["phase"]
+                jobs.update(job_id, **changes)
         def cancelled(signum, frame):
             cancel_file.touch()
         signal.signal(signal.SIGTERM, cancelled)
@@ -166,6 +179,8 @@ def execute(root, job_id):
             if cancel_file.exists():
                 raise InterruptedError("Job cancellation requested")
             changes = {"phase": phase, "heartbeat_at": now()}
+            from utils import write_json
+            write_json(directory / "progress.json", {"phase": phase})
             if result is not None:
                 changes.update(result=result, production="partial")
             jobs.update(job_id, **changes)

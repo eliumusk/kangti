@@ -9,7 +9,7 @@ import sys
 import urllib.request
 import urllib.error
 
-from .registry import OPS, OPERATIONS
+from .registry import OPS, OPERATIONS, describe
 
 
 def parser():
@@ -31,6 +31,7 @@ def parser():
     show.add_argument("--limit", type=int)
     show.add_argument("--sort-by")
     show.add_argument("--descending", action="store_true")
+    show.add_argument("--members", action="store_true", help="filter/sort individual members of candidate sets")
     imp = commands.add_parser("import", help="Import a sequence, complete complex, or source evidence")
     imp.add_argument("--kind", choices=("candidate", "structure", "evidence"), required=True)
     imp.add_argument("--experiment")
@@ -105,7 +106,7 @@ def request_for(args):
     if command == "tools" and args.subcommand != "check":
         return {"action": "tools", "payload": {"name": getattr(args, "name", None)}}
     if command == "show":
-        return {"action": "show", "payload": {k: d[k] for k in ("kind", "ids", "verdict", "failed_rule", "limit", "sort_by", "descending")}}
+        return {"action": "show", "payload": {k: d[k] for k in ("kind", "ids", "verdict", "failed_rule", "limit", "sort_by", "descending", "members")}}
     if command == "import":
         return {"action": "import", "payload": {"kind": args.kind, "experiment": args.experiment,
                 "sequence": args.sequence, "file": args.file, "parent_ids": args.parent, "title": args.title,
@@ -134,8 +135,33 @@ def request_for(args):
 
 def call(root, command):
     endpoint = os.environ.get("KANGTI_LAB_ENDPOINT")
+    client_path = Path(root) / "inputs/client.json"
+    client = json.loads(client_path.read_text()) if client_path.is_file() else {}
+    endpoint = endpoint or client.get("endpoint")
     if endpoint:
-        token = Path(os.environ["KANGTI_LAB_TOKEN_FILE"]).read_text().strip()
+        token_path = os.environ.get("KANGTI_LAB_TOKEN_FILE") or client.get("token_file")
+        if not token_path:
+            raise ValueError("Lab client credential path is missing")
+        token = Path(token_path).read_text().strip()
+        if endpoint.startswith("unix:"):
+            import http.client
+            import socket
+            class LocalConnection(http.client.HTTPConnection):
+                def connect(self):
+                    self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    self.sock.settimeout(self.timeout)
+                    self.sock.connect(endpoint[5:])
+            connection = LocalConnection("localhost", timeout=75)
+            try:
+                connection.request("POST", "/request", json.dumps(command),
+                                   {"Content-Type": "application/json", "Authorization": "Bearer " + token})
+                response = connection.getresponse()
+                body = json.loads(response.read())
+                if response.status != 200:
+                    raise ValueError(body.get("error", f"HTTP {response.status}"))
+                return body["result"]
+            finally:
+                connection.close()
         req = urllib.request.Request(endpoint + "/request", json.dumps(command).encode(),
                                      headers={"Content-Type": "application/json", "Authorization": "Bearer " + token})
         try:
@@ -153,9 +179,9 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         command = request_for(args)
-        if command["action"] == "tools" and not os.environ.get("KANGTI_LAB_ENDPOINT"):
+        if command["action"] == "tools" and not (args.root / "lab.json").is_file() and not os.environ.get("KANGTI_LAB_ENDPOINT"):
             name = command["payload"].get("name")
-            result = OPERATIONS[name].describe() if name else [op.describe() for op in OPS]
+            result = describe(OPERATIONS[name]) if name else [describe(op) for op in OPS]
         else:
             result = call(args.root, command)
         if command["action"] == "submit" and args.wait:

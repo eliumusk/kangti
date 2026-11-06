@@ -116,6 +116,14 @@ class ObjectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing or closed"):
             self.batch()
 
+    def test_site_contract_drives_generator_hotspots(self):
+        from lab.tools.base import ToolContext
+        from lab.tools.bindcraft2 import _settings
+        for site, expected in [('il20-il20ra-site', '36,39,43'), ('il20-il20rb-site', '83,86,90')]:
+            lab = Lab.initialize(Path(self.temp.name) / site, 'il20', site, kind='test')
+            context = ToolContext(lab.workspace, lab.campaign)
+            self.assertEqual(_settings({}, context)['hotspots'], expected)
+
 
 if __name__ == "__main__":
     unittest.main()

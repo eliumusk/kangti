@@ -13,6 +13,7 @@ import signal
 import subprocess
 import sys
 import time
+import tempfile
 
 from settings import ROOT, load_config
 from utils import now, read_json, write_json
@@ -71,10 +72,14 @@ def container_command(lab, session, client_endpoint, token_path, argv, *, extra_
                "--user", f"{os.getuid()}:{os.getgid()}", "--cap-drop", "ALL",
                "--security-opt", "no-new-privileges", "--network", "bridge",
                "--add-host", "host.docker.internal:host-gateway", "--pids-limit", "512",
-               "--memory", "8g", "--cpus", "4", "--tmpfs", "/tmp:rw,nosuid,nodev,size=1g",
+               "--memory", "8g", "--cpus", "4", "--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=1g",
                "--workdir", str(root / "scratch")]
     mounts = [(ROOT / "src", ROOT / "src", False), (root, root, False),
               (root / "scratch", root / "scratch", True), *extra_mounts]
+    if client_endpoint.startswith("unix:"):
+        socket_parent = Path(client_endpoint[5:]).parent
+        if not socket_parent.is_relative_to(root):
+            mounts.append((socket_parent, socket_parent, False))
     for source, destination, writable in mounts:
         source = Path(source).resolve()
         if not source.exists() or "," in str(source) or "," in str(destination):
@@ -117,7 +122,7 @@ def harness_command(lab, session, args):
             if value:
                 selected[key] = value
         credentials = agent_home / ".credentials.yaml"
-        credentials.write_text(yaml.safe_dump({"refs": selected}))
+        credentials.write_text(yaml.safe_dump({"version": 1, "refs": selected}))
         credentials.chmod(0o600)
         mounts.append((agent_home, agent_home, True))
         env.update(DSH_HOME=str(agent_home), PATH=f"{lab.workspace.root / '.bin'}:{node_prefix / 'bin'}:/usr/bin:/bin")
@@ -155,6 +160,8 @@ def run(args):
     token_file.write_text(secrets.token_hex(32))
     token_file.chmod(0o600)
     address = session / "service-address.json"
+    socket_directory = Path(tempfile.mkdtemp(prefix="kangti-lab-"))
+    socket_path = socket_directory / "lab.sock"
     service_env = os.environ | {"PYTHONPATH": str(ROOT / "src")}
     if bool(args.compute_endpoint) != bool(args.compute_token_file):
         raise ValueError("Compute endpoint and token file must be supplied together")
@@ -164,14 +171,17 @@ def run(args):
                            KANGTI_POOL_FILE=str(args.compute_token_file.resolve()),
                            KANGTI_RESIDENT_MODELS=args.resident_models)
     if args.dry_run:
-        command, name = container_command(lab, session, "http://host.docker.internal:PORT", token_file,
+        command, name = container_command(lab, session, f"unix:{socket_path}", token_file,
                                           argv, extra_mounts=mounts, extra_env=env)
         write_json(session / "launch.json", {"status": "dry_run", "argv": command})
         print(session)
+        shutil.rmtree(socket_directory)
+        for relative in ("dsh-home/.credentials.yaml", "codex-home/auth.json"):
+            (session / relative).unlink(missing_ok=True)
         return 0
     with (session / "service.log").open("w") as log:
         service = subprocess.Popen([sys.executable, "-m", "lab.server", "--root", str(lab.workspace.root),
-                                    "--token-file", str(token_file), "--host", "0.0.0.0",
+                                    "--token-file", str(token_file), "--socket", str(socket_path),
                                     "--address-file", str(address)], env=service_env, cwd=ROOT,
                                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                                    start_new_session=True)
@@ -181,7 +191,10 @@ def run(args):
     if not address.exists():
         service.terminate()
         raise RuntimeError(f"Lab service did not start; inspect {session / 'service.log'}")
-    endpoint = f"http://host.docker.internal:{read_json(address)['port']}"
+    endpoint = read_json(address)["endpoint"]
+    # DSH deliberately removes TOKEN-named variables from tool shells. A read-only
+    # client descriptor carries paths (not credentials) through that boundary.
+    write_json(lab.workspace.root / "inputs/client.json", {"endpoint": endpoint, "token_file": str(token_file)})
     command, name = container_command(lab, session, endpoint, token_file, argv, extra_mounts=mounts, extra_env=env)
     record = {"started_at": now(), "harness": args.harness, "model": args.model,
               "container": name, "service_pid": service.pid, "argv": command, "status": "running"}
@@ -201,6 +214,8 @@ def run(args):
         # subsequent clients; owner can stop it using recorded PID when idle.
         record.update(status=status, finished_at=now())
         write_json(session / "launch.json", record)
+        for relative in ("dsh-home/.credentials.yaml", "codex-home/auth.json"):
+            (session / relative).unlink(missing_ok=True)
     print(json.dumps(record, ensure_ascii=False))
     return 0 if status == "completed" else 1
 

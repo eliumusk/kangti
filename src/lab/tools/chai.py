@@ -94,7 +94,7 @@ class ChaiTool:
                    "step_record": _relative(context, directory / "step.json")}
         if record.get("status") != "completed" or not result_path.is_file():
             error = "Chai-1 prediction failed"
-            detail = (directory / "stderr.log")
+            detail = (directory / "logs/stderr.log")
             if detail.is_file():
                 tail = detail.read_text(encoding="utf-8").strip().splitlines()[-3:]
                 error += ": " + " | ".join(tail)

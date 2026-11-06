@@ -113,7 +113,7 @@ def _run_science(action: str, payload, context: ToolContext) -> ToolResult:
     if raw.status != "completed" or not parsed or parsed.get("status") != "completed":
         error = ((parsed or {}).get("error") or "science command failed")
         outputs = dict(raw.outputs)
-        outputs.update({"error": error, "output": output})
+        outputs.update({"error": error, "error_type": (parsed or {}).get("error_type"), "output": output})
         return ToolResult(status="failed", outputs=outputs, artifacts=raw.artifacts)
 
     result = parsed.get("result")

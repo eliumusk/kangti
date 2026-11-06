@@ -51,8 +51,22 @@ class Operation:
                 for name, spec in self.parameters.items() if values.get(name, spec.default) is not None}
 
     def describe(self):
+        types = {int: "integer", float: "number", str: "string", bool: "boolean"}
+        properties = {}
+        for name, parameter in self.parameters.items():
+            item = {"type": types[parameter.type]}
+            if parameter.default is not None:
+                item["default"] = parameter.default
+            if parameter.minimum is not None:
+                item["minimum"] = parameter.minimum
+            if parameter.maximum is not None:
+                item["maximum"] = parameter.maximum
+            if parameter.choices:
+                item["enum"] = list(parameter.choices)
+            properties[name] = item
         return {"name": self.name, "description": self.description, "inputs": self.inputs,
                 "outputs": self.outputs, "timeout_seconds": self.timeout,
+                "parameter_schema": {"type": "object", "additionalProperties": False, "properties": properties},
                 "parameters": {name: {"type": p.type.__name__, "default": p.default,
                                       "minimum": p.minimum, "maximum": p.maximum,
                                       "choices": list(p.choices), "description": p.help}
@@ -72,7 +86,7 @@ OPS = [
                "region": P(str, "cdr3", choices=("cdr3", "cdr-all"))},
               "frozen seed binder and CDR positions", "candidate set with structures"),
     Operation("generate", "germinal", "Iterative VHH design", "germinal",
-              {"trajectories": P(int, 8, 1, 64), "passing_designs": P(int, 2, 1, 64)},
+              {"trajectories": P(int, 8, 1, 64), "passing_designs": P(int, 2, 1, 16)},
               "frozen target/site", "candidate set; native acceptance is not a V4 pass"),
     Operation("generate", "bindcraft2", "Gradient VHH design with forced targeting", "bindcraft2",
               {"final_designs": P(int, 2, 1, 20), "max_trajectories": P(int, 40, 1, 200)},
@@ -107,6 +121,31 @@ OPS = [
 OPERATIONS = {op.name: op for op in OPS}
 
 
+def describe(op, lab=None):
+    """Metadata and observed costs, with availability explicitly limited to path checks."""
+    from pathlib import Path
+    from datetime import datetime
+    from statistics import median
+    from settings import ROOT
+    data = op.describe()
+    environments = {"mpnn": "numbering", "repack": "biology", "perturb": "biology",
+                    "prepare": "biology", "input": "biology", "v4": "af3", "check": "biology"}
+    env = environments.get(op.method, op.method)
+    paths = [ROOT / "assets/envs" / env / "bin/python"]
+    data["availability"] = {"check": "interpreter_path_exists_not_runtime_validation",
+                            "available": all(p.is_file() for p in paths),
+                            "missing": [str(p) for p in paths if not p.is_file()]}
+    data["observed_cost"] = None
+    if lab is not None:
+        jobs = [j for j in lab.list("job") if j.request["operation"] == op.name]
+        finished = [j for j in jobs if j.execution == "succeeded" and j.started_at and j.finished_at]
+        times = [(datetime.fromisoformat(j.finished_at) - datetime.fromisoformat(j.started_at)).total_seconds()
+                 for j in finished]
+        data["observed_cost"] = {"successful_calls": len(times), "median_wall_seconds": round(median(times), 3) if times else None,
+                                 "includes_queue_and_recording": True, "latest_execution": jobs[-1].execution if jobs else None}
+    return data
+
+
 def operation(action, method):
     try:
         return OPERATIONS[f"{action}.{method}"]
@@ -130,4 +169,12 @@ def normalize(request):
     for key in ("experiment", "source", "file", "structure_id"):
         if request.get(key) is not None and not isinstance(request[key], str):
             raise ValueError(f"{key} must be a string")
+    if request.get("source") and op.name not in {"generate.mpnn", "structure.repack"}:
+        raise ValueError(f"{op.name} does not accept a parent source")
+    if request.get("file") and op.name != "structure.prepare":
+        raise ValueError(f"{op.name} does not accept a file")
+    if request.get("structure_id") and op.action != "evaluate":
+        raise ValueError("Explicit structure selection is only used by evaluate")
+    if refs and op.action in {"generate", "tools"}:
+        raise ValueError(f"{op.name} does not consume candidate refs; use its documented input")
     return {**request, "parameters": op.normalize(params), "refs": refs}

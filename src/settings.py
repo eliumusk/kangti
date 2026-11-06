@@ -22,16 +22,9 @@ def load_context(target, workspace, site=None):
     if selected is None:
         raise ValueError(f"Unknown site; choose from {[t['id'] for t in choices]}")
     selected = selected | {"structure_path": str(inside(ROOT, selected["structure_file"]))}
-    # V5 is available only on an explicitly separate shadow target; historical V2/V4
-    # target files and their production measurement path remain unchanged.
-    ruleset = spec.get("reward_ruleset", "v2")
-    if ruleset not in ("v2", "v4", "v5"):
-        raise ValueError(f"Unknown reward_ruleset: {ruleset}")
-    reward_file = {"v2": "reward.json", "v4": "reward_v4.json", "v5": "reward_v5.json"}[ruleset]
-    reward = read_json(ROOT / "src/biology" / reward_file)
+    reward = read_json(ROOT / "src/biology/reward_v4.json")
     reward.update(version=spec["reward_version"], measurement_protocol=spec["measurement_protocol"])
-    if ruleset == "v4":
-        _apply_anchor_card(reward, selected, spec)
+    _apply_anchor_card(reward, selected, spec)
     return config | {"root": str(ROOT), "workspace": str(Path(workspace).resolve()),
                      "target": selected, "reward": reward}
 
@@ -50,6 +43,8 @@ def _apply_anchor_card(reward, selected, spec):
     mode = spec["measurement_protocol"].get("msa_mode", "target")
     if mode not in ("target", "target_binder"):
         return
+    if not selected.get("antigen_id"):
+        return  # No registered antigen identity means no applicable anchor card.
     # card files are named by derivation arm: 'v2' cards serve the 'target'
     # protocol, 'binder_msa' cards serve 'target_binder'
     arm = "binder_msa" if mode == "target_binder" else "v2"

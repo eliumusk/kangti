@@ -7,7 +7,7 @@ import importlib
 from pathlib import Path
 import uuid
 
-from utils import digest, read_json, write_json, now
+from utils import digest, file_hash, read_json, write_json, now
 from .domain import Candidate, Evaluation, Measurement, Prediction, Structure
 from .lab import new_id
 from .registry import normalize, OPERATIONS
@@ -51,6 +51,8 @@ class Operations:
                 "boltzgen", "rfantibody", "iggm", "germinal"} else "predict"
         result = adapter.run(ToolRequest(action, params), ToolContext(self.lab.workspace, self.lab.campaign))
         if result.status != "completed":
+            if result.outputs.get("error_type") == "ValueError":
+                raise ValueError(result.outputs.get("error", f"Invalid {name} input"))
             raise ToolFailure(result.outputs.get("error", f"{name} failed"), stage=name,
                               details={"outputs": dict(result.outputs), "artifacts": list(result.artifacts)})
         outputs = dict(result.outputs)
@@ -58,12 +60,27 @@ class Operations:
             native = read_json(self.lab.workspace.path(outputs["result_path"]))
         else:
             native = outputs
-        return native, {"tool": name, "outputs": outputs, "artifacts": list(result.artifacts)}
+        from settings import ROOT
+        import inspect
+        provenance = {"adapter_sha256": file_hash(inspect.getfile(type(adapter))),
+                      "contract_sha256": self.lab.campaign.contract_sha256}
+        manifest = ROOT / "assets/manifests" / f"{name}.json"
+        if manifest.is_file():
+            provenance.update(manifest=str(manifest.relative_to(ROOT)), manifest_sha256=file_hash(manifest))
+        return native, {"tool": name, "outputs": outputs, "artifacts": list(result.artifacts), **provenance}
 
     def _source(self, request):
         ref = request.get("source")
         if ref is None or ref == "seed":
-            return "inputs/seed-complex.pdb", None
+            existing = next((s for s in self.lab.list("structure") if s.source.get("campaign_seed")), None)
+            if existing is None:
+                batch = self.lab.register_batch(request["experiment"], "seed", [{
+                    "sequence": self.lab.workspace.context()["target"]["seed_binder_sequence"],
+                    "structure_file": "inputs/seed-complex.pdb"}],
+                    source={"description": "Frozen campaign seed", "campaign_seed": True,
+                            "contract_sha256": self.lab.campaign.contract_sha256}, role="reference")
+                existing = self.lab.get(batch.items[0]["structure_id"], Structure)
+            return existing.path, existing
         if ref.startswith("struct-"):
             s = self.lab.get(ref, Structure)
             return s.path, s
@@ -91,8 +108,14 @@ class Operations:
         self.progress("recording")
         batch = self.lab.register_batch(request["experiment"], op.method, rows, parameters=request["parameters"],
                                        source=source, rejected=native.get("rejected", []), job_id=job_id)
-        return outcome({"candidate_set_id": batch.id, "count": len(batch.items), "items": batch.items,
-                        "source": source}, production="produced" if batch.items else "empty")
+        return outcome(self._batch_summary(batch), production="produced" if batch.items else "empty")
+
+    @staticmethod
+    def _batch_summary(batch):
+        return {"candidate_set_id": batch.id, "count": len(batch.items),
+                "unique_candidates": len({item["candidate_id"] for item in batch.items}),
+                "items": [{k: item[k] for k in ("candidate_id", "structure_id", "metrics") if k in item}
+                          for item in batch.items]}
 
     def _structure(self, op, request, job_id):
         if op.method == "prepare":
@@ -119,7 +142,7 @@ class Operations:
                     for item in native["variants"]]
         batch = self.lab.register_batch(request["experiment"], op.name, rows,
                                        parameters=params, source={"tool": op.name}, job_id=job_id)
-        return outcome({"candidate_set_id": batch.id, "count": len(batch.items), "items": batch.items},
+        return outcome(self._batch_summary(batch),
                        production="produced" if batch.items else "empty")
 
     def _prepare_structure(self, request, job_id):
@@ -170,7 +193,7 @@ class Operations:
             {"sequence": chains["B"], "structure_file": str(path)}], parameters=params,
             source={"tool": "structure.prepare", "input_file": str(source.relative_to(self.lab.workspace.root)),
                     "residue_mapping": mapping}, job_id=job_id)
-        return outcome({"candidate_set_id": batch.id, "items": batch.items, "count": len(batch.items)}, production="produced")
+        return outcome(self._batch_summary(batch), production="produced")
 
     def _predict(self, op, request, job_id):
         selected = self.lab.resolve(request["refs"], require_structure=False, allow_prediction=True)
@@ -224,22 +247,59 @@ class Operations:
         return outcome({"measurement_ids": ids, "count": len(ids)}, production="produced")
 
     def _evaluate(self, op, request, job_id):
+        from contextlib import ExitStack
+        import fcntl
+        import time
+        from .cancellation import Cancellation
+        selected = self.lab.resolve(request["refs"], structure_id=request.get("structure_id"))
+        directory = self.lab.workspace.root / "jobs/evaluation-locks"
+        directory.mkdir(parents=True, exist_ok=True)
+        # Distinct submission requests may overlap. Serialize only the shared
+        # candidate/pose identities, then recheck completed evaluations under lock.
+        with ExitStack() as stack:
+            for key in sorted({digest({"candidate": c.id, "structure": s.id}) for c, s in selected}):
+                handle = stack.enter_context((directory / key).open("a"))
+                while True:
+                    if Cancellation().is_set():
+                        raise InterruptedError("Evaluation cancelled while waiting for another submission")
+                    try:
+                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        self.progress("waiting:evaluation")
+                        time.sleep(.2)
+            return self._evaluate_locked(op, request, job_id)
+
+    def _evaluate_locked(self, op, request, job_id):
         selected = self.lab.resolve(request["refs"], structure_id=request.get("structure_id"))
         if not selected:
             raise ValueError("evaluate needs nonempty candidate selection")
-        ids = []
+        keys = {(candidate.id, structure.id): digest({"candidate": candidate.id, "structure": structure.id,
+                 "contract": self.lab.campaign.contract_sha256}) for candidate, structure in selected}
+        existing = {e.source.get("evaluation_key"): e.id for e in self.lab.list("evaluation") if e.verdict != "incomplete"}
+        resolved, pending = {}, []
         for candidate, structure in selected:
-            key = digest({"candidate": candidate.id, "structure": structure.id,
-                          "contract": self.lab.campaign.contract_sha256})
-            existing = next((e for e in self.lab.list("evaluation") if e.source.get("evaluation_key") == key
-                             and e.verdict != "incomplete"), None)
-            if existing:
-                ids.append(existing.id)
-                continue
-            output = f"artifacts/evaluation/{key}"
-            candidates_path = f"artifacts/requests/{key}.json"
-            write_json(self.lab.workspace.path(candidates_path), [{"id": candidate.id,
-                       "sequence": candidate.sequence, "structure_file": structure.path}])
+            key = keys[candidate.id, structure.id]
+            if key in existing:
+                resolved[key] = existing[key]
+            else:
+                pending.append((candidate, structure))
+        # Keep AF3's native batch amortization. Different poses of the same sequence
+        # go into separate panels because the fixed Reward forbids duplicate sequences.
+        groups = []
+        for pair in pending:
+            for group in groups:
+                if len(group) < 6 and all(c.id != pair[0].id for c, _ in group):
+                    group.append(pair)
+                    break
+            else:
+                groups.append([pair])
+        for group in groups:
+            panel_key = digest([keys[c.id, s.id] for c, s in group])
+            output = f"artifacts/evaluation/{panel_key}"
+            candidates_path = f"artifacts/requests/{panel_key}.json"
+            write_json(self.lab.workspace.path(candidates_path), [
+                {"id": c.id, "sequence": c.sequence, "structure_file": s.path} for c, s in group])
             native, source = self._call("reward", {"candidates": candidates_path, "output": output})
             while native.get("pending_candidates"):
                 previous = len(native["pending_candidates"])
@@ -247,25 +307,33 @@ class Operations:
                 if len(native.get("pending_candidates", [])) >= previous:
                     raise ToolFailure("Reward made no progress", stage="reward", details=source)
             rows = native.get("candidates", [])
-            if len(rows) != 1 or rows[0]["id"] != candidate.id:
-                raise ToolFailure("Reward did not cover submitted candidate", stage="reward")
-            row = rows[0]
-            evaluation = Evaluation(id=new_id("eval"), created_at=now(), candidate_id=candidate.id,
-                                    structure_id=structure.id, experiment_id=request["experiment"],
-                                    contract_sha256=self.lab.campaign.contract_sha256,
-                                    verdict=row["status"], failed_rules=row.get("failed_rules", []),
-                                    checks=row.get("checks", {}), job_id=job_id,
-                                    source=source | {"evaluation_key": key, "reward_sha256": native.get("reward_sha256"),
-                                                    "ruleset": "v4"})
-            self.lab.store.put(evaluation)
-            ids.append(evaluation.id)
-            self.progress("recording", {"evaluation_ids": list(ids)})
+            by_id = {row["id"]: row for row in rows}
+            if len(rows) != len(by_id) or set(by_id) != {c.id for c, _ in group}:
+                raise ToolFailure("Reward did not cover the submitted panel", stage="reward")
+            records = []
+            for candidate, structure in group:
+                row = by_id[candidate.id]
+                key = keys[candidate.id, structure.id]
+                evaluation = Evaluation(id=new_id("eval"), created_at=now(), candidate_id=candidate.id,
+                                        structure_id=structure.id, experiment_id=request["experiment"],
+                                        contract_sha256=self.lab.campaign.contract_sha256,
+                                        verdict=row["status"], failed_rules=row.get("failed_rules", []),
+                                        checks=row.get("checks", {}), job_id=job_id,
+                                        source=source | {"evaluation_key": key, "reward_sha256": native.get("reward_sha256"),
+                                                        "ruleset": "v4"})
+                records.append(evaluation)
+                resolved[key] = evaluation.id
+            self.lab.store.put(*records)
+            self.progress("recording", {"evaluation_ids": list(resolved.values())})
+        ids = [resolved[keys[c.id, s.id]] for c, s in selected]
         return outcome({"evaluation_ids": ids, "verdicts": {e: self.lab.get(e).verdict for e in ids},
                         "count": len(ids)}, production="produced")
 
     def _inspect(self, op, request, job_id):
         from biology.structures import pdb_sequences
         rows = []
+        if not request["refs"]:
+            raise ValueError("inspect requires at least one input object")
         for candidate, structure in self.lab.resolve(request["refs"], require_structure=False, allow_prediction=True):
             item = {"candidate_id": candidate.id, "sequence": candidate.sequence, "length": len(candidate.sequence),
                     "structure_id": structure.id if structure else None}
