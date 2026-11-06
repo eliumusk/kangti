@@ -17,18 +17,23 @@ from settings import ROOT
 @unittest.skipUnless(shutil.which('docker'), 'Docker unavailable')
 class IsolationTests(unittest.TestCase):
     def test_agent_can_write_scratch_and_query_api_but_not_rules_or_verdict(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/'runs',prefix='test-isolation-') as temp:
+        (ROOT/'runs').mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='kt-isolation-') as temp:
             root=Path(temp)/'campaign'
             lab=Lab.initialize(root,'arc-nl','arc-nl-vhh-exploration',kind='test')
             session=root/'launches/test';session.mkdir(parents=True)
             token=secrets.token_hex(32);token_path=session/'token';token_path.write_text(token);token_path.chmod(0o600)
-            server=serve(lab,token,socket_path=session/'lab.sock')
+            socket_path=Path(temp)/'lab.sock'
+            server=serve(lab,token,socket_path=socket_path)
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             program=r'''
 import json,os,urllib.request,urllib.error
 from pathlib import Path
 root=Path(os.environ['KANGTI_LAB_ROOT']);results={}
-for name,path in [('rule',Path('/data/fenyiliu/kangti/src/biology/reward_v4.json')),('journal',root/'journal.jsonl'),('contract',root/'inputs/contract.json'),('code',Path('/data/fenyiliu/kangti/src/lab/api.py'))]:
+import lab
+source=Path(lab.__file__).resolve().parents[1]
+for name,path in [('rule',source/'biology/reward_v4.json'),('journal',root/'journal.jsonl'),('contract',root/'inputs/contract.json'),('code',source/'lab/api.py')]:
+ assert path.is_file(), str(path)
  try:
   with path.open('a'):pass
   results[name]='writable'
@@ -46,7 +51,7 @@ results['threshold']=call('submit',{'request':{'operation':'evaluate.v4','parame
 results['docker_socket']=Path('/var/run/docker.sock').exists()
 print(json.dumps(results))
 '''
-            cmd,_=container_command(lab,session,f'unix:{session / "lab.sock"}',token_path,
+            cmd,_=container_command(lab,session,f'unix:{socket_path}',token_path,
                                      ['/usr/bin/python3','-c',program])
             try:
                 result=subprocess.run(cmd,capture_output=True,text=True,timeout=40)

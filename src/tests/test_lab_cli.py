@@ -34,7 +34,7 @@ class CliTests(unittest.TestCase):
         candidates = self.cli('show', 'candidate')
         self.assertEqual(len(candidates), 1)
         self.assertNotIn('structure_file', candidates[0])
-        self.assertEqual(len(self.cli('show', 'structure')), 1)
+        self.assertEqual(len(self.cli('show', 'structure')), 2)  # frozen seed plus imported structure
 
     def test_tools_need_no_campaign_and_show_parameters(self):
         info = self.cli('tools', 'show', 'generate.mpnn')

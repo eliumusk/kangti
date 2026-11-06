@@ -39,7 +39,8 @@ def serve(lab, token, host="127.0.0.1", port=0, socket_path=None):
                     raise ValueError("Invalid request size")
                 command = json.loads(self.rfile.read(length))
                 # Reopen validates the frozen contract on every API call.
-                result = dispatch(Lab.open(lab.workspace.root), command)
+                lab.workspace.context()
+                result = dispatch(lab, command)
                 self.reply(200, {"schema_version": 2, "result": result})
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 self.reply(400, {"schema_version": 2, "error": str(exc)})

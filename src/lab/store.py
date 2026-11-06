@@ -9,7 +9,10 @@ from contextlib import contextmanager
 from dataclasses import replace
 import fcntl
 import json
+import hashlib
 import os
+import threading
+from copy import deepcopy
 from pathlib import Path
 from typing import Callable
 
@@ -27,10 +30,12 @@ class Store:
         self.root = Path(root)
         self.path = self.root / "journal.jsonl"
         self.lock_path = self.root / ".journal.lock"
+        self._mutex = threading.RLock()
+        self._cache = None
 
     @contextmanager
     def _locked(self, exclusive):
-        with self.lock_path.open("a") as lock:
+        with self._mutex, self.lock_path.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
             try:
                 yield
@@ -38,9 +43,36 @@ class Store:
                 fcntl.flock(lock, fcntl.LOCK_UN)
 
     def _read(self):
-        state, previous, seq = {}, None, 0
+        state, previous, seq, offset = {}, None, 0, 0
+        content_hash = hashlib.sha256()
         with self.path.open(encoding="utf-8") as stream:
-            for number, line in enumerate(stream, 1):
+            stat = os.fstat(stream.fileno())
+            signature = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+            if self._cache:
+                old_signature, state, previous, seq, offset, prefix_hash = self._cache
+                if signature == old_signature:
+                    return state, previous, seq
+                # The only write operation is append under this same lock.
+                # Truncation/replacement/in-place edits require a complete replay.
+                if signature[0] != old_signature[0] or signature[1] <= old_signature[1]:
+                    state, previous, seq, offset = {}, None, 0, 0
+                else:
+                    # Detect prefix edits even if an uncooperative writer appends
+                    # at the same time. Hashing bytes is much cheaper than replay.
+                    with self.path.open("rb") as raw:
+                        remaining = offset
+                        while remaining:
+                            chunk = raw.read(min(remaining, 1 << 20))
+                            if not chunk:
+                                break
+                            content_hash.update(chunk)
+                            remaining -= len(chunk)
+                    if remaining or content_hash.hexdigest() != prefix_hash:
+                        state, previous, seq, offset = {}, None, 0, 0
+                        content_hash = hashlib.sha256()
+            stream.seek(offset)
+            for number, line in enumerate(stream, seq + 1):
+                content_hash.update(line.encode("utf-8"))
                 try:
                     event = json.loads(line)
                     if event["schema_version"] != SCHEMA_VERSION:
@@ -53,17 +85,18 @@ class Store:
                     previous, seq = checksum, number
                 except (ValueError, TypeError, KeyError) as exc:
                     raise StoreError(f"Journal line {number}: {exc}") from exc
+            self._cache = signature, state, previous, seq, stream.tell(), content_hash.hexdigest()
         return state, previous, seq
 
     def read(self):
         with self._locked(False):
-            return self._read()[0]
+            return deepcopy(self._read()[0])
 
     def transaction(self, prepare: Callable):
         """prepare(state) returns (records to insert/update, caller result)."""
         with self._locked(True):
             state, previous, seq = self._read()
-            records, result = prepare(dict(state))
+            records, result = prepare(deepcopy(state))
             if not records:
                 return result
             self._apply(state, records)

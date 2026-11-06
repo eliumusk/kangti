@@ -89,6 +89,7 @@ class Operations:
     def _generate(self, op, request, job_id):
         params = dict(request["parameters"])
         parent_ids = []
+        parent = None
         if op.method == "mpnn":
             path, parent = self._source(request)
             params["source"] = path
@@ -103,18 +104,23 @@ class Operations:
         rows = []
         for design in designs:
             rows.append({"sequence": design["sequence"], "structure_file": design.get("structure_file"),
-                         "parent_ids": parent_ids, "metrics": design.get("metrics", {}),
+                         "parent_ids": parent_ids, "source_structure_id": parent.id if parent else None, "metrics": design.get("metrics", {}),
                          "source": source | {"native_id": design.get("id"), "category": "generated"}})
         self.progress("recording")
         batch = self.lab.register_batch(request["experiment"], op.method, rows, parameters=request["parameters"],
                                        source=source, rejected=native.get("rejected", []), job_id=job_id)
-        return outcome(self._batch_summary(batch), production="produced" if batch.items else "empty")
+        diagnostics = native.get("execution_evidence") or {}
+        result = self._batch_summary(batch)
+        if diagnostics:
+            result["execution_evidence"] = diagnostics
+        production = "partial" if diagnostics.get("errors") else "produced" if batch.items else "empty"
+        return outcome(result, production=production)
 
     @staticmethod
     def _batch_summary(batch):
         return {"candidate_set_id": batch.id, "count": len(batch.items),
                 "unique_candidates": len({item["candidate_id"] for item in batch.items}),
-                "items": [{k: item[k] for k in ("candidate_id", "structure_id", "metrics") if k in item}
+                "items": [{k: item[k] for k in ("candidate_id", "structure_id", "source_structure_id", "metrics") if k in item}
                           for item in batch.items]}
 
     def _structure(self, op, request, job_id):

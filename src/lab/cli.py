@@ -58,6 +58,11 @@ def parser():
     job = commands.add_parser("job", help="Inspect, wait for or cancel durable computations")
     jc = job.add_subparsers(dest="subcommand", required=True)
     jc.add_parser("list")
+    multi = jc.add_parser("wait-many", help="Wait for any/all jobs; use returned cursor to suppress old results")
+    multi.add_argument("ids", nargs="+")
+    multi.add_argument("--mode", choices=("any", "all"), default="any")
+    multi.add_argument("--timeout", type=float, default=60)
+    multi.add_argument("--cursor", type=json.loads, default={})
     for name in ("show", "wait", "cancel"):
         sub = jc.add_parser(name)
         sub.add_argument("id")
@@ -92,6 +97,14 @@ def parser():
                     options["type"] = parameter.type
                 sub.add_argument(flag, **options)
         _execution(sub)
+    # One explicit output option works before or after the subcommand.
+    def output_options(parser):
+        parser.add_argument("--format", choices=("json", "compact", "table"), default=argparse.SUPPRESS)
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for child in action.choices.values():
+                    output_options(child)
+    output_options(p)
     return p
 
 
@@ -120,6 +133,8 @@ def request_for(args):
         else:
             payload = {"id": args.id, "conclusion": args.conclusion, "abandoned": args.abandoned}
         return {"action": f"experiment.{args.subcommand}", "payload": payload}
+    if command == "job" and args.subcommand == "wait-many":
+        return {"action": "job.wait_many", "payload": {k:d[k] for k in ("ids","mode","timeout","cursor")}}
     if command == "job":
         return {"action": f"job.{args.subcommand}", "payload": {k: d[k] for k in ("id", "timeout") if k in d}}
     name = "tools.check" if command == "tools" else f"{command}.{args.method}"
@@ -176,18 +191,41 @@ def call(root, command):
     return dispatch(Lab.open(root), command)
 
 
+def wait_many_call(root, command):
+    import time
+    seconds = command["payload"].get("timeout", 60)
+    if not 0 <= seconds <= 3600:
+        raise ValueError("Client wait timeout must be in 0..3600")
+    deadline = time.monotonic() + seconds
+    current = dict(command["payload"])
+    changed = {}
+    while True:
+        current["timeout"] = min(60, max(0., deadline-time.monotonic()))
+        value = call(root, command | {"payload": current})
+        changed.update({job["id"]:job for job in value["jobs"]})
+        if value["condition_met"] or value["all_finished"] or time.monotonic() >= deadline:
+            return value | {"jobs":list(changed.values())}
+        current["cursor"] = value["cursor"]
+
+
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
         command = request_for(args)
+        output_format = getattr(args, "format", os.environ.get("KANGTI_LAB_FORMAT", "json"))
+        command["view"] = output_format
         if command["action"] == "tools" and not (args.root / "lab.json").is_file() and not os.environ.get("KANGTI_LAB_ENDPOINT"):
             name = command["payload"].get("name")
             result = describe(OPERATIONS[name]) if name else [describe(op) for op in OPS]
         else:
-            result = call(args.root, command)
+            result = wait_many_call(args.root, command) if command["action"] == "job.wait_many" else call(args.root, command)
         if command["action"] == "submit" and args.wait:
-            result = call(args.root, {"action": "job.wait", "payload": {"id": result["id"], "timeout": args.wait}})
-        print(json.dumps({"schema_version": 2, "result": result}, ensure_ascii=False, indent=2))
+            result = call(args.root, {"action": "job.wait", "view": output_format, "payload": {"id": result["id"], "timeout": args.wait}})
+        if output_format == "table":
+            from .views import table
+            print(table(result))
+        else:
+            print(json.dumps({"schema_version": 2, "result": result}, ensure_ascii=False, indent=2))
         return 1 if isinstance(result, dict) and result.get("execution") in {"failed", "timed_out", "interrupted"} else 0
     except Exception as exc:
         print(json.dumps({"schema_version": 2, "error": {"kind": "request_error", "message": str(exc)}},

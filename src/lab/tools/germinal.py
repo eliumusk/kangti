@@ -124,7 +124,13 @@ class GerminalTool:
         except Exception as exc:
             return _failure(context, directory,
                             error=f"{type(exc).__name__}: {exc}", outputs=base_outputs)
-        outputs = base_outputs | outputs
+        from .diagnostics import germinal_execution
+        diagnostics = germinal_execution(directory, outputs.get("run_summary"))
+        outputs = base_outputs | outputs | {"execution_evidence": diagnostics}
+        if diagnostics["errors"] and not outputs["designs"]:
+            return _failure(context, directory,
+                            error="Germinal had internal execution failures and produced no valid designs: "
+                                  + diagnostics["errors"][0]["message"], outputs=outputs)
         write_json(directory / "designs.json", {"tool": self.name, **outputs})
         outputs["designs_index"] = _relative(context, directory / "designs.json")
         status = "completed"

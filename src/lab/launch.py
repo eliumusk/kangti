@@ -51,7 +51,7 @@ def prepare_campaign(args):
     directory.mkdir(exist_ok=True)
     script = directory / "lab"
     script.write_text("#!/bin/sh\nexec env PYTHONPATH=" + shlex.quote(str(ROOT / "src")) +
-                      " python3 -m lab --root " + shlex.quote(str(root)) + ' "$@"\n')
+                      " python3 -m lab --format compact --root " + shlex.quote(str(root)) + ' "$@"\n')
     script.chmod(0o755)
     return lab
 
@@ -85,7 +85,7 @@ def container_command(lab, session, client_endpoint, token_path, argv, *, extra_
         if not source.exists() or "," in str(source) or "," in str(destination):
             raise ValueError("Invalid container mount")
         command += ["--mount", f"type=bind,src={source},dst={destination}" + ("" if writable else ",readonly")]
-    env = {"PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1",
+    env = {"PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1", "KANGTI_LAB_FORMAT": "compact",
            "KANGTI_LAB_ROOT": str(root), "KANGTI_LAB_ENDPOINT": client_endpoint,
            "KANGTI_LAB_TOKEN_FILE": str(token_path), "HOME": "/tmp", "USER": "kangti", "LOGNAME": "kangti",
            "PATH": f"{root / '.bin'}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}

@@ -4,7 +4,7 @@
 
 ## 开始与恢复
 
-先运行 `lab show summary`、`lab show target`、`lab job list`，确认抗原构建体、site/hotspots、V4 合同和未完成任务。再按需要读取 `lab show history` 与具体对象，不盲目加载全部历史。
+先运行 `lab show summary`、`lab show target`、`lab job list`，确认抗原构建体、site/hotspots、V4 合同和未完成任务。summary/target 中的 seed 已包含可直接使用的 candidate_id 和 structure_id，正式评价传 structure_id，不传文件名或字面量 seed。再按需要读取 `lab show history` 与具体对象，不盲目加载全部历史。
 
 `lab tools list` 列出方法，`lab tools show <operation>` 返回精确参数、输入要求和输出含义。六个动作是 inspect、generate、structure、predict、measure、evaluate，不是必须依次执行的流水线。模型由 --method 或 --model 明确选择。只读取接下来需要的方法说明，不以全工具试用代替研究。
 
@@ -22,16 +22,20 @@
 
 ## 使用工具
 
+新会话默认紧凑 JSON，仍返回完整可复制 ID；`--format json` 返回完整对象和来源，`--format table` 显示状态表。`show candidate <id>` 的紧凑视图包含结构列表、最新评价与父代/源结构。先使用这些查询；只有需要现成视图没有表达的科学分析时才写脚本。
+
+
 - 工具输出自动登记，返回 candidate_set_id、candidate_id、structure_id、prediction_id、measurement_id 或 evaluation_id。后续直接用 `--input <ID>`，无需自己找 PDB、拼 JSON 或写目录扫描脚本。
 - `generate --method mpnn` 返回序列；用 `structure repack` 在明确源骨架上构建等长变体。其他生成器可能直接返回设计结构。多个 pose 仍然是同一条抗体序列。
 - 唯一正式评价是 `lab evaluate --experiment <ID> --input <集合或结构ID>`。任务冻结的 V4 阈值、协议、热点和规则由用户控制；不能改阈值、修改正式记录或用预测坐标替换原始提交结构。
 - 生成器内部 accepted、预测置信度和补充测量都不是正式 pass。ESMFold2 当前输出距离分布派生指标，没有结构、原生 ipTM/pLDDT/PAE。
 - Chai、Mol-1、AF3 独立预测和 ESMFold2 测量都按具体疑问使用。V4 已是主评价路径，不把所有模型串成默认前置流程。
+- 多个任务用 `lab job wait-many <job1> <job2> --mode any --timeout 600` 等待任一完成，或用 `--mode all` 等全部完成。把返回的 cursor 传给下一次 `--cursor` 可抑制重复结果。客户端自动分段等待，不需要自己写 sleep/轮询脚本。
 - 每个长计算立即返回 Job ID；用 `lab job show/wait/cancel` 管理。`--wait 30` 可等待短时进展。等待期间可以整理证据或处理独立问题，不写循环扫描目录或高频重复查询。
 - 相同请求会复用 Job；确认需要重试或另起尝试后才用 `--new-attempt`。它不自动改变生成随机种子，也不强制重算已有的完整 V4 评价；同候选、提交结构和合同的完整结果仍会复用。返回已有评价 ID 不算新科学证据。
-- 区分 execution（运行是否成功）、production（产出、空产出、部分产出）和 Evaluation verdict（pass/fail/incomplete）。工程失败和未完成不能算科学 fail，更不能算 pass。读取 error.stage、message、details 后决定重试或换路线。
+- 区分 execution（运行是否成功）、production（产出、空产出、部分产出）和 Evaluation verdict（pass/fail/incomplete）。工程失败和未完成不能算科学 fail，更不能算 pass。读取 error.stage、message、details 和 execution_evidence 后决定重试或换路线。内部轨迹崩溃与正常筛除分开报告；部分结果可保留，但不能据内部崩溃得出科学否定。
 - `lab show evaluation --verdict fail --failed-rule ipsae` 可筛选失败原因，`--failed-count 1` 可查近失；`lab show compare <ID> <ID>` 可比较对象；`lab show candidate_set <set> --members --sort-by metrics.<实际字段> --descending --limit <数量>` 可查看优先候选。先检查实际字段和排序方向。已有查询能回答的问题不要重复写胶水脚本。
-- candidate ID 表示序列，structure ID 表示一份坐标；一个候选有多个结构时，明确选择本次要用的 structure ID。MPNN 产生序列后，repack 应使用提出该序列时的父代骨架；源 B 链长度不匹配时不能强行套回 seed。
+- candidate ID 表示序列，structure ID 表示一份坐标；一个候选有多个结构时，明确选择本次要用的 structure ID。MPNN 产生序列后，返回成员的 source_structure_id 指明父代骨架，repack 用这个 ID；源 B 链长度不匹配时不能强行套回 seed。
 - 工作目录是 campaign 的 scratch；相对文件参数仍相对于 campaign 根目录，输入文件放 `scratch/`。原始输入和正式产物只读，自己的 Python 分析和草稿可写在 scratch。
 
 ## 外部知识与起点

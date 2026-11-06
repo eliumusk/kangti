@@ -39,7 +39,18 @@ class Lab:
         context = build(target, site, root)
         campaign = Campaign(id=new_id("campaign"), target=target, site=site, kind=kind,
                             created_at=now(), contract_sha256=digest(context))
-        return cls(Workspace.initialize(root, campaign, context))
+        lab = cls(Workspace.initialize(root, campaign, context))
+        from biology.structures import pdb_sequences
+        frozen, sha = lab.workspace.freeze(root / "inputs/seed-complex.pdb")
+        chains = pdb_sequences(lab.workspace.path(frozen))
+        sequence_sha = hashlib.sha256(chains["B"].encode()).hexdigest()
+        candidate = Candidate(id=f"cand-{sequence_sha[:24]}", created_at=now(), sequence=chains["B"], sequence_sha256=sequence_sha)
+        structure = Structure(id=new_id("struct"), created_at=now(), candidate_id=candidate.id,
+                              path=frozen, sha256=sha, role="reference", chains=chains,
+                              source={"description":"Frozen campaign seed", "campaign_seed":True,
+                                      "contract_sha256":campaign.contract_sha256})
+        lab.store.put(candidate, structure)
+        return lab
 
     @classmethod
     def open(cls, root):
@@ -122,7 +133,7 @@ class Lab:
                                       parent_id=item.get("parent_structure_id"))
                 structures.append(structure)
             member = {"candidate_id": candidate.id, "structure_id": structures[0].id if structures else None,
-                      "parent_ids": list(item.get("parent_ids") or []), "source": dict(item.get("source") or source),
+                      "parent_ids": list(item.get("parent_ids") or []), "source_structure_id": item.get("source_structure_id"), "source": dict(item.get("source") or source),
                       "metrics": dict(item.get("metrics") or {})}
             proposals.append((candidate, structures, member))
         batch = CandidateSet(id=new_id("set"), created_at=now(), experiment_id=experiment_id,
@@ -182,6 +193,10 @@ class Lab:
             result.append((candidate, structure))
         return result
 
+    def seed(self):
+        structures = [s for s in self.list("structure") if s.source.get("campaign_seed")]
+        return {"candidate_id": structures[0].candidate_id, "structure_id": structures[0].id} if structures else None
+
     def summary(self):
         from collections import Counter
         from datetime import datetime
@@ -198,7 +213,7 @@ class Lab:
                 seconds[job.request["operation"]] += (datetime.fromisoformat(job.finished_at) -
                                                      datetime.fromisoformat(job.started_at)).total_seconds()
         return {"campaign": self.campaign.id, "target": self.campaign.target, "site": self.campaign.site,
-                "ruleset": "v4", "contract_sha256": self.campaign.contract_sha256,
+                "ruleset": "v4", "contract_sha256": self.campaign.contract_sha256, "seed": self.seed(),
                 "objects": dict(Counter(x.kind for x in state.values())),
                 "verdicts": dict(Counter(x.verdict for x in evaluations)),
                 "unique_pass_candidates": len(pass_ids), "unique_evaluated_candidates": len(known),

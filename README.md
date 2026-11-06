@@ -35,7 +35,7 @@ Agent（只读代码/正式数据，可写 scratch，可联网）
 | `show` | 对象、批次成员筛选排序、比较、历史及汇总 |
 | `import` | 候选、结构和证据来源 |
 | `experiment start/note/close` | 假设、观察和结论 |
-| `job list/show/wait/cancel` | 持久任务、阶段、部分结果和取消 |
+| `job list/show/wait/wait-many/cancel` | 持久任务、阶段、部分结果和取消 |
 
 方法按问题选择，不要求所有候选依次跑每个模型。生成器输出自动登记；后续传对象 ID，不需要手工拼候选 JSON。
 
@@ -86,3 +86,5 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unitt
 ```
 
 项目约束见 [AGENTS.md](AGENTS.md)，实现地图见 [src/README.md](src/README.md)，设计与验收合同见 [实施计划](docs/design/agent-lab-implementation-plan-20261106.md)，真实运行与权限验证见 [验收报告](docs/reports/agent-lab-acceptance-20261106.md)。
+
+新会话默认紧凑 JSON；完整对象用 `--format json`，任务表用 `--format table`。`lab job wait-many <job1> <job2> --mode any --timeout 600` 将多任务等待放在客户端，返回 cursor 支持下一次只看变化。新任务的 seed 已自动登记，其 structure ID 在 `show summary/target` 中。通用 worker 是当前默认配置，常驻模型仅在有持续调用证据时启用。

@@ -22,6 +22,20 @@ def input_path(lab, value):
 
 
 def dispatch(lab, command):
+    if not isinstance(command, dict):
+        raise ValueError("Request must be an object")
+    command = dict(command)
+    view = command.pop("view", "json")
+    if view not in {"json", "compact", "table"}:
+        raise ValueError("view must be json, compact or table")
+    value = _dispatch(lab, command)
+    if view == "json":
+        return value
+    from .views import Views
+    return Views(lab).project(value)
+
+
+def _dispatch(lab, command):
     if not isinstance(command, dict) or set(command) != {"action", "payload"}:
         raise ValueError("Request must contain action and payload")
     action, p = command["action"], command["payload"]
@@ -43,7 +57,7 @@ def dispatch(lab, command):
             return lab.summary()
         if kind == "target":
             context = lab.workspace.context()
-            return {"target": context["target"], "contract": context["contract"], "reward": context["reward"]}
+            return {"target": context["target"], "contract": context["contract"], "reward": context["reward"], "seed": lab.seed()}
         if kind == "history":
             # History is new-schema campaigns only, scoped to the same target/site.
             roots = lab.workspace.root.parent
@@ -133,6 +147,10 @@ def dispatch(lab, command):
         if request.get("file"):
             request = dict(request, file=str(input_path(lab, request["file"]).relative_to(lab.workspace.root)))
         return jobs.submit(request, key=p.get("key"), new_attempt=p.get("new_attempt", False)).to_dict()
+    if action == "job.wait_many":
+        if set(p) - {"ids", "mode", "timeout", "cursor"}:
+            raise ValueError("Unknown multi-job wait arguments")
+        return jobs.wait_many(p["ids"], mode=p.get("mode", "any"), timeout=p.get("timeout", 30), cursor=p.get("cursor")).copy()
     if action == "job.list":
         if p:
             raise ValueError("job list takes no arguments")

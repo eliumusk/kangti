@@ -12,6 +12,7 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 | `lab/registry.py` | 统一操作目录、参数校验、JSON schema、能力说明和实测成本 |
 | `lab/operations.py` | 科研动作编排、模型产物自动登记、批量 V4 评价 |
 | `lab/jobs.py` | 持久 Job、幂等、独立 runner、阶段/心跳、取消与失联恢复 |
+| `lab/views.py` | 只读紧凑/表格投影，候选与结构/评价/来源关联；完整 JSON 仍可查询 |
 | `lab/api.py` | 受限操作 API；拒绝任意 argv、阈值覆盖和手工 verdict |
 | `lab/server.py` | campaign 专属 socket 服务，持有正式写权限 |
 | `lab/cli.py` | 与服务共用 API 的命令行客户端 |
@@ -34,3 +35,5 @@ Agent 的可写目录是 scratch 和 harness 自己的会话数据。项目实�
 控制器状态文件与事件日志只用于计算调度，不是科学结果的第二事实源。失联 Job 不自动重新生成，重试需显式 new-attempt；同输入 Reward 已保存的测量在严格哈希匹配时可继续。
 
 测试：`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests`。
+
+Store 的进程内缓存只保存可重建视图：未变日志直接复用；追加时验证旧字节前缀及新事务链，只重放新增事件；替换/截断回到完整重放。缓存没有磁盘写入口，journal 仍是唯一事实源。

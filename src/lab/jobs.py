@@ -123,6 +123,30 @@ class Jobs:
                 return job
             time.sleep(min(.2, max(0., deadline - time.monotonic())))
 
+    def wait_many(self, ids, *, mode="any", timeout=30, cursor=None):
+        if not isinstance(ids, list) or not ids or any(not isinstance(i, str) for i in ids):
+            raise ValueError("ids must be a nonempty list of job IDs")
+        if mode not in {"any", "all"} or not 0 <= timeout <= 60:
+            raise ValueError("mode must be any/all and timeout must be in 0..60")
+        ids = list(dict.fromkeys(ids))
+        cursor = {} if cursor is None else cursor
+        if not isinstance(cursor, dict) or set(cursor) - set(ids) or any(type(v) is not int or v < 0 for v in cursor.values()):
+            raise ValueError("cursor must map selected IDs to nonnegative revisions")
+        deadline = time.monotonic() + timeout
+        while True:
+            state = self.lab.store.read()
+            if any(not isinstance(state.get(i), Job) for i in ids):
+                raise ValueError("Unknown Job in wait selection")
+            selected = [self._reconcile(state[i]) for i in ids]
+            changed = [j for j in selected if j.revision > cursor.get(j.id, -1)]
+            pending = [j.id for j in selected if j.execution not in TERMINAL_STATES]
+            ready = not pending if mode == "all" else any(j.execution in TERMINAL_STATES for j in changed)
+            if ready or time.monotonic() >= deadline:
+                return {"jobs": [j.to_dict() for j in changed],
+                        "cursor": {j.id: j.revision for j in selected}, "pending": pending,
+                        "condition_met": ready, "all_finished": not pending}
+            time.sleep(min(.5, max(0., deadline-time.monotonic())))
+
     def cancel(self, job_id):
         job = self.get(job_id)
         if job.execution in TERMINAL_STATES:
