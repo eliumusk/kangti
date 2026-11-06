@@ -70,13 +70,12 @@
   },
   "installed_at": "2026-10-12",
   "install_notes": [
-    "镜像：https://pypi.tuna.tsinghua.edu.cn/simple（宿主直连 PyPI <0.3MB/s）",
-    "安装顺序遵循上游 environment_setup.md/Dockerfile：核心科学包 → jax==0.5.3 + jax-cuda12-plugin[with-cuda]==0.5.3 → torch==2.6.0/vision 0.21.0/audio 2.6.0 → torch_geometric 2.6.1 → iglm + chai-lab==0.6.1 → ablang2==0.2.1(--no-deps) + rotary_embedding_torch==0.8.9(--no-deps) → editable colabdesign + germinal",
-    "torch 的 nvidia-*-cu12==12.4.x 精确钉版会覆盖 jax 插件的 12.9.x；两者按 soname 兼容（jax 0.5.3 与 torch 2.6.0 均实测可用 CUDA）",
-    "PyRosetta 未走 wheel 下载（rosettacommons 对本机限速 ~200KB/s，1.6GB 需 2.5h+）：直接从 assets/envs/biology 的已验证安装复制 pyrosetta/rosetta/dist-info，版本与 assets/manifests/pyrosetta-2026.29+releasequarterly.80a0635615-cp312-cp312-linux_x86_64.whl.source.json 的 SHA256 记录一致",
-    "AbLang1-heavy 权重经 HF 镜像转换（见上），AbLang2-paired 来自 zenodo；两者均已放入 venv 的 ablang2/model-weights-* 目录（ablang2 包只在首次调用时检查该目录，容器只读挂载下无法再下载）",
-    "IgLM 权重未固化：HF 仓库 Exscientia/IgLM 需要登录接受条款（gated），hf-mirror 返回 401；且其许可为 JHU 非商业。VHH 流程（ablm_model=ablang）不需要 IgLM。",
-    "AF3/Protenix 后端未固化：germinal 的 AF3 封装假设 Singularity（af3_sif_path 等），与项目自带 AF3（assets/envs/af3, docker 直跑）接口不同；Protenix 需独立 conda 环境。smoke 与默认 VHH 流程用 chai。"
+    "Use scripts/build_germinal_environment.py with a new destination; all resolved dependencies are pinned in assets/manifests/germinal-runtime.txt. Never upgrade packages in the live shared environment.",
+    "Torch 2.6.0+cu124 and JAX 0.5.3 share the pinned CUDA 12.4/cuDNN 9.1 stack; CUDA 13 wheels must not coexist in this environment because they can overwrite the same nvidia library paths.",
+    "The licensed PyRosetta distribution is copied from the independently pinned biology environment; both editable source packages and AbLang weights are installed explicitly.",
+    "ColabFold and unrelated CUDA 13 extras are excluded from the Chai runtime. The optional ColabFold MSA import is lazy; Germinal generation uses the pinned Chai backend and does not run that MSA backend.",
+    "Run uv pip check, the runtime CUDA kernel check, and a full production-container trajectory before promoting a new environment. Package enumeration alone is insufficient.",
+    "IgLM weights are not installed and are not required by the selected VHH AbLang route; AF3/Protenix generator backends are not enabled."
   ],
   "verification": {
     "host_import": "jax 0.5.3 CudaDevice / torch 2.6.0+cu124 cuda_available=True / colabdesign+germinal+pyrosetta 导入正常",

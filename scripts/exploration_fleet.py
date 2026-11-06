@@ -113,6 +113,15 @@ def main():
     parser.add_argument('--only',help='Comma-separated target subset')
     parser.add_argument('--retry-empty',action='store_true',help='Retry verified terminal sessions with no scientific activity')
     args=parser.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json')
+    # Maintenance owns runtime repair. Refuse a new fleet before any Agent is
+    # launched if the pinned generator environment has drifted.
+    checked=subprocess.run([str(ROOT/'assets/envs/germinal/bin/python'),
+                            str(ROOT/'src/lab/tools/germinal_runtime.py'),'--check-packages'],
+                           capture_output=True,text=True,timeout=30)
+    write_json(root/'runtime-preflight.json',{'at':now(),'returncode':checked.returncode,
+               'stdout':checked.stdout,'stderr':checked.stderr})
+    if checked.returncode:
+        raise RuntimeError('Germinal runtime is not ready; repair it before launching scientific Agents. See runtime-preflight.json')
     entries=[e for e in manifest['targets'] if not args.only or e['target'] in args.only.split(',')]
     if not entries:raise ValueError('No selected targets')
     if len({x['target'] for x in entries})!=len(entries):raise ValueError('Each session needs a distinct antigen')
