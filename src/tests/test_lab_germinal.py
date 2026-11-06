@@ -70,6 +70,8 @@ class GerminalContractTests(unittest.TestCase):
     def test_mixed_cuda_wheels_are_rejected_even_when_cu12_metadata_matches(self):
         from utils import read_json
         pins = read_json(ROOT / 'assets/manifests/germinal.json')['runtime_packages']
+        pins.update(line.split('==',1) for line in (ROOT/'assets/manifests/germinal-runtime.txt').read_text().splitlines()
+                    if line.strip() and not line.startswith('#'))
         mixed = type('Distribution', (), {'metadata':{'Name':'nvidia-cudnn-cu13'}})()
         with patch('lab.tools.germinal_runtime.importlib.metadata.version',side_effect=pins.__getitem__), patch('lab.tools.germinal_runtime.importlib.metadata.distributions',return_value=[mixed]):
             with self.assertRaisesRegex(RuntimeError, 'CUDA 13 packages'):

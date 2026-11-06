@@ -18,7 +18,14 @@ FAILURE_PREFIX = "[kangti] environment check failed: "
 
 
 def check_packages():
-    contract = json.loads((ROOT / "assets/manifests/germinal.json").read_text())["runtime_packages"]
+    manifest = json.loads((ROOT / "assets/manifests/germinal.json").read_text())
+    contract = dict(manifest["runtime_packages"])
+    for line in (ROOT / manifest["runtime_lock"]).read_text().splitlines():
+        if line.strip() and not line.startswith('#'):
+            name, version = line.split('==', 1)
+            if name in contract and contract[name] != version:
+                raise RuntimeError(f"Conflicting runtime pins for {name}")
+            contract[name] = version
     installed = {}
     for name, expected in contract.items():
         try:
