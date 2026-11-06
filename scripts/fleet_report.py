@@ -49,6 +49,12 @@ def render(root, comparison=None):
     for s in sessions:errors.update(s.get('errors',{}))
     lines += ['', f'Job 错误分类：`{json.dumps(dict(errors),ensure_ascii=False)}`。'
               '取消、环境故障和工具故障不计作科学 fail；会话超时也不等于正常主动结束。', '']
+    if manifest.get('maintenance_interventions'):
+        lines += ['本轮包含维护介入，不能表述为全程无干预的固定版本试验：', '']
+        for event in manifest['maintenance_interventions']:
+            lines.append(f'- {event["target"]}：从已完成计算恢复 {event["count"]} 个输出，'
+                         f'集合 `{event["candidate_set_id"]}`；原失败 Job `{event["failed_job_id"]}` 保留，未重新生成。')
+        lines.append('')
     if comparison and (comparison/'fleet-observation.json').exists():
         old = {s['target']:s for s in read(comparison/'fleet-observation.json')['sessions']}
         lines += ['## 同靶点前后观察', '',
