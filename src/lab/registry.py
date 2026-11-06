@@ -180,6 +180,9 @@ def normalize(request):
         raise ValueError(f"{op.name} does not accept a parent source")
     if request.get("file") and op.name != "structure.prepare":
         raise ValueError(f"{op.name} does not accept a file")
+    if op.name == "structure.prepare" and (not request.get("file") or refs):
+        raise ValueError("structure.prepare requires --file scratch/<PDB-or-CIF>, not --input IDs; "
+                         "registered structure IDs are already prepared and can be used directly")
     if request.get("structure_id") and op.action != "evaluate":
         raise ValueError("Explicit structure selection is only used by evaluate")
     if refs and op.action in {"generate", "tools"}:

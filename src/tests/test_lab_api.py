@@ -44,6 +44,14 @@ class ApiTests(unittest.TestCase):
         with self.assertRaises(SystemExit), patch('sys.stderr', io.StringIO()):
             parser().parse_args(['evaluation', 'complete', '--verdict', 'pass'])
 
+    def test_prepare_requires_a_raw_file_instead_of_registered_ids(self):
+        with self.assertRaisesRegex(ValueError,'requires --file'):
+            normalize({'operation':'structure.prepare','refs':[self.structure.id]})
+        with self.assertRaisesRegex(ValueError,'requires --file'):
+            normalize({'operation':'structure.prepare'})
+        self.assertEqual(normalize({'operation':'structure.prepare','file':'scratch/input.pdb'})['file'],
+                         'scratch/input.pdb')
+
     def test_empty_generation_and_engineering_error_are_different(self):
         ops = Operations(self.lab)
         request = {'operation': 'generate.bindcraft2', 'experiment': self.exp.id}
