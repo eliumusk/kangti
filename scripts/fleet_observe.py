@@ -30,6 +30,7 @@ def scientific_counts(lab):
     evaluations=[x for x in state.values() if isinstance(x,Evaluation)]
     known={e.candidate_id for e in evaluations if e.verdict in {'pass','fail'}}
     passed={e.candidate_id for e in evaluations if e.verdict=='pass'}
+    incomplete={e.candidate_id for e in evaluations if e.verdict=='incomplete'}
     seed=lab.seed()['candidate_id']
     first_origin={seed:'provided_seed'}
     sets=sorted((x for x in state.values() if isinstance(x,CandidateSet)),key=lambda x:(x.created_at,x.id))
@@ -41,6 +42,8 @@ def scientific_counts(lab):
     jobs=[x for x in state.values() if isinstance(x,Job)]
     return {'unique_evaluated':len(known),'unique_pass':len(passed),'pass_rate':len(passed)/len(known) if known else None,
             'evaluation_records':len(evaluations),'new_unique_evaluated':len(eligible),'new_unique_pass':len(new_pass),
+            'incomplete_only_candidates':len(incomplete-known),
+            'evaluation_verdict_counts':dict(Counter(e.verdict for e in evaluations)),
             'new_pass_rate':len(new_pass)/len(eligible) if eligible else None,
             'effective_new_pass':effective,'effective_discovery_rate':effective/len(eligible) if eligible else None,
             'errors':dict(Counter((j.error or {}).get('kind') for j in jobs if j.error)),

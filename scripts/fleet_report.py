@@ -23,7 +23,7 @@ def render(root, comparison=None):
     finished = (root/'finalized.json').exists()
     sessions = report['sessions']
     totals = {k:sum(s.get(k,0) for s in sessions) for k in
-              ('unique_evaluated','unique_pass','new_unique_evaluated','new_unique_pass','effective_new_pass')}
+              ('unique_evaluated','unique_pass','new_unique_evaluated','new_unique_pass','effective_new_pass','incomplete_only_candidates')}
     at = datetime.fromisoformat(report['at']).astimezone(ZoneInfo('Asia/Shanghai')).strftime('%Y-%m-%d %H:%M:%S')
     lines = [f'# Qwen 多靶点真实探索：{"已结束" if finished else "进行中"}', '',
              f'观测时间：北京时间 {at}。模型 `{manifest["model"]}`，{len(sessions)} 个独立 cold session，'
@@ -31,6 +31,7 @@ def render(root, comparison=None):
              f'- 完整评价及通过：{rate(totals["unique_pass"],totals["unique_evaluated"])}。',
              f'- 排除 seed 与首次导入的已知序列：{rate(totals["new_unique_pass"],totals["new_unique_evaluated"])}。',
              f'- 新增通过序列的有效数量合计：{totals["effective_new_pass"]:.3f}。',
+             f'- 仅有 incomplete 评价的候选：{totals["incomplete_only_candidates"]}，未计入 pass/fail 分母。',
              f'- 会话状态：`{json.dumps(report["status_counts"],ensure_ascii=False)}`。', '']
     gpu = report['gpu']
     if gpu.get('mean_utilization_pct') is not None:
