@@ -27,14 +27,28 @@ from utils import now, read_json, write_json, file_hash
 STOP = threading.Event()
 
 
-def run_one(root, entry, manifest, sequence):
+def run_one(root, entry, manifest, sequence, retry_empty=False):
     directory = root/entry['target']
     directory.mkdir(exist_ok=True)
     status_path = directory/'session.json'
-    if status_path.exists():
-        raise ValueError(f"Session already exists: {directory}; inspect it before retrying")
     campaign = directory/'campaign'
-    lab = Lab.initialize(campaign, entry['target'], entry['site'], kind='experiment')
+    if status_path.exists():
+        previous=read_json(status_path)
+        if not retry_empty or previous['status'] not in {'completed','no_activity','launch_error'}:
+            raise ValueError(f"Session already exists: {directory}; inspect it before retrying")
+        lab=Lab.open(campaign)
+        if lab.list('job') or lab.list('experiment') or lab.list('evaluation'):
+            raise ValueError('Empty-start retry requires no scientific activity')
+        pid=previous.get('launcher_pid')
+        if pid and Path(f'/proc/{pid}/cmdline').exists() and b'lab.launch' in Path(f'/proc/{pid}/cmdline').read_bytes():
+            raise ValueError('Previous launcher is still live')
+        archive=directory/'attempts'/str(time.time_ns())
+        archive.mkdir(parents=True)
+        for name in ('session.json','before.json','live.json','at-agent-exit.json','after.json','launcher.log','task.md'):
+            if (directory/name).exists():(directory/name).rename(archive/name)
+    else:
+        lab = Lab.initialize(campaign, entry['target'], entry['site'], kind='experiment')
+    existing_sessions=set((campaign/'launches').glob('*')) if (campaign/'launches').exists() else set()
     task = directory/'task.md'
     task.write_text((ROOT/manifest['task']).read_text() + '''\n\n## 本次并发探索\n
 你独立负责本 campaign 的抗原与位点。公共资料和当前任务提供的 seed 可用；不读取其他靶点会话的在线结论。
@@ -79,9 +93,11 @@ def run_one(root, entry, manifest, sequence):
                 break
             STOP.wait(20)
     write_json(directory/'at-agent-exit.json',snapshot(lab))
-    sessions=[p.parent for p in (campaign/'launches').glob('*/launch.json')]
+    sessions=[p.parent for p in (campaign/'launches').glob('*/launch.json') if p.parent not in existing_sessions]
     record.update(returncode=process.returncode, agent_exited_at=now(),
                   status='interrupted' if record.get('stop_reason') else read_json(sessions[-1]/'launch.json')['status'] if sessions else 'launch_error')
+    if record['status']=='completed' and not lab.list('job') and not lab.list('experiment'):
+        record['status']='no_activity'
     write_json(status_path,record)
     record['cancellation']=cancel_active(lab)
     write_json(directory/'after.json',snapshot(lab))
@@ -94,23 +110,29 @@ def run_one(root, entry, manifest, sequence):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,required=True)
+    parser.add_argument('--only',help='Comma-separated target subset')
+    parser.add_argument('--retry-empty',action='store_true',help='Retry verified terminal sessions with no scientific activity')
     args=parser.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json')
-    entries=manifest['targets']
+    entries=[e for e in manifest['targets'] if not args.only or e['target'] in args.only.split(',')]
+    if not entries:raise ValueError('No selected targets')
     if len({x['target'] for x in entries})!=len(entries):raise ValueError('Each session needs a distinct antigen')
     signal.signal(signal.SIGTERM,lambda *_:STOP.set());signal.signal(signal.SIGINT,lambda *_:STOP.set())
-    manifest.update(started_at=now(),code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                    prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
-    write_json(root/'manifest.json',manifest)
+    if not args.retry_empty:
+        manifest.update(started_at=now(),code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                        prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
+        write_json(root/'manifest.json',manifest)
     results=[]
     with ThreadPoolExecutor(max_workers=len(entries)) as pool:
-        futures={pool.submit(run_one,root,e,manifest,i):e for i,e in enumerate(entries)}
+        futures={pool.submit(run_one,root,e,manifest,i,args.retry_empty):e for i,e in enumerate(entries)}
         for future in as_completed(futures):
             entry=futures[future]
             try:result=future.result()
             except Exception as exc:result={'target':entry['target'],'status':'supervisor_error','error':str(exc)}
-            results.append(result);write_json(root/'results.json',results)
+            results.append(result)
+            if not args.retry_empty:write_json(root/'results.json',results)
             print(result['target'],result['status'],flush=True)
-    write_json(root/'finished.json',{'at':now(),'sessions':results})
+    filename='retry-finished-'+str(time.time_ns())+'.json' if args.retry_empty else 'finished.json'
+    write_json(root/filename,{'at':now(),'sessions':results})
     return 0 if all(x['status']=='completed' for x in results) else 1
 
 
