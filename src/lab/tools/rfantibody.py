@@ -146,6 +146,10 @@ def _pipeline(directory: Path, target_pdb: Path, hotspots: str,
         f"rf2 -q {directory}/2_proteinmpnn.qv --output-quiver {directory}/3_rf2.qv -r 10 "
         f"--hotspot-show-prop 0.0 -e hydra.run.dir={directory}/hydra/rf2\n"
         f"qvextract {directory}/3_rf2.qv -o ./final --force\n"
+        + shlex.join([str(ROOT / 'assets/envs/biology/bin/python'),
+                      str(ROOT / 'src/lab/tools/artifact_index.py'),
+                      '--root',str(directory),'--output',str(directory/'artifact-index.json'),
+                      '--glob','final/*.pdb']) + '\n'
     )
 
 
@@ -203,7 +207,8 @@ def _materialize(context: ToolContext, directory: Path) -> dict[str, Any]:
     target_sequence = site["chain_sequences"]["A"]
 
     final = directory / "final"
-    pdbs = sorted(final.glob("*.pdb"))
+    from .artifact_index import published_files
+    pdbs = published_files(directory, directory / 'artifact-index.json')
     if not pdbs:
         raise ValueError(f"RFantibody final directory is empty: {final}")
     request = directory / "conversion-request.json"
