@@ -202,5 +202,6 @@ def doctor(context, args, directory):
     if process["status"] != "completed":
         raise RuntimeError("AF3 CUDA check failed; inspect doctor GPU stderr")
     return {"status": "ready", "gpu": (directory / "gpu/stdout.jsonl").read_text().strip(),
+            "scope": "v4_evaluator", "checked_components": ["af3_cuda", "numbering", "proteinmpnn", "pyrosetta"],
             "numbering": (directory / "numbering/stdout.jsonl").read_text().strip(),
             "reward_version": context["reward"]["version"]}

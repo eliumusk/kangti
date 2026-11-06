@@ -122,7 +122,8 @@ OPS = [
               "candidate/structure/set IDs with original submitted structures", "evaluation IDs and pass/fail/incomplete", 14400),
     Operation("inspect", "input", "Validate stored sequence/structure; optional ANARCII numbering", None,
               {"number": P(bool, False)}, "candidate/structure/set IDs", "validation and optional numbering", 600),
-    Operation("tools", "check", "Check fixed scientific environment", "doctor", {}, "frozen campaign", "environment status", 600),
+    Operation("tools", "check", "Check V4 evaluator dependencies: AF3 CUDA, numbering, ProteinMPNN and PyRosetta", "doctor", {},
+              "frozen campaign", "V4 environment status; generator readiness is verified separately before fleet launch", 600),
 ]
 OPERATIONS = {op.name: op for op in OPS}
 
