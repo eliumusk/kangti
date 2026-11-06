@@ -124,6 +124,10 @@ class ObjectTests(unittest.TestCase):
             context = ToolContext(lab.workspace, lab.campaign)
             self.assertEqual(_settings({}, context)['hotspots'], expected)
 
+    def test_retired_shadow_target_cannot_import_its_expensive_protocol(self):
+        with self.assertRaisesRegex(ValueError, 'retired V5'):
+            Lab.initialize(Path(self.temp.name) / 'retired', 'isg15-v5', 'isg15-vhh-exploration', kind='test')
+
 
 if __name__ == "__main__":
     unittest.main()

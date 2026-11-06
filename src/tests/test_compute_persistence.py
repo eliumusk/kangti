@@ -6,6 +6,31 @@ from compute.controller import Controller, ComputeError
 
 
 class PersistenceTests(unittest.TestCase):
+    def test_worker_observes_shared_cancellation_after_supervisor_loss(self):
+        import threading
+        import time
+        from unittest.mock import patch
+        from compute.worker import GpuWorker
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cancellation = root / 'cancel'
+            cancellation.touch()
+            worker = object.__new__(GpuWorker)
+            worker.active_lock = threading.Lock()
+            worker.query_gpu = 0
+            active = {'job': {'request': {'log_dir': str(root / 'logs'),
+                                         'environment': {'KANGTI_JOB_CANCEL_FILE': str(cancellation)}}},
+                      'cancel': threading.Event(), 'monitor_stop': threading.Event()}
+            worker.active = active
+            with patch('compute.worker.gpu_info', return_value={}):
+                thread = threading.Thread(target=worker._monitor, args=('job-orphan',))
+                thread.start()
+                try:
+                    self.assertTrue(active['cancel'].wait(3))
+                finally:
+                    active['monitor_stop'].set()
+                    thread.join(timeout=3)
+
     def test_restart_retains_active_lease_and_accepts_worker_completion(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'events.jsonl'

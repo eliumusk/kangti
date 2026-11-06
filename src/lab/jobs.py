@@ -191,17 +191,19 @@ def execute(root, job_id):
             jobs.update(job_id, execution=terminal, phase=terminal, finished_at=now(),
                         production=result["production"], result=result["data"])
         except Exception as exc:
-            from .operations import ToolFailure
             terminal = "timed_out" if expired.is_set() else "cancelled" if cancel_file.exists() else "failed"
             current = jobs.get(job_id)
+            object_ids = [item.id for item in lab.list() if getattr(item, "job_id", None) == job_id]
+            partial = current.result | ({"partial_object_ids": object_ids} if object_ids else {})
             kind = "timeout" if expired.is_set() else "cancelled" if cancel_file.exists() else (
                 "invalid_input" if isinstance(exc, ValueError) else "tool_error")
             error = {"kind": kind, "stage": getattr(exc, "stage", current.phase),
                      "retryable": kind in {"timeout", "cancelled", "tool_error"},
                      "message": str(exc), "details": getattr(exc, "details", {}),
-                     "partial_artifact_directory": str(directory.relative_to(lab.workspace.root))}
+                     "partial_artifact_directory": str(directory.relative_to(lab.workspace.root)),
+                     "partial_object_ids": object_ids}
             jobs.update(job_id, execution=terminal, phase=terminal, error=error, finished_at=now(),
-                        production="partial" if current.result else "not_applicable")
+                        production="partial" if partial else "not_applicable", result=partial)
         finally:
             stopped.set()
             thread.join(timeout=3)

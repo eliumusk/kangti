@@ -90,6 +90,9 @@ class GpuWorker:
         with path.open("a", encoding="utf-8") as stream:
             while active and not active["monitor_stop"].wait(1.0):
                 try:
+                    cancel_file = (active["job"]["request"].get("environment") or {}).get("KANGTI_JOB_CANCEL_FILE")
+                    if cancel_file and Path(cancel_file).exists():
+                        active["cancel"].set()
                     row = {"at": now(), "job_id": job_id, **gpu_info(self.query_gpu)}
                     stream.write(json.dumps(row) + "\n")
                     stream.flush()

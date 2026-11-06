@@ -12,6 +12,8 @@ from utils import digest, file_hash, inside, read_json, write_json
 def build(target: str, site: str, workspace: Path) -> dict:
     spec_path = inside(ROOT / "targets", f"{target}/target.json")
     spec = read_json(spec_path)
+    if spec.get("reward_ruleset") == "v5":
+        raise ValueError("This retired V5 shadow target is not an active V4 task; use the original antigen target")
     selected = next((deepcopy(item) for item in spec["targets"] if item["id"] == site), None)
     if selected is None:
         raise ValueError(f"Unknown site {site!r} for {target!r}")

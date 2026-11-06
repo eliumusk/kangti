@@ -36,7 +36,7 @@ def dispatch(lab, command):
             return describe(OPERATIONS[p["name"]], lab)
         return [describe(op, lab) for op in OPERATIONS.values()]
     if action == "show":
-        if set(p) - {"kind", "ids", "verdict", "failed_rule", "limit", "sort_by", "descending", "members"}:
+        if set(p) - {"kind", "ids", "verdict", "failed_rule", "failed_count", "limit", "sort_by", "descending", "members"}:
             raise ValueError("Unknown show arguments")
         kind = p.get("kind", "summary")
         if kind in {"summary", "campaign"}:
@@ -75,6 +75,10 @@ def dispatch(lab, command):
             values = [v for v in values if v.get("verdict") == p["verdict"]]
         if p.get("failed_rule"):
             values = [v for v in values if p["failed_rule"] in v.get("failed_rules", [])]
+        if p.get("failed_count") is not None:
+            if type(p["failed_count"]) is not int or p["failed_count"] < 0 or kind != "evaluation":
+                raise ValueError("failed_count requires an evaluation view and a nonnegative integer")
+            values = [v for v in values if len(v.get("failed_rules", [])) == p["failed_count"]]
         if p.get("sort_by"):
             key = p["sort_by"].split(".")
             def get(v):

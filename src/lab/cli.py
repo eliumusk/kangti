@@ -28,6 +28,7 @@ def parser():
     show.add_argument("ids", nargs="*")
     show.add_argument("--verdict", choices=("pass", "fail", "incomplete"))
     show.add_argument("--failed-rule")
+    show.add_argument("--failed-count", type=int, help="exact number of failed rules, for near-miss queries")
     show.add_argument("--limit", type=int)
     show.add_argument("--sort-by")
     show.add_argument("--descending", action="store_true")
@@ -106,7 +107,7 @@ def request_for(args):
     if command == "tools" and args.subcommand != "check":
         return {"action": "tools", "payload": {"name": getattr(args, "name", None)}}
     if command == "show":
-        return {"action": "show", "payload": {k: d[k] for k in ("kind", "ids", "verdict", "failed_rule", "limit", "sort_by", "descending", "members")}}
+        return {"action": "show", "payload": {k: d[k] for k in ("kind", "ids", "verdict", "failed_rule", "failed_count", "limit", "sort_by", "descending", "members")}}
     if command == "import":
         return {"action": "import", "payload": {"kind": args.kind, "experiment": args.experiment,
                 "sequence": args.sequence, "file": args.file, "parent_ids": args.parent, "title": args.title,

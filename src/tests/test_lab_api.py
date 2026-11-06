@@ -98,7 +98,8 @@ class ApiTests(unittest.TestCase):
                         checks={'ipsae': {'value': .2}}, failed_rules=['ipsae'], source={'tool': 'fixture'})
         self.lab.store.put(ev)
         result = dispatch(self.lab, {'action': 'show', 'payload': {'kind': 'evaluation', 'verdict': 'fail',
-                                                                 'failed_rule': 'ipsae', 'sort_by': 'checks.ipsae.value'}})
+                                                                 'failed_rule': 'ipsae', 'failed_count': 1,
+                                                                 'sort_by': 'checks.ipsae.value'}})
         self.assertEqual([r['id'] for r in result], ['eval-test'])
 
     def test_job_survives_submitter_and_idempotency_is_atomic(self):
@@ -130,6 +131,24 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(lost.execution, 'interrupted')
         self.assertEqual(lost.error['kind'], 'worker_lost')
         self.assertEqual(self.lab.list('evaluation'), [])
+
+    def test_cancel_after_partial_results_preserves_object_ids(self):
+        from lab.jobs import execute
+        import os
+        jobs = Jobs(self.lab)
+        job = jobs.submit({'operation': 'generate.bindcraft2', 'experiment': self.exp.id}, launch=False)
+        def interrupted(operation_service, request, job_id):
+            operation_service.lab.register_batch(self.exp.id, 'bindcraft2', [],
+                                                source={'tool': 'fixture'}, job_id=job_id)
+            Path(os.environ['KANGTI_JOB_CANCEL_FILE']).touch()
+            raise InterruptedError('cancel after valid partial output')
+        with patch.dict(os.environ), patch.object(Operations, 'run', interrupted):
+            execute(self.lab.workspace.root, job.id)
+        result = jobs.get(job.id)
+        self.assertEqual(result.execution, 'cancelled')
+        self.assertEqual(result.production, 'partial')
+        self.assertEqual(len(result.result['partial_object_ids']), 1)
+        self.assertEqual(self.lab.get(result.result['partial_object_ids'][0]).job_id, job.id)
 
     def test_batch_evaluation_amortizes_distinct_sequences_and_keeps_poses_separate(self):
         other_sequence = ('A' if self.sequence[0] != 'A' else 'V') + self.sequence[1:]
