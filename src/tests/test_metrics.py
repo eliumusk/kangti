@@ -42,7 +42,7 @@ class NativeConfidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary)
 
-            def fake_batch(root, cfg, protocol, target, jobs, directory):
+            def fake_batch(root, cfg, protocol, target, jobs, directory, execution=None):
                 self.assertEqual([name for name, _ in jobs], ["predict-001", "predict-002"])
                 results = {}
                 for name, candidate in jobs:

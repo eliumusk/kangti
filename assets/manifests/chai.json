@@ -1,0 +1,23 @@
+{
+  "tool": "Chai-1",
+  "upstream": "https://github.com/chaidiscovery/chai-lab",
+  "package": "chai-lab",
+  "version": "0.6.1",
+  "license": "Apache-2.0; model weights retain upstream terms",
+  "environment": {
+    "python": "assets/envs/chai/bin/python",
+    "python_version": "3.12",
+    "torch": "2.6.0+cu124",
+    "installation": "official PyTorch cu124 index and project PyPI mirror; independent from Germinal",
+    "notes": "assets/sources/chai/README.kangti.md"
+  },
+  "models": {
+    "path": "assets/models/germinal/chai/downloads/",
+    "reuse_manifest": "assets/manifests/germinal.json"
+  },
+  "verification": {
+    "status": "completed",
+    "container_python": "/usr/bin/python3.12",
+    "run": "runs/20261103-reward-v5-smoke-pdl1-001/measurements/seed-5jds/chai1/seed-20260929/result.json"
+  }
+}

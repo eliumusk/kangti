@@ -37,6 +37,12 @@ def parser() -> argparse.ArgumentParser:
                    help="Agent harness (default: config runtime, currently codex)")
     p.add_argument("--timeout-seconds", type=int,
                    help="External process watchdog only; not a search budget")
+    p.add_argument("--compute-endpoint",
+                   help="Optional shared compute controller URL; requires --compute-token-file")
+    p.add_argument("--compute-token-file", type=Path,
+                   help="Token file for the shared compute controller")
+    p.add_argument("--resident-models",
+                   help="Comma-separated resident predictors: mol1,esmfold2,chai")
     p.add_argument("--dry-run", action="store_true", help="Write prompt and exit")
     return p
 
@@ -171,9 +177,10 @@ def install_lab_command(root: Path) -> Path:
     directory = root / ".bin"
     directory.mkdir(exist_ok=True)
     command = directory / "lab"
+    python = ROOT / load_config()["toolbox"]["biology_python"]
     command.write_text(
         "#!/bin/sh\n"
-        f"exec env PYTHONPATH={str(ROOT / 'src')!r} python3 -m lab --root {str(root)!r} \"$@\"\n",
+        f"exec env PYTHONPATH={str(ROOT / 'src')!r} {str(python)!r} -m lab --root {str(root)!r} \"$@\"\n",
         encoding="utf-8")
     command.chmod(0o755)
     return command
@@ -284,9 +291,28 @@ def run(args) -> int:
         "timeout_seconds": args.timeout_seconds,
         "session": session.relative_to(root).as_posix(),
     }
+    endpoint = args.compute_endpoint or os.environ.get("KANGTI_COMPUTE_ENDPOINT")
+    token_file = args.compute_token_file or os.environ.get("KANGTI_COMPUTE_TOKEN_FILE")
+    token_file = Path(token_file).resolve() if token_file else None
+    resident = args.resident_models or os.environ.get("KANGTI_RESIDENT_MODELS", "")
+    if bool(endpoint) != bool(token_file):
+        raise ValueError("compute endpoint and token file must be configured together")
+    if token_file and not Path(token_file).is_file():
+        raise ValueError(f"compute token file is missing: {token_file}")
+    if resident and not endpoint:
+        raise ValueError("resident models require a compute endpoint")
+    if set(resident.split(",")) - {"mol1", "esmfold2", "chai", ""}:
+        raise ValueError("resident models must be selected from mol1, esmfold2, chai")
+    record["compute"] = {"endpoint": endpoint, "token_file": str(token_file) if token_file else None,
+                         "resident_models": resident.split(",") if resident else []}
     write_json(session / "launch.json", record)
     environment = os.environ.copy()
     environment.update(PYTHONPATH=str(ROOT / "src"), KANGTI_HOST=os.uname().nodename)
+    if endpoint:
+        environment.update(KANGTI_COMPUTE_ENDPOINT=endpoint,
+                           KANGTI_COMPUTE_TOKEN_FILE=str(token_file),
+                           KANGTI_POOL_FILE=str(token_file),
+                           KANGTI_RESIDENT_MODELS=resident)
     if harness == "codex":
         environment["CODEX_HOME"] = str(home)
     started = time.time()

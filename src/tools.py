@@ -1,8 +1,10 @@
 """The pinned science commands called by the lab's science adapter.
 
 Two layers, on purpose. The outer process is `dispatch`: it resolves the campaign
-context, creates the output directory, records `call.json`, leases a GPU and
-enforces the timeout by killing the process group. The inner process is
+context, creates the output directory, records `call.json`, dispatches execution
+and enforces the timeout by killing the process group. AF3 leases only its actual
+prediction subprocess through `runtime.gpu_process`; CPU measurement does not
+hold a GPU. The inner process is
 `invoke`: it runs under the biology interpreter, where PyRosetta, numpy and
 Biopython live, imports `biology.operations` and writes `result.json` or
 `error.json`. A single process would not give us the killable group (a hung
@@ -28,8 +30,9 @@ from runtime import cache_environment, install_cancellation, restore_handlers, s
 from settings import ROOT, load_context
 from utils import inside, read_json, write_json
 
-# doctor reserves a GPU too: it proves AF3 actually runs, not just imports.
-GPU_TOOLS = {"predict", "reward", "doctor"}
+# AF3 leases only its actual prediction subprocess; CPU measurement does not hold a GPU.
+GPU_TOOLS = {"doctor"}
+GPU_REQUIRED_TOOLS = {"predict", "reward", "doctor"}
 # A reward call stops starting candidates this long before its hard timeout, so the
 # last one still gets to finish, write its record and release the GPU. Without it a
 # long batch is killed mid-flight and nothing it computed is recoverable.
@@ -80,7 +83,7 @@ def dispatch(args):
     context = read_json(args.context) if args.context else load_context(args.target, args.workspace, args.site)
     workspace = Path(context["workspace"])
     destination = inside(workspace, args.output)
-    if args.tool in GPU_TOOLS and not context["gpu_ids"]:
+    if args.tool in GPU_REQUIRED_TOOLS and not context["gpu_ids"]:
         raise ValueError("This campaign context has no GPUs")
     arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
     if args.tool == "predict" and len(args.sequence) == 1:
@@ -135,6 +138,9 @@ def invoke(path):
     path = Path(path)
     request = read_json(path)
     context, arguments = request["context"], request["arguments"]
+    context["execution"] = {"gpu_ids": context["gpu_ids"],
+                            "minimum_free_mb": context["minimum_free_gpu_mb"],
+                            "host": context.get("host")}
     try:
         if arguments["tool"] == "reward":
             operations.validate_reward_inputs(context, arguments)

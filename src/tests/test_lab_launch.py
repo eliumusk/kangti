@@ -35,6 +35,9 @@ class LabLaunchTests(unittest.TestCase):
             "codex": None,
             "harness": "codex",
             "timeout_seconds": 30,
+            "compute_endpoint": None,
+            "compute_token_file": None,
+            "resident_models": None,
             "dry_run": False,
         }
         values.update(overrides)
@@ -123,6 +126,29 @@ class LabLaunchTests(unittest.TestCase):
         patch = json.loads((self.root / record["model_patch"]).read_text())
         self.assertEqual(patch[1]["config"]["model"], "glm-5.3")
         self.assertEqual((self.root / "summary.md").read_text().strip(), "final message")
+
+    def test_compute_configuration_is_forwarded_and_frozen(self):
+        fake_directory = Path(self.temporary.name) / "fake-bin"
+        fake_directory.mkdir()
+        fake = fake_directory / "dsh"
+        capture = Path(self.temporary.name) / "compute-env.txt"
+        fake.write_text("#!/bin/sh\n"
+                        "printf '%s\\n' \"$KANGTI_COMPUTE_ENDPOINT\" \"$KANGTI_RESIDENT_MODELS\" \"$KANGTI_POOL_FILE\" > \"$COMPUTE_CAPTURE\"\n"
+                        "cat > /dev/null\nprintf 'final message\\n'\n")
+        fake.chmod(0o755)
+        token = Path(self.temporary.name) / "token"
+        token.write_text("test-only-token")
+        path = str(fake_directory) + os.pathsep + os.environ["PATH"]
+        with mock.patch.dict(os.environ, {"PATH": path, "COMPUTE_CAPTURE": str(capture)}):
+            code = launch.run(self.arguments(
+                harness="dsh", model="glm-5.3", compute_endpoint="http://127.0.0.1:47651",
+                compute_token_file=token, resident_models="mol1,esmfold2"))
+        self.assertEqual(code, 0)
+        record = json.loads((self.root / "launches/launch-001/launch.json").read_text())
+        self.assertEqual(record["compute"]["endpoint"], "http://127.0.0.1:47651")
+        self.assertEqual(record["compute"]["resident_models"], ["mol1", "esmfold2"])
+        self.assertEqual(capture.read_text().splitlines(),
+                         ["http://127.0.0.1:47651", "mol1,esmfold2", str(token)])
 
     def test_credentials_are_linked_not_copied(self):
         source = Path(self.temporary.name) / "codex-home"

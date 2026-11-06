@@ -7,9 +7,10 @@ analysis, hydrophobic layering) is then skipped and its nine gates are recorded 
 evaluated instead of being paid for. Which gates belong to which stage is declared once,
 here; `rules.evaluate` reads the funnel's record, never a second copy of the split.
 
-Measurement is a resumable queue, not one transaction. A candidate costs a fresh
-AF3 prediction (about two minutes), so a batch of sixty runs far past one tool
-call's budget. `metrics.json` is therefore rewritten after every candidate, and a
+Measurement is a resumable queue, not one transaction. Candidates need fresh
+AF3 predictions, so a large panel can exceed one tool call's budget. Only the
+prediction subprocess holds a GPU; numbering, ipSAE and geometry do not.
+`metrics.json` is therefore rewritten after every candidate, and a
 later call with the same candidate list skips what is already recorded and
 continues. A candidate that raised is kept as an error and never retried, so
 every call makes progress and no finished prediction is ever thrown away.
@@ -82,7 +83,8 @@ def infer_batch(root, request, target, protocol, batch, af3_directory, cancel=No
     if prepared:
         try:
             results, process = predict_batch(root, cfg, protocol, target,
-                [(safe_id(p["candidate"]["id"]), p["candidate"]) for p in prepared], af3_directory, cancel=cancel)
+                [(safe_id(p["candidate"]["id"]), p["candidate"]) for p in prepared], af3_directory,
+                cancel=cancel, execution=request.get("execution"))
             failure = None
         except Exception as exc:
             results, process, failure = {}, None, exc

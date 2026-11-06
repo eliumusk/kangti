@@ -22,7 +22,7 @@ from .lab import Lab
 from .reward_evaluator import RewardEvaluator, _shards
 from .tools import (ToolService, bindcraft2_registry, boltzgen_registry,
                     chai_registry, esmfold2_registry, germinal_registry,
-                    iggm_registry, rfantibody_registry, science_registry)
+                    iggm_registry, mol1_registry, rfantibody_registry, science_registry)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -191,6 +191,12 @@ def parser() -> argparse.ArgumentParser:
                       help="workspace-relative A/B complex PDB")
     chai.add_argument("--seed", type=int, default=0)
     chai.add_argument("--experiment")
+    mol1 = commands.add_parser(
+        "mol1", help="Pinned Mol-1 orthogonal structure predictor (evidence, not a verdict)")
+    mol1.add_argument("--structure", required=True,
+                      help="workspace-relative complete A/B complex PDB")
+    mol1.add_argument("--seed", type=int, default=0)
+    mol1.add_argument("--experiment")
     esmfold2 = commands.add_parser(
         "esmfold2",
         help="Pinned ESMFold2-Fast orthogonal predictor, score-only fast triage "
@@ -295,6 +301,8 @@ def main(argv=None) -> int:
             return _germinal(lab, args)
         if args.command == "chai":
             return _chai(lab, args)
+        if args.command == "mol1":
+            return _mol1(lab, args)
         if args.command == "esmfold2":
             return _esmfold2(lab, args)
         if args.command == "bindcraft2":
@@ -500,6 +508,14 @@ def _chai(lab: Lab, args) -> int:
     payload = {"structure": args.structure, "seed": args.seed}
     run = ToolService(lab, chai_registry()).run(
         "chai", "predict", payload, experiment_id=args.experiment)
+    _print(asdict(run))
+    return 0 if run.status == "completed" else 1
+
+
+def _mol1(lab: Lab, args) -> int:
+    payload = {"structure": args.structure, "seed": args.seed}
+    run = ToolService(lab, mol1_registry()).run(
+        "mol1", "predict", payload, experiment_id=args.experiment)
     _print(asdict(run))
     return 0 if run.status == "completed" else 1
 

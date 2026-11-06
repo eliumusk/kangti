@@ -1,0 +1,23 @@
+{
+  "image": "kangti-compute:20261105-r5",
+  "image_id": "sha256:7cdccbdf0161369fd95eaf2e35b75211217b514ef821acafa26e781cde07422e",
+  "base": {
+    "image": "kangti-compute:20261105-r4",
+    "image_id": "sha256:bd04816c354ccc7a605fb10a309d9678eda7b1476b37aad7fb72edfd9669bbb8"
+  },
+  "dockerfile": "assets/envs/compute/Dockerfile",
+  "dockerfile_sha256": "a0f1ff0da97954b18b6b7ff045bfd339f964c5669ccebc4b01afc003117d9f06",
+  "python": "3.12.3",
+  "python_headers": "/usr/include/python3.12/Python.h",
+  "system_packages": ["gcc", "g++", "ninja-build", "nvidia-cuda-toolkit", "python3.12-dev", "python3-attr", "python3-requests", "python3-yaml", "python3-packaging", "python3-certifi", "python3-idna", "python3-six", "python3-pyparsing", "python3-pexpect", "python3-pygments", "python3-boto3", "python3-pip"],
+  "wheel": {
+    "package": "safetensors",
+    "version": "0.8.0",
+    "path": "assets/envs/compute/wheels/safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "sha256": "fd6f3f93c9a0a7cc2788ee63fb763353d4bd2e89b0751bc78fcf7dda00bea774",
+    "install_target": "/usr/local/lib/python3.12/dist-packages"
+  },
+  "nvcc": "12.0.140",
+  "ninja": "1.11.1",
+  "driver_libraries": "host-injected; incompatible container 580 libraries removed"
+}

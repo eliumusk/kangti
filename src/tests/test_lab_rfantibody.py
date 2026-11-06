@@ -42,11 +42,12 @@ class RfantibodyContractTests(unittest.TestCase):
         self.assertIn("-n 8", text)
         self.assertIn("-h A16,A13", text)
         self.assertIn("hydra.run.dir=/work/run-1/hydra/rfdiffusion", text)
-        self.assertIn("proteinmpnn -q ./1_rfdiffusion.qv", text)
-        self.assertIn("rf2 -q ./2_proteinmpnn.qv", text)
+        self.assertIn("proteinmpnn -q /work/run-1/1_rfdiffusion.qv", text)
+        self.assertIn("--output-quiver /work/run-1/2_proteinmpnn.qv", text)
+        self.assertIn("rf2 -q /work/run-1/2_proteinmpnn.qv", text)
         self.assertLess(text.index("rfdiffusion"), text.index("proteinmpnn"))
         self.assertLess(text.index("proteinmpnn"), text.index("rf2"))
-        self.assertIn("qvextract ./3_rf2.qv -o ./final --force", text)
+        self.assertIn("qvextract /work/run-1/3_rf2.qv -o ./final --force", text)
 
     def test_conversion_rewrites_chains_and_restores_numbering(self):
         """The real conversion program on a real archived RF2 design."""

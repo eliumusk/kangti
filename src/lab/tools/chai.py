@@ -1,6 +1,6 @@
 """Chai-1 orthogonal structure predictor for candidate complexes.
 
-Pinned chai-lab 0.6.1 (installed in the Germinal env, local weights). `lab chai`
+Pinned chai-lab 0.6.1 (isolated CUDA 12 environment, local weights). `lab chai`
 takes an A/B candidate complex, asks Chai-1 to re-predict the structure from
 sequences alone, and reports confidence plus interface metrics as an
 independent second opinion next to the fixed AF3-based evaluator. Prediction
@@ -24,7 +24,7 @@ from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry
 
 
-PYTHON = ROOT / "assets/envs/germinal/bin/python"
+PYTHON = ROOT / "assets/envs/chai/bin/python"
 CHAI_DOWNLOADS = ROOT / "assets/models/germinal/chai/downloads"
 
 ACTIONS: dict[str, dict[str, Any]] = {
@@ -85,7 +85,9 @@ class ChaiTool:
             environment=lambda uuid_value: _environment(uuid_value),
             timeout=self.timeout, gpus=gpus,
             minimum_free_mb=config["minimum_free_gpu_mb"], host=host, cwd=directory,
-            record={"tool": "chai", "structure": structure.strip(), "seed": seed},
+            record={"tool": "chai", "structure": structure.strip(), "seed": seed,
+                    "resident_model": "chai" if "chai" in os.environ.get("KANGTI_RESIDENT_MODELS", "").split(",") else None,
+                    "compute_requires": ["chai-resident"] if "chai" in os.environ.get("KANGTI_RESIDENT_MODELS", "").split(",") else ["process"]},
             prepare=prepare,
         )
         outputs = {"run_id": run_id,
@@ -118,6 +120,7 @@ def _environment(uuid_value) -> dict[str, str]:
     }
     environment.update({
         "CUDA_VISIBLE_DEVICES": uuid_value or "",
+        "PYTHONPATH": str(ROOT / "src"),
         "CHAI_DOWNLOADS_DIR": str(CHAI_DOWNLOADS),
         "HF_HOME": str(ROOT / "assets/cache/huggingface"),
         "TORCH_HOME": str(ROOT / "assets/cache/torch"),
@@ -133,82 +136,10 @@ def _environment(uuid_value) -> dict[str, str]:
 # Runs under the Germinal interpreter (chai-lab + Bio + numpy + torch).
 _PREDICT_PROGRAM = r'''
 import json
-import sys
 from pathlib import Path
-
-import numpy as np
-from Bio import PDB
-from Bio.Data.PDBData import protein_letters_3to1
-from chai_lab.chai1 import run_inference
-
-request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-result_path = Path(sys.argv[2])
-
-structure = PDB.PDBParser(QUIET=True).get_structure("c", request["structure"])
-model = structure[0]
-chains = {chain.id: chain for chain in model}
-if "A" not in chains or "B" not in chains:
-    raise ValueError("candidate must contain target chain A and binder chain B")
-
-def chain_sequence(chain):
-    return "".join(protein_letters_3to1[r.resname] for r in chain
-                   if r.resname in protein_letters_3to1)
-
-target = chain_sequence(chains["A"])
-binder = chain_sequence(chains["B"])
-
-import tempfile
-with tempfile.TemporaryDirectory() as tmp:
-    fasta = Path(tmp) / "candidate.fasta"
-    fasta.write_text(f">protein|name=target\n{target}\n>protein|name=binder\n{binder}\n",
-                     encoding="utf-8")
-    output_dir = Path(tmp) / "outputs"
-    output_dir.mkdir()
-    candidates = run_inference(
-        fasta_file=fasta,
-        output_dir=output_dir,
-        num_trunk_recycles=3,
-        num_diffn_timesteps=200,
-        device="cuda:0",
-        use_esm_embeddings=True,
-        seed=request.get("seed", 0),
-    )
-    agg_scores = [rd.aggregate_score.item() for rd in candidates.ranking_data]
-    best = int(np.argmax(agg_scores))
-    plddt = candidates.plddt[best]
-    pae = candidates.pae[best]
-    target_len = len(target)
-    summary = {
-        "aggregate_score": round(float(agg_scores[best]), 4),
-        "mean_plddt": round(float(plddt.mean()), 4),
-        "binder_plddt": round(float(plddt[target_len:].mean()), 4),
-        "target_plddt": round(float(plddt[:target_len].mean()), 4),
-        "mean_pae": round(float(pae.mean()), 4),
-        "inter_chain_pae": round(float(pae[target_len:, :target_len].mean()), 4),
-        "intra_binder_pae": round(float(pae[target_len:, target_len:].mean()), 4),
-    }
-    # interface contacts in the predicted structure (FASTA order: target, binder)
-    cif_path = candidates.cif_paths[best]
-    parsed = PDB.MMCIFParser(QUIET=True).get_structure("p", str(cif_path))
-    coords = {}
-    for chain in parsed[0]:
-        coords[chain.id] = np.array([a.get_coord() for a in chain.get_atoms()])
-    ids = sorted(coords)
-    if len(ids) >= 2:
-        distance = np.linalg.norm(coords[ids[0]][:, None, :] - coords[ids[1]][None, :, :],
-                                  axis=-1)
-        summary["min_inter_chain_distance"] = round(float(distance.min()), 2)
-        summary["inter_chain_contacts_4a"] = int((distance < 4.0).sum())
-    # save the predicted complex PDB
-    out_pdb = result_path.parent / "prediction.pdb"
-    writer = PDB.PDBIO()
-    writer.set_structure(parsed)
-    writer.save(str(out_pdb))
-    result_path.write_text(json.dumps({
-        "summary": summary,
-        "prediction": str(out_pdb.name),
-        "sequences": {"target_len": target_len, "binder_len": len(binder)},
-    }, ensure_ascii=False, indent=1), encoding="utf-8")
+import sys
+from compute.chai_resident import predict
+predict(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")), sys.argv[2])
 '''
 
 

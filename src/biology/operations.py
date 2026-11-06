@@ -102,7 +102,7 @@ def predict(context, args, directory):
         from biology.predict import predict as predict_single
         paths, process, ranking = predict_single(
             root, context["calculator"], protocol, context["target"],
-            {"sequence": sequences}, directory / "af3")
+            {"sequence": sequences}, directory / "af3", execution=context.get("execution"))
         return {"sequence": sequences, "artifacts": {k: str(p) for k, p in paths.items()},
                 "metrics": _confidence(paths), "ranking": ranking,
                 "elapsed_seconds": process["elapsed_seconds"], "reward_evaluated": False}
@@ -115,7 +115,7 @@ def predict(context, args, directory):
     jobs = [(f"predict-{index:03d}", {"sequence": sequence})
             for index, sequence in enumerate(sequences, 1)]
     results, process = predict_batch(root, context["calculator"], protocol, context["target"],
-                                     jobs, directory / "af3")
+                                     jobs, directory / "af3", execution=context.get("execution"))
     workspace = Path(context["workspace"])
     predictions = []
     for name, candidate in jobs:
@@ -164,7 +164,8 @@ def reward(context, args, directory):
     from biology.rules import evaluate
     candidates = read_json(inside(context["workspace"], args["candidates"]))
     request = {k: context[k] for k in ("target", "reward", "calculator", "workspace", "toolbox")}
-    request.update(candidates=candidates, expected_count=len(candidates))
+    request.update(candidates=candidates, expected_count=len(candidates),
+                   execution=context.get("execution", {}))
     write_json(directory / "request.json", request)
     measured = run(root, request, directory / "metrics.json", budget_seconds=args.get("budget_seconds"))
     report = evaluate(candidates, measured, context["reward"], len(candidates), target=context["target"])

@@ -97,7 +97,9 @@ class EsmFold2Tool:
             environment=lambda uuid_value: _environment(uuid_value),
             timeout=self.timeout, gpus=gpus,
             minimum_free_mb=config["minimum_free_gpu_mb"], host=host, cwd=directory,
-            record={"tool": "esmfold2", "structure": structure.strip()},
+            record={"tool": "esmfold2", "structure": structure.strip(),
+                    "resident_model": "esmfold2" if "esmfold2" in os.environ.get("KANGTI_RESIDENT_MODELS", "").split(",") else None,
+                    "compute_requires": ["esmfold2-resident"] if "esmfold2" in os.environ.get("KANGTI_RESIDENT_MODELS", "").split(",") else ["process"]},
             prepare=prepare,
         )
         outputs = {"run_id": run_id,
@@ -130,6 +132,7 @@ def _environment(uuid_value) -> dict[str, str]:
     }
     environment.update({
         "CUDA_VISIBLE_DEVICES": uuid_value or "",
+        "PYTHONPATH": str(ROOT / "src"),
         "HF_HOME": str(ROOT / "assets/cache/huggingface"),
         "TORCH_HOME": str(ROOT / "assets/cache/torch"),
         "MPLBACKEND": "Agg",
@@ -137,6 +140,9 @@ def _environment(uuid_value) -> dict[str, str]:
         "OPENBLAS_NUM_THREADS": "4",
         "PYTHONDONTWRITEBYTECODE": "1",
     })
+    cuda13 = str(ROOT / "assets/envs/esmfold2/lib/python3.12/site-packages/nvidia/cu13/lib")
+    environment["LD_LIBRARY_PATH"] = (cuda13 + (os.pathsep + environment["LD_LIBRARY_PATH"]
+                                               if environment.get("LD_LIBRARY_PATH") else ""))
     cache_environment(environment, ROOT)
     return environment
 
@@ -146,97 +152,10 @@ def _environment(uuid_value) -> dict[str, str]:
 # bigger card, see assets/manifests when that changes).
 _PREDICT_PROGRAM = r'''
 import json
-import os
-import sys
 from pathlib import Path
-
-os.environ.setdefault("ESMCFOLD_CCD_PATH", "")
-request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-os.environ["ESMCFOLD_CCD_PATH"] = request["ccd"]
-os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
-result_path = Path(sys.argv[2])
-
-import torch
-from esm.models.esmfold2 import EsmFold2Model, StructurePredictionInput, ESMFold2InputBuilder
-from esm.utils.structure.input_builder import ProteinInput
-
-from Bio import PDB
-from Bio.Data.PDBData import protein_letters_3to1
-
-structure = PDB.PDBParser(QUIET=True).get_structure("c", request["structure"])
-model_ = structure[0]
-chains = {chain.id: chain for chain in model_}
-if "A" not in chains or "B" not in chains:
-    raise ValueError("candidate must contain target chain A and binder chain B")
-
-def chain_sequence(chain):
-    return "".join(protein_letters_3to1[r.resname] for r in chain
-                   if r.resname in protein_letters_3to1)
-
-target = chain_sequence(chains["A"])
-binder = chain_sequence(chains["B"])
-
-esm_model = EsmFold2Model.from_pretrained(
-    request["weights"], device="cuda", dtype=torch.float32)
-pred = StructurePredictionInput(sequences=[
-    ProteinInput(id="A", sequence=target), ProteinInput(id="B", sequence=binder)])
-features, _chains = ESMFold2InputBuilder().prepare_input(pred, device="cuda")
-with torch.no_grad():
-    output = esm_model(**features)
-
-# Distogram-derived confidence (base300M has no confidence head).
-# Bins: 2.0..52.0 A over 128 bins (config: confidence_head min/max dist).
-logits = output["distogram_logits"][0].float()          # (L, L, B)
-n_bins = logits.shape[-1]
-bin_width = (52.0 - 2.0) / n_bins
-bin_centers = torch.arange(2.0 + 0.5 * bin_width, 52.0, bin_width, device=logits.device)
-probs = torch.softmax(logits, dim=-1)
-expected_dist = (probs * bin_centers).sum(dim=-1)        # (L, L)
-prob_contact = probs[..., bin_centers < 5.0].sum(dim=-1)  # P(dist < 5 A)
-
-entity = output["entity_id"][0]                          # (L,) 0/1 per chain
-resi = output["residue_index"][0]
-L = entity.shape[0]
-mask_a = entity == 0
-mask_b = entity == 1
-
-# interface: residue pairs with P(contact) > 0.5 across chains
-cross = prob_contact[mask_a][:, mask_b]
-interface_a = (cross > 0.5).any(dim=1)
-interface_b = (cross > 0.5).any(dim=0)
-n_contacts = int((cross > 0.5).sum())
-
-# inter-chain expected distance map stats
-cross_d = expected_dist[mask_a][:, mask_b]
-inter_min = float(cross_d.min())
-inter_mean = float(cross_d.mean())
-
-# TM-style score from the expected distance map (dTM normalization)
-def tm_score(dist_matrix):
-    n = dist_matrix.shape[0]
-    d0 = 1.24 * (max(n, 19) - 15) ** (1 / 3) - 1.8
-    return float((1.0 / (1.0 + (dist_matrix / d0) ** 2)).mean())
-
-# in-chain confidence (folding quality) per chain
-def chain_intra(mask):
-    d = expected_dist[mask][:, mask]
-    return tm_score(d) if d.shape[0] else None
-
-summary = {
-    "interface_contacts_p50": n_contacts,
-    "interface_residues_target": int(interface_a.sum()),
-    "interface_residues_binder": int(interface_b.sum()),
-    "inter_chain_min_dist": round(inter_min, 2),
-    "inter_chain_mean_dist": round(inter_mean, 2),
-    "contact_tm_inter": round(tm_score(cross_d), 4) if cross_d.numel() else None,
-    "intra_tm_target": round(v, 4) if (v := chain_intra(mask_a)) is not None else None,
-    "intra_tm_binder": round(v, 4) if (v := chain_intra(mask_b)) is not None else None,
-}
-result_path.write_text(json.dumps({
-    "summary": summary,
-    "sequences": {"target_len": len(target), "binder_len": len(binder)},
-    "model": "ESMFold2-base300M (distogram-derived)",
-}, ensure_ascii=False, indent=1), encoding="utf-8")
+import sys
+from compute.esmfold2_resident import predict
+predict(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")), sys.argv[2])
 '''
 
 

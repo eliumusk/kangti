@@ -54,6 +54,15 @@ Agent reads experiment/journal/artifacts and decides the next experiment
 | `biology/` 其余 | AF3、ipSAE、Rosetta、ProteinMPNN、结构、编号等单纯科学实现 |
 | `settings.py`、`utils.py` | 配置、路径、JSON、哈希、序列与 journal 基础函数 |
 
+## 工具级计算池
+
+- `compute/controller.py` 维护跨 session、跨节点的工具队列、worker 租约和心跳；`compute/client.py` 是调用接口，`compute/worker.py` 执行真实子进程或常驻预测。请求路径统一处理失联租约，共享同卡时按 `minimum_free_mb` 做保守预留。
+- `step.py` 在设置 `KANGTI_COMPUTE_ENDPOINT` 和 `KANGTI_COMPUTE_TOKEN_FILE` 时使用计算池；否则保留本机 GPU flock。正常 worker 注销立即释放资源，offline worker 重新注册后再取任务，lost worker 取消旧执行并退役；Controller 的队列在内存中，只允许空闲时重启。
+- `runtime.gpu_process` 只包住 AF3 的实际预测子进程；编号、ipSAE 和 Rosetta 不在 GPU 租约内。每个实际执行仍保留 process、主机、GPU 和 compute job 记录。
+- `KANGTI_RESIDENT_MODELS` 选择常驻预测器。同类 `share_group` 才允许同卡多实例，常驻 worker 不接收通用 process 任务；predictor 在独立常驻子进程中复用，取消或超时后回收并在下次取任务前重建。
+- `scripts/gpu_pool.py` 管理单个 worker；`scripts/gpu_pool_fleet.py` 做健康检查后的分组启动；`scripts/gpu_pool_benchmark.py`、`scripts/gpu_pool_load.py` 用于真实对照实验。
+- `assets/envs/compute/Dockerfile` 与 `assets/manifests/compute-worker.json` 固定远端执行镜像；驱动库由宿主机注入，Python/CUDA 编译环境和缓存在镜像内统一管理。
+
 ## 约定
 
 - `domain` 不依赖磁盘；只有 facade/workspace 写事实。

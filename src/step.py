@@ -6,6 +6,7 @@ is exactly one place that decides what a step record contains and when a GPU is
 reserved. The record is written before the work starts and again when it ends,
 so a killed or crashed step still leaves evidence behind.
 """
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -38,13 +39,38 @@ def run(root, directory, argv, environment, timeout, gpus=(), minimum_free_mb=12
     path = directory / record_name
     write_json(path, record)
     try:
-        with gpu_lease(Path(root), list(gpus), lease_timeout, minimum_free_mb, cancel, host=record["host"]) as index:
-            if index is not None:
-                record.update(gpu_index=index, gpu_uuid=gpu_uuid(index), leased_at=now())
-                write_json(path, record)
-            process = run_process([str(argument) for argument in argv], cwd, directory / log_dir, timeout,
-                                  env=environment(gpu_uuid(index) if index is not None else None), cancel=cancel)
-            record.update(process=process, status=process["status"])
+        from compute.client import ComputeClient
+        client = ComputeClient.from_env()
+        if client is not None and gpus:
+            child_environment = {key: str(value) for key, value in environment(None).items()
+                                 if not any(marker in key.upper() for marker in
+                                            ("SECRET", "PASSWORD", "CREDENTIAL", "AUTH", "API_KEY", "TOKEN"))
+                                 or key == "KANGTI_COMPUTE_TOKEN_FILE"}
+            request = {
+                "argv": [str(argument) for argument in argv], "cwd": str(cwd),
+                "log_dir": str(directory / log_dir), "environment": child_environment,
+                "timeout_seconds": timeout, "tool": record.get("tool"),
+                "requires": (os.environ["KANGTI_COMPUTE_REQUIRE"].split(",")
+                             if os.environ.get("KANGTI_COMPUTE_REQUIRE")
+                             else record.get("compute_requires", ["process"])),
+                "minimum_free_mb": minimum_free_mb,
+            }
+            if record.get("resident_model"):
+                request.update(kind="resident", payload={
+                    "request": str(directory / "request.json"),
+                    "result": str(directory / "result.json")})
+            job = client.run(request, timeout=timeout + (lease_timeout or 0), cancel=cancel)
+            record.update(job.get("result") or {"status": job["status"]},
+                          compute_job_id=job["id"], compute_status=job["status"],
+                          compute_queued_at=job["submitted_at"])
+        else:
+            with gpu_lease(Path(root), list(gpus), lease_timeout, minimum_free_mb, cancel, host=record["host"]) as index:
+                if index is not None:
+                    record.update(gpu_index=index, gpu_uuid=gpu_uuid(index), leased_at=now())
+                    write_json(path, record)
+                process = run_process([str(argument) for argument in argv], cwd, directory / log_dir, timeout,
+                                      env=environment(gpu_uuid(index) if index is not None else None), cancel=cancel)
+                record.update(process=process, status=process["status"])
     except Exception as exc:
         record.update(status="cancelled" if cancel is not None and cancel.is_set() else "failed",
                       error=f"{type(exc).__name__}: {exc}")

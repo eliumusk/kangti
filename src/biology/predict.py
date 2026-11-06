@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import re
 
-from runtime import run_process
 from utils import file_hash, repo_path, verified_file, write_json
 
 # The job name used when a single candidate runs on its own (the standalone `predict`
@@ -89,13 +88,14 @@ def prediction_input(root, protocol, target, candidate, name=AF3_JOB):
     return data
 
 
-def predict(root, cfg, protocol, target, candidate, directory, cancel=None):
+def predict(root, cfg, protocol, target, candidate, directory, cancel=None, execution=None):
     """One candidate through the pinned AF3 evaluator (the standalone `predict` tool)."""
-    results, process = predict_batch(root, cfg, protocol, target, [(AF3_JOB, candidate)], directory, cancel=cancel)
+    results, process = predict_batch(root, cfg, protocol, target, [(AF3_JOB, candidate)], directory,
+                                     cancel=cancel, execution=execution)
     return results[AF3_JOB]["paths"], process, results[AF3_JOB]["ranking"]
 
 
-def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None):
+def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None, execution=None):
     """Run one pinned AF3 process for several candidates, through `--input_dir`.
 
     AF3 builds the model and loads the weights once and then folds every job in the
@@ -103,6 +103,8 @@ def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None):
     candidate. Each job's artifacts land in `<directory>/output/<name>/`, named after its
     `name`; `jobs` must use unique names that are already filename-safe.
     """
+    from runtime import gpu_process
+
     names = [name for name, _ in jobs]
     if len(set(names)) != len(names):
         raise ValueError("AF3 batch job names must be unique")
@@ -123,10 +125,13 @@ def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None):
             "--flash_attention_implementation", protocol["flash_attention_implementation"],
             "--compress_large_output_files=false", "--jax_compilation_cache_dir", str(repo_path(root, cfg["jax_cache"]))]
     env = af3_environment(root, cfg)
-    if not env.get("CUDA_VISIBLE_DEVICES"):
-        raise ValueError("Live AF3 evaluator requires a leased GPU")
-    process = run_process(argv, script.parent, directory / "process", cfg["prediction_timeout_seconds"],
-                          env=env, cancel=cancel)
+    execution = execution or {}
+    process = gpu_process(root, argv, script.parent, directory / "process",
+                          cfg["prediction_timeout_seconds"],
+                          lambda uuid: env | {"CUDA_VISIBLE_DEVICES": uuid or ""},
+                          gpus=execution.get("gpu_ids"), minimum_free_mb=execution.get("minimum_free_mb"),
+                          host=execution.get("host"), queue_timeout=execution.get("queue_timeout"),
+                          cancel=cancel)
     if process["status"] != "completed":
         raise RuntimeError(f"AF3 {process['status']}; inspect {directory / 'process'}")
     results = {}

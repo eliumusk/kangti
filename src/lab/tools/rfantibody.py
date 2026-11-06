@@ -138,14 +138,14 @@ def _pipeline(directory: Path, target_pdb: Path, hotspots: str,
     loops = settings["loops"]
     return (
         f"set -euo pipefail\n"
-        f"rfdiffusion -t {target_pdb} -f {FRAMEWORK} -q ./1_rfdiffusion.qv "
+        f"rfdiffusion -t {target_pdb} -f {FRAMEWORK} -q {directory}/1_rfdiffusion.qv "
         f"-n {settings['num_designs']} -l {loops!r} -h {hotspots} "
         f"--no-trajectory -e hydra.run.dir={directory}/hydra/rfdiffusion\n"
-        f"proteinmpnn -q ./1_rfdiffusion.qv --output-quiver ./2_proteinmpnn.qv "
+        f"proteinmpnn -q {directory}/1_rfdiffusion.qv --output-quiver {directory}/2_proteinmpnn.qv "
         f"-n {settings['seqs_per_struct']} -t 0.2 -l H1,H2,H3\n"
-        f"rf2 -q ./2_proteinmpnn.qv --output-quiver ./3_rf2.qv -r 10 "
+        f"rf2 -q {directory}/2_proteinmpnn.qv --output-quiver {directory}/3_rf2.qv -r 10 "
         f"--hotspot-show-prop 0.0 -e hydra.run.dir={directory}/hydra/rf2\n"
-        f"qvextract ./3_rf2.qv -o ./final --force\n"
+        f"qvextract {directory}/3_rf2.qv -o ./final --force\n"
     )
 
 

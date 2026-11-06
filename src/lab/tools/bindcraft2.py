@@ -101,6 +101,11 @@ class Bindcraft2Tool:
         settings_path = directory / "settings.json"
         host = os.environ.get("KANGTI_HOST") or context.workspace.context().get("host")
 
+        processes = int(os.environ.get("KANGTI_BINDCRAFT_PROCESSES", "1"))
+        native_workers = int(os.environ.get("KANGTI_BINDCRAFT_WORKERS_PER_GPU", "1"))
+        if not 1 <= processes <= 8 or not 1 <= native_workers <= 4:
+            raise ValueError("BindCraft2 processes must be 1..8 and workers per GPU 1..4")
+
         def prepare(path: Path) -> None:
             payload = {
                 "targets": [{"name": context.campaign.target,
@@ -113,11 +118,13 @@ class Bindcraft2Tool:
                 "max_trajectories": settings["max_trajectories"],
                 "project_folder": str(project),
             }
+            if processes > 1 or native_workers > 1:
+                payload.update(auto_multi_gpu=True, workers_per_gpu=native_workers,
+                               design_workers=native_workers, resume=True)
             settings_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
         argv = [str(BINDCRAFT), "design", str(settings_path)]
-        record, _ = step.run(
-            ROOT, directory, argv,
+        execution = dict(
             environment=lambda uuid_value: _environment(uuid_value),
             timeout=self.timeout, gpus=gpus,
             minimum_free_mb=config["minimum_free_gpu_mb"], host=host, cwd=directory,
@@ -125,9 +132,14 @@ class Bindcraft2Tool:
                     "target": context.campaign.target,
                     "final_designs": settings["final_designs"],
                     "max_trajectories": settings["max_trajectories"],
-                    "hotspots": settings["hotspots"]},
-            prepare=prepare,
+                    "hotspots": settings["hotspots"],
+                    "worker_processes": processes, "workers_per_gpu": native_workers},
         )
+        if processes > 1:
+            record = _run_processes(ROOT, directory, argv, processes, project,
+                                    prepare=prepare, **execution)
+        else:
+            record, _ = step.run(ROOT, directory, argv, prepare=prepare, **execution)
         base_outputs = {
             "run_id": run_id,
             "settings": _relative(context, settings_path),
@@ -277,6 +289,47 @@ def _environment(uuid_value) -> dict[str, str]:
     })
     cache_environment(environment, ROOT)
     return environment
+
+
+def _run_processes(root, directory, argv, processes, project, *, prepare, **execution):
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+    from utils import now
+
+    directory.mkdir(parents=True, exist_ok=False)
+    prepare(directory)
+    started = time.monotonic()
+
+    def launch(index):
+        request = dict(execution)
+        request["record"] = dict(execution["record"], process_index=index)
+        try:
+            record, _ = step.run(root, directory / f"process-{index:02d}", argv, **request)
+            return record
+        except Exception as exc:
+            return {"status": "failed", "error": f"{type(exc).__name__}: {exc}",
+                    "process_index": index}
+
+    with ThreadPoolExecutor(max_workers=processes, thread_name_prefix="bindcraft2") as pool:
+        first = pool.submit(launch, 0)
+        deadline = time.monotonic() + 120
+        metadata = project / "campaign_metadata.json"
+        while not metadata.is_file():
+            if first.done():
+                first.result()
+                raise RuntimeError("BindCraft2 finished before creating campaign metadata")
+            if time.monotonic() >= deadline:
+                raise TimeoutError("BindCraft2 did not initialize the shared campaign")
+            time.sleep(0.25)
+        others = [pool.submit(launch, index) for index in range(1, processes)]
+        workers = [first.result(), *[future.result() for future in others]]
+    status = "completed" if all(record.get("status") == "completed" for record in workers) else "failed"
+    record = dict(execution["record"], argv=[str(item) for item in argv], cwd=str(directory),
+                  started_at=workers[0].get("started_at", now()), finished_at=now(),
+                  status=status, workers=workers,
+                  process={"status": status, "elapsed_seconds": round(time.monotonic() - started, 3)})
+    write_json(directory / "step.json", record)
+    return record
 
 
 def _relative(context: ToolContext, path: Path) -> str:

@@ -78,9 +78,50 @@ def gpu_free_memory(index):
 
 
 def cache_environment(env, root):
-    for key, folder in (("HF_HOME", "huggingface"), ("TORCH_HOME", "torch"), ("XDG_CACHE_HOME", "xdg")):
+    for key, folder in (("HF_HOME", "huggingface"), ("TORCH_HOME", "torch"),
+                        ("XDG_CACHE_HOME", "xdg"), ("TRITON_CACHE_DIR", "triton"),
+                        ("CUDA_CACHE_PATH", "cuda")):
         env[key] = str(Path(root) / "assets/cache" / folder)
+    env["HOME"] = str(Path(root) / "assets/cache" / "home")
     return env
+
+
+def gpu_process(root, argv, cwd, log_dir, timeout, environment, *, gpus=None,
+                minimum_free_mb=None, host=None, queue_timeout=None, cancel=None):
+    from compute.client import ComputeClient
+    from settings import load_config
+    config = load_config()
+    gpus = list(config["gpu_ids"] if gpus is None else gpus)
+    minimum_free_mb = config["minimum_free_gpu_mb"] if minimum_free_mb is None else minimum_free_mb
+    client = ComputeClient.from_env()
+    if client is not None:
+        child_environment = {key: str(value) for key, value in environment(None).items()
+                             if not any(marker in key.upper() for marker in
+                                        ("SECRET", "PASSWORD", "CREDENTIAL", "AUTH", "API_KEY", "TOKEN"))
+                             or key == "KANGTI_COMPUTE_TOKEN_FILE"}
+        job = client.run({"argv": [str(item) for item in argv], "cwd": str(cwd),
+                          "log_dir": str(log_dir), "environment": child_environment,
+                          "timeout_seconds": timeout,
+                          "requires": (os.environ["KANGTI_COMPUTE_REQUIRE"].split(",")
+                                       if os.environ.get("KANGTI_COMPUTE_REQUIRE") else ["process"]),
+                          "minimum_free_mb": minimum_free_mb},
+                         timeout=timeout + (queue_timeout or 0), cancel=cancel)
+        result = job.get("result") or {"status": job["status"]}
+        process = dict(result.get("process") or {"status": result["status"], "elapsed_seconds": 0})
+        process.update({key: result[key] for key in ("host", "gpu_index", "gpu_uuid", "compute_worker_id")
+                        if key in result})
+        process["compute_job_id"] = job["id"]
+        process["compute_status"] = job["status"]
+        write_json(Path(log_dir) / "process.json", process)
+        return process
+    with gpu_lease(root, gpus, queue_timeout, minimum_free_mb, cancel, host=host) as index:
+        uuid = subprocess.check_output(["nvidia-smi", f"--id={index}", "--query-gpu=uuid",
+                                       "--format=csv,noheader"], text=True, timeout=10).strip()
+        process = run_process([str(item) for item in argv], cwd, log_dir, timeout,
+                              env=environment(uuid), cancel=cancel)
+        process.update(host=host or socket.gethostname(), gpu_index=index, gpu_uuid=uuid)
+        write_json(Path(log_dir) / "process.json", process)
+        return process
 
 
 def install_cancellation():

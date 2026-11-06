@@ -1,0 +1,36 @@
+{
+  "tool": "Mol-1",
+  "upstream": "https://github.com/molence/Mol-1",
+  "commit": "e6e64866ee89640a91cef7ee777a85f1d8be03bb",
+  "release": "1.0.0",
+  "license": "Apache-2.0",
+  "environment": {
+    "python": "assets/envs/mol1/bin/python",
+    "python_version": "3.12",
+    "installation": "uv pip install './assets/sources/mol1[cuda12]'",
+    "index": "https://pypi.tuna.tsinghua.edu.cn/simple",
+    "pytorch_constraint": ">=2.7,<2.11 (CUDA 12)",
+    "pytorch_actual": "2.10.0+cu128",
+    "container_python": "/usr/bin/python3.12",
+    "ninja": "1.13.2",
+    "cuequivariance": "0.10.0 cu12"
+  },
+  "models": [
+    {"path": "assets/models/mol1/mol-1-base.pt", "sha256": "d5b83a86884aa6870565b1a249e8f13c232dfc6dfa311089ab0c7868212b6bd6", "bytes": 2393615173, "source": "https://mol-1-release.oss-cn-shanghai.aliyuncs.com/checkpoint/mol-1-base.pt"}
+  ],
+  "reference_data": "assets/models/mol1/common/ and search_database/; upstream inference-only release",
+  "files": [
+    {"path": "assets/sources/mol1/pyproject.toml", "sha256": "7b4df623a50b61c979a08daaad1556dda86a6a7c6d58c28c55e06d7b10ab0006"},
+    {"path": "assets/sources/mol1/mol/runner/dumper.py", "sha256": "9616e79eadb3a940e4016657c8e1bdde0c1d30bb6e3dc6e94310e6e2357d6e0d"}
+  ],
+  "runtime": {
+    "root_environment": "MOL_ROOT_DIR=assets/models/mol1 (absolute at execution)",
+    "checkpoint_link": "assets/models/mol1/checkpoint/mol-1-base.pt -> ../mol-1-base.pt",
+    "notes": "assets/sources/mol1/README.kangti.md"
+  },
+  "verification": {
+    "status": "completed",
+    "run": "runs/20261103-reward-v5-smoke-pdl1-001/measurements/seed-5jds/mol1/seed-20260929/result.json",
+    "confidence_precision": "native JSON atom pLDDT rounded to 2 decimals; CIF values used at their higher precision"
+  }
+}
