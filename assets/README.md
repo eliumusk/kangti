@@ -24,3 +24,7 @@
 1. `envs/<tool>/` 建 venv并钉版本；2. `sources/<tool>/` 放源码 + 写 `README.kangti.md`；
 3. `models/<tool>/` 备齐权重；4. `manifests/<tool>.json` 记录 commit 与关键文件 sha256；
 5. `runs/archive/studies/smokes/<tool>-smoke/` 跑最小冒烟并留证据；6. 可复用任务输入放 `docs/prompts/tasks/`，实际输入由 launch 冻结在 run 内。
+
+## schema-2 执行环境补充（2026-11-06）
+
+Agent 容器只运行 harness 和 Lab 客户端，科学 venv/模型留在可信执行层。ESMFold2 专用环境必须自己安装 safetensors，不能依赖用户 HOME 的 site-packages；已验证使用 `assets/envs/compute/wheels/safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`。计算池仍可使用固定 r5 镜像内的依赖。

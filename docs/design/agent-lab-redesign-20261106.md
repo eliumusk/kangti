@@ -1,6 +1,6 @@
 # Agent / Lab 重构边界与方案
 
-日期：2026-11-06。本文记录已确认约束和建议架构，供后续实现使用；不是已经完成的接口迁移或部署记录。
+日期：2026-11-06。本文保留重构时的设计讨论。实现已落地，最终接口见根 README 和 `lab --help`，实际验证范围见 `../reports/agent-lab-acceptance-20261106.md`。
 
 用户最新要求：本次重构不维护历史兼容层。旧 runs 原样留档，新 Lab 只使用新 schema 和 CLI；历史成果通过显式 import 复用。实施合同见 `agent-lab-implementation-plan-20261106.md`。
 

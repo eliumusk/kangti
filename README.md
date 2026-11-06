@@ -1,119 +1,88 @@
 # Kangti
 
-**Agent 是搜索算法，lab 是实验室。** Agent（DSH/Codex harness 均可）在一个可追溯的
-campaign 工作区里观察证据、提出假设、选择干预、设计 VHH 候选并调用固定科学工具；
-程序只提供工作区、工具、记录、查询、校验和运行边界，不替它选择父代、策略或停止时机。
+Kangti 是由 Agent 驱动的 VHH 设计实验室。Agent 决定研究路线；Lab 管理科学工具、对象、来源、固定 V4 评价和持久任务。
 
-当前实现是 `src/lab/`。**V4 校准后的 10 靶点实战：5/10 靶点通过、44 个 pass、
-9 个厚 pass（pDockQ2>0.5）**（V2 基线为 2/10）。50 靶点批量筛查与 V2 vs V4 对比见
-[`docs/reports/lab-batch50-report-20261025.md`](docs/reports/lab-batch50-report-20261025.md)
-和 [`docs/reports/v4-field-comparison-20261026.md`](docs/reports/v4-field-comparison-20261026.md)；
-V4 校准全记录见
-[`docs/reports/reward-v4-calibration-20261025.md`](docs/reports/reward-v4-calibration-20261025.md)。
+当前接口为 **schema 2**。没有旧 CLI 别名或旧 journal 兼容层；旧实验目录原样留档，需要复用时显式导入序列、结构及来源。V2/V3/V5 不参与新任务。
 
-![Agent pipeline](docs/agent-pipeline.svg)
-
-## 当前架构
+## Agent 怎么工作
 
 ```text
-target + task + reward (V2 frozen / V4 by spec) + read-only history
-                    │
-                    ▼
-          src/lab/launch.py  (--harness dsh|codex)
-                    │  creates campaign, prompt + prior card, .bin/lab, seed snapshot
-                    ▼
-               Agent session
-   observe → hypothesize → act → read feedback
-                    │
-          lab CLI / files / science tools
-                    │
-        ┌───────────┼────────────┐
-        ▼           ▼            ▼
-   journal.jsonl  artifacts   evaluations
-     (facts)      (raw data)   (15-rule gate)
-        │
-        └── memory projection → next observation
+Agent（只读代码/正式数据，可写 scratch，可联网）
+  ├─ 原生搜索、文件、Python：获取证据和自定义分析
+  └─ lab CLI → 本地 socket API → 科研操作 → CPU/GPU 共享工具
+                                  │
+                          不可变对象 + 事务 journal + Job
 ```
 
-- **Agent**：唯一决策者。直接读文件和 artifact，不启动子智能体，不依赖自动策略层。
-- **Lab facade**：唯一事实写入入口；记录 experiment、candidate、evaluation、observation 和 tool run。
-- **Journal**：append-only 事实流；memory 只是从 journal 重建的只读视图，不是第二事实源。
-- **Tools（19 个平面命令）**：每个科学命令是一个原子工具，直接以 `lab <动词>` 暴露：
-  - 科学原子：`inspect` `number` `sample` `design` `predict` `perturb` `reward` `doctor`
-  - 生成器（"生成是假设，不是通过"）：`boltzgen` `rfantibody` `iggm` `germinal` `bindcraft2`
-  - 正交预测器（第二意见，不是评分）：`chai`（Chai-1 全预测）、`esmfold2`（score-only 快速分诊）
-  - 投影：`audit` `peers` `priors` `verify`（只读地图与第二意见）
-- **Evaluator**：15 规则结构 reward，版本化固定——V2 原文件不动（历史逐位不变）；
-  V4 通过 spec 字段 `reward_ruleset: "v4"` 选择（iphob advisory + per-target 锚定卡，
-  见 `src/biology/reward_v4.json` 与 `calibration/anchors/`）。
-- **GPU**：认为资源充足；不设搜索时间预算或候选配额。超时只用于防止进程挂死。
+一个 campaign 固定抗原构建体、site/hotspots 和 V4 合同。session 可以恢复同一任务；不同表位使用独立 campaign，历史查询按 target/site 分开。
 
-架构与职责边界见 [`src/README.md`](src/README.md)，agent 提示词见
-[`docs/prompts/lab.md`](docs/prompts/lab.md)。
+启动器在轻量 Docker 中运行 DSH/Codex；模型不放进 Agent 容器，交给宿主科学环境或计算池。Agent 不能写规则、可信实现、正式 journal 或自行提供 verdict。规则只能由用户修改，新任务冻结规则版本；V4 pass 是计算筛选结果，不是湿实验标签。
 
-## 目录
+## 工具菜单
 
-| 路径 | 内容 |
+| 科研命令 | 方法/用途 |
 |---|---|
-| `src/lab/` | 当前 harness：campaign、journal、memory、工具、evaluation、launcher |
-| `src/biology/` | 固定科学计算：AF3、ipSAE、Rosetta、ProteinMPNN、编号与 reward rules |
-| `targets/` | 抗原面板与每个 site 的 target context |
-| `calibration/` | 外部校准数据、亲和力面板、锚定卡与 decoy 库 |
-| `docs/` | 架构、agent prompt、可复用任务输入、报告与文献 |
-| `assets/` | 固定环境、模型、上游源码、缓存和 GPU 锁 |
-| `scripts/` | 仍有现行用途的启动、审计与校准脚本；一次性脚本不保留 |
-| `runs/` | campaign、分析研究与原始证据（不进 Git） |
+| `inspect` | 检查候选和结构；可选 ANARCII 编号 |
+| `generate` | `--method mpnn/boltzgen/rfantibody/iggm/germinal/bindcraft2` |
+| `structure` | `prepare` 规范化、`repack` 等长序列建模、`perturb` 姿态扰动 |
+| `predict` | `--model af3/chai/mol1`；结构预测，不给正式 verdict |
+| `measure` | `--method esmfold2`；base300M 距离分布派生指标，无结构或原生 ipTM |
+| `evaluate` | 唯一正式 V4 入口；固定 AF3 + ipSAE + Rosetta/几何 |
 
-实验事实只以 run 内的 `journal.jsonl` 和 artifacts 为准。`docs/reports/` 是派生的阅读材料，
-不是第二事实源；可复用任务输入在 `docs/prompts/tasks/`，实际输入由启动器冻结在 run 内。
+| 配套命令 | 用途 |
+|---|---|
+| `tools list/show/check` | 能力、参数 schema、可用性说明、实测耗时、环境检查 |
+| `show` | 对象、批次成员筛选排序、比较、历史及汇总 |
+| `import` | 候选、结构和证据来源 |
+| `experiment start/note/close` | 假设、观察和结论 |
+| `job list/show/wait/cancel` | 持久任务、阶段、部分结果和取消 |
 
-Run 目录建议命名为 `YYYYMMDD-<target>-<purpose>-NNN`，但名称只供人阅读。机器身份来自
-`lab.json` 的 `campaign.target/site`。Campaign 只有两类：`experiment`（默认，进入靶点经验与
-freshness）和 `test`（冒烟/临时测试，不进入历史）。例如 GLM warm 实验无论目录写
-`arc-nl` 还是 `arcnl` 都按 `lab.json` 归入 `arc-nl`；`predict` smoke 启动时加
-`--kind test` 即不会影响后续实验。空 journal 和 `archive/studies` 也不纳入经验。
-`lab priors` 的 `sources` 列出实际经验来源。没有单独的 run 注册表或手工经验台账。
+方法按问题选择，不要求所有候选依次跑每个模型。生成器输出自动登记；后续传对象 ID，不需要手工拼候选 JSON。
 
-## 跑一次 campaign
-
-需要可用 GPU、固定的 biology 环境和 harness 凭证。依赖与模型不进 Git，布局见
-`assets/README.md`。
+## 启动
 
 ```bash
-# DSH harness（推荐；--harness codex 为 Codex 路径）
-PYTHONPATH=src python3 -m lab.launch \
-  --root runs/my-campaign-001 \
-  --target gsn --site gsn-vhh-exploration \
-  --task docs/prompts/tasks/my-task.md \
-  --harness dsh --timeout-seconds 7200
+PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
+  --root runs/my-campaign --target arc-nl --site arc-nl-vhh-exploration \
+  --task /absolute/path/task.md --harness dsh --model qwen3.8-flash \
+  --timeout-seconds 7200
 ```
 
-DSH 与 Codex 都通过 `--model` 实际选模；DSH 可选模型目录在 `config.toml` 的
-`runtime.dsh.models`，省略时使用默认模型。`--history` 可重复（传入历史 run 目录或报告），
-路径只给 agent 读取，不改变当前 journal。正式 experiment 默认自动注入靶点先验卡；
-临时运行加 `--kind test`，完全不读历史则用 `--cold-start`（不能再传 `--history`）。
+`--init-only` 只创建新任务，不启动 Agent；`--dry-run` 输出运行配置。已有 schema-2 campaign 可以继续启动。默认启动器通过 Docker 隔离 Agent，可信维护人员可以在宿主直接调用 CLI。
 
-启动前可用 `PYTHONPATH=src python3 -m lab priors --target arc-nl` 查看实际经验来源，
-其 `sources` 是完整列表。第一次建议加 `--dry-run` 检查 prompt；`--timeout-seconds`
-只是进程 watchdog，不是搜索预算。
+计算池可用 `--compute-endpoint`、`--compute-token-file`、`--resident-models mol1,chai,esmfold2` 连接；worker 凭证只进入可信服务，不进入 Agent 容器。
 
-启动器会在 campaign 内留下：
+在 campaign 中：
 
-```text
-lab.json                 target/site/kind/context 冻结
-journal.jsonl            append-only 事实流
-inputs/seed-complex.pdb  target seed 快照
-.bin/lab                 绑定当前 campaign 的 CLI
-launches/launch-NNN/     task、prompt、console、stderr、final summary
-artifacts/               工具原始产物与 reward 输出
+```bash
+.bin/lab tools list
+.bin/lab show target
+.bin/lab experiment start --hypothesis "测试指定 CDR 位点的局部变化"
+.bin/lab generate --method mpnn --experiment <exp> --source seed --positions 95-110 --count 4
+.bin/lab job wait <job> --timeout 30
+.bin/lab structure repack --experiment <exp> --input <set> --source seed
+.bin/lab evaluate --experiment <exp> --input <set>
+.bin/lab show evaluation --verdict fail --failed-rule ipsae
+.bin/lab show candidate_set <set> --members --sort-by metrics.score --descending --limit 4
 ```
 
-## Agent 的工作循环
+参数中 `<exp>`、`<job>`、`<set>` 替换为返回的实际 ID。长任务默认立即返回 Job；重复同请求复用任务，明确新算用 `--new-attempt`。`wait` 最长等待 60 秒并返回当前状态；session 结束不抹掉任务。
 
-1. `lab status` 和 `lab experiment show` 恢复当前状态；非 cold-start 时先读先验卡，按需读历史。
-2. 提出可证伪假设：缺的是新 pose/表位，还是已有 pose 上的序列优化？
-3. 选择生成器（扩散/梯度/迭代式）或科学原子工具，生成后先廉价分诊
-   （metrics CSV / esmfold2 / chai），只把 top-K 送 `lab evaluation run` 评分。
-4. 读逐规则失败画像和 artifact，判断是否改变父代、pose、生成器或局部修补。
-5. 记录 observation，关闭 experiment 时写结论（含 audit 三指标：通过率/有效独立数/打磨度）；
-   只有科学信息枯竭才停止。
+## 对象与状态
+
+- Candidate 表示唯一序列；不同姿态是不同 Structure，不增加独立序列数。
+- CandidateSet 记录一次生成/导入及成员来源；Prediction、Measurement、Evaluation 分开保存。
+- 正式 Evaluation 指定候选、原始提交结构和冻结合同；预测结构不能冒充原始设计。
+- execution 表示计算状态；production 表示 produced/empty/partial；科学 pass/fail/incomplete 仅在 Evaluation 中。
+- journal 每行是一笔带校验链的原子事务，跨线程/进程锁定并 fsync；大产物按内容哈希存储，不覆盖源文件。
+- 任务恢复会识别失联进程并保留部分结果，不把遗留 running 当成仍在计算。计算池保存队列和租约，控制器重启后 worker 可继续提交原任务结果。
+
+## 目录与验证
+
+`src/lab/` 是对象、CLI/API、任务和启动器；`src/biology/` 是科学计算；`src/compute/` 是共享 worker；`targets/`、`calibration/`、`assets/` 保存输入、校准和环境。实验事实在 `runs/<campaign>/journal.jsonl`、`inputs/contract.json`、`artifacts/`、`jobs/`。
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests
+```
+
+项目约束见 [AGENTS.md](AGENTS.md)，实现地图见 [src/README.md](src/README.md)，设计与验收合同见 [实施计划](docs/design/agent-lab-implementation-plan-20261106.md)，真实运行与权限验证见 [验收报告](docs/reports/agent-lab-acceptance-20261106.md)。

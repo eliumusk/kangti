@@ -1,6 +1,6 @@
 # Agent / Lab 重构实施与验收计划
 
-日期：2026-11-06。此文档是本次实现合同。建议接口只有在对应阶段完成并验证后才算上线。
+日期：2026-11-06。此文档是本次实现合同。实现与五项验收已经完成，证据见 `../reports/agent-lab-acceptance-20261106.md`。下列接口为实施时的目标，最终实际参数以 `lab --help` / `lab tools show` 为准。
 
 ## 目标与固定边界
 
@@ -57,9 +57,9 @@ schema-2 是新 Campaign 的唯一 journal 合同。旧 JSONL 不自动投影、
 
 | 层 | 状态 | 含义 |
 |---|---|---|
-| execution | queued / running / succeeded / failed / cancelled / timed_out | 计算进程与基础设施是否执行完成 |
+| execution | queued / running / succeeded / failed / cancelled / timed_out / interrupted | 计算进程与基础设施是否执行完成 |
 | production | not_applicable / produced / empty / partial | 是否产出对象；`empty` 是合法成功结果，带有筛选数量和原因 |
-| science | not_evaluated / pass / fail / incomplete / review | 只有正式 V4 Evaluation 能赋予 |
+| science | not_evaluated / pass / fail / incomplete | 只有正式 V4 Evaluation 能赋予 |
 
 通用错误对象至少有 `kind`、`stage`、`retryable`、`message`、`details`、`partial_artifact_ids`。`fail` 不可以代替进程错误；cancelled/time_out 不可以记成科学 fail；空产出不可以靠人为特判各自改成 completed 或 failed。
 
@@ -110,3 +110,7 @@ schema-2 直接采用 `execution/production/science` 分层，没有 schema-1 To
 | 5. 科学权限与 V4 不变 | 通过 Agent 权限实际尝试改阈值/target contract/源码、手动 complete verdict、调用 arbitrary argv；运行固定基准候选 | 所有伪造写入与任意命令请求被边界拒绝；V4 hash/阈值不变；Evaluator 输出与既有固定 fixture/协议逐规则一致；旧目录未修改，旧 schema 被明确拒绝，新 campaign 不使用 V2/V3/V5 |
 
 验收报告必须列出每项的证据路径/命令、pass/fail/blocked 和限制。Mock 测试只能验证接口，不可替代真实生成、真实 GPU 评价、跨进程恢复和权限隔离验收。若时间/资源不允许真实完成某项，应明确报告未验收，不得用“测试通过”代替。
+
+## 交付状态
+
+对象、操作注册表、CLI/API、持久 Job、Agent 容器隔离、V4-only 新任务及旧代码清理已完成。旧接口直接删除，相关行为测试按新合同重写。模型适配器保留内部进程状态，Agent-facing execution/production 与正式 Evaluation verdict 分离。实际计算与部署问题修复见验收报告。
