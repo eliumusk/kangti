@@ -35,7 +35,14 @@ def scientific_counts(lab):
     first_origin={seed:'provided_seed'}
     sets=sorted((x for x in state.values() if isinstance(x,CandidateSet)),key=lambda x:(x.created_at,x.id))
     for batch in sets:
-        for item in batch.items:first_origin.setdefault(item['candidate_id'],batch.method)
+        for item in batch.items:
+            origin = batch.method
+            # The import API labels an explicitly parented sequence as modified.
+            # Importing a known antibody and submitting a derived mutant are
+            # different origins, even though both use the import command.
+            if origin == 'imported' and item.get('parent_ids') and (item.get('source') or batch.source).get('category') == 'modified':
+                origin = 'modified'
+            first_origin.setdefault(item['candidate_id'],origin)
     eligible={cid for cid in known if first_origin.get(cid) not in {'provided_seed','seed','imported','prepare'} and first_origin.get(cid) is not None}
     new_pass=passed & eligible
     effective=effective_sequences([candidates[cid].sequence for cid in new_pass])
