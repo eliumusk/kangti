@@ -28,7 +28,7 @@ from pathlib import Path
 from settings import ROOT
 from utils import read_json
 
-CONFIG_PATH = ROOT / "src" / "biology" / "reward_v5.json"
+CONFIG_PATH = ROOT / "src" / "biology" / "binding_evidence_v1.json"
 
 
 def _scale(value, anchors):

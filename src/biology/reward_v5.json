@@ -1,44 +1,94 @@
 {
-  "version": "v5.1-consensus-20261026",
-  "note": "Advisory only. The V4 evaluation verdict is the gate; this score is a read-only second opinion for the agent.",
-  "families": {
-    "af3": {
-      "weight": 0.50,
-      "features": {
-        "ipsae": 0.35,
-        "external_iptm": 0.25,
-        "pdockq2": 0.25,
-        "external_pae": 0.15
-      }
-    },
-    "physical": {
-      "weight": 0.35,
-      "features": {
-        "interface_shape_comp": 0.5,
-        "interface_hbonds": 0.5
-      }
-    },
-    "epitope": {
-      "weight": 0.15,
-      "features": {
-        "percent_interface_cdr": 0.45,
-        "cdr3_hotspot_contacts": 0.30,
-        "binder_near_hotspot": 0.25
-      }
+  "contract_version": 2,
+  "config_name": "reward_v5",
+  "config_status": "experimental_shadow_not_production",
+  "candidate_kind": "antibody",
+  "status": "wet_lab_screening_reward_not_binding_classifier",
+  "source": {
+    "derived_from": "src/biology/reward_v4_zcx.json",
+    "design_document": "src/biology/reward_V4_ZCX_README.md",
+    "expert_configuration_preserved": true
+  },
+  "required_provenance": {
+    "evaluator": "multimodel-structure-ensemble",
+    "definition_revision": "zcx-reward-v5-ensemble-v1",
+    "prediction_executed": true
+  },
+  "ensemble": {
+    "models": [
+      {"name": "alphafold3", "use_affinity_output": false},
+      {"name": "protenix", "use_affinity_output": false},
+      {"name": "boltz2", "use_affinity_output": false},
+      {"name": "chai1", "use_affinity_output": false},
+      {"name": "mol1", "use_affinity_output": false}
+    ],
+    "seeds_per_model": 5,
+    "representative_structure_count": 25,
+    "representative_selection": "native_highest_ranking_sample_within_each_seed",
+    "share_raw_confidence_thresholds_across_models": false,
+    "model_support_fraction": 0.8,
+    "model_bad_fraction": 0.6,
+    "minimum_available_models": 5,
+    "pilot_threshold_policy": {
+      "status": "uncalibrated_sensitivity_analysis",
+      "description": "Observe the expert AF3 ipSAE/pDockQ2 cutoffs on every model, without claiming calibrated cross-model thresholds or substituting them for production V4."
     }
   },
-  "anchors": {
-    "ipsae": [0.30, 0.80],
-    "external_iptm": [0.50, 0.85],
-    "pdockq2": [0.10, 0.60],
-    "external_pae": [12.0, 4.0],
-    "interface_shape_comp": [0.40, 0.75],
-    "interface_hbonds": [1.0, 8.0],
-    "percent_interface_cdr": [0.30, 0.80],
-    "cdr3_hotspot_contacts": [1.0, 8.0]
+  "clash_policy": {
+    "mode": "location_and_stability_layered",
+    "location_precedence": ["interface", "core", "peripheral_flexible"],
+    "legacy_total_clashes_retained_as_diagnostic": true,
+    "single_structure": {
+      "interface_or_core_clash": "bad",
+      "peripheral_flexible_clash_with_stable_fold_and_interface": "clean_with_local_issue",
+      "no_clash": "clean",
+      "missing_metrics": "unavailable"
+    },
+    "single_model": {
+      "support_when_clean_seed_fraction_at_least": 0.8,
+      "bad_when_bad_seed_fraction_at_least": 0.6,
+      "otherwise": "uncertain"
+    },
+    "candidate": {
+      "pass_when_support_model_fraction_at_least": 0.8,
+      "fail_when_bad_model_fraction_at_least": 0.6,
+      "otherwise": "review",
+      "insufficient_coverage": "incomplete"
+    },
+    "sc_rmsd_max_angstrom": 6.0
   },
-  "bands": {
-    "strong": 0.75,
-    "medium": 0.55
-  }
+  "rules": [
+    {"name": "sc_rmsd", "op": "lt", "threshold": 6.0, "unit": "angstrom", "minimum": 0, "rounding_decimals": 2, "gate_role": "structural_constraint"},
+    {"name": "clashes", "op": "lt", "threshold": 1, "unit": "count", "minimum": 0, "gate_role": "diagnostic", "advisory": true},
+    {"name": "pdockq2", "op": "ge", "threshold": 0.49, "model": "ensemble_member", "unit": "dimensionless", "gate_role": "primary"},
+    {"name": "external_plddt", "op": "ge", "threshold": 0.7, "model": "ensemble_member", "minimum": 0, "maximum": 1, "unit": "dimensionless", "gate_role": "auxiliary", "advisory": true},
+    {"name": "external_iptm", "op": "ge", "threshold": 0.65, "model": "ensemble_member", "minimum": 0, "maximum": 1, "unit": "dimensionless", "gate_role": "auxiliary", "advisory": true},
+    {"name": "external_ptm", "op": "ge", "threshold": 0.7, "model": "ensemble_member", "minimum": 0, "maximum": 1, "unit": "dimensionless", "gate_role": "auxiliary", "advisory": true},
+    {"name": "external_pae", "op": "lt", "threshold": 10, "model": "ensemble_member", "unit": "angstrom", "minimum": 0, "gate_role": "auxiliary", "advisory": true},
+    {"name": "ipsae", "op": "ge", "threshold": 0.7, "model": "ensemble_member", "unit": "dimensionless", "minimum": 0, "maximum": 1, "gate_role": "primary"},
+    {"name": "binder_near_hotspot", "op": "eq", "threshold": true, "unit": "boolean", "gate_role": "task_constraint"},
+    {"name": "cdr3_hotspot_contacts", "op": "ge", "threshold": 1, "unit": "count", "minimum": 0, "gate_role": "task_constraint"},
+    {"name": "percent_interface_cdr", "op": "ge", "threshold": 0.5, "minimum": 0, "maximum": 1, "unit": "dimensionless", "gate_role": "review_after_first_target"},
+    {"name": "interface_shape_comp", "op": "ge", "threshold": 0.6, "minimum": 0, "maximum": 1, "unit": "dimensionless", "gate_role": "interface_geometry", "rounding_decimals": 2},
+    {"name": "interface_hbonds", "op": "ge", "threshold": 3, "unit": "count", "minimum": 0, "rounding_decimals": 2, "gate_role": "review_after_first_target"},
+    {"name": "surface_hydrophobicity", "op": "le", "threshold": 0.4, "minimum": 0, "maximum": 1, "unit": "dimensionless", "rounding_decimals": 2, "gate_role": "review_after_first_target"},
+    {"name": "interface_hydrophobicity", "op": "ge", "threshold": 45, "minimum": 0, "maximum": 100, "unit": "percent_0_100", "rounding_decimals": 2, "gate_role": "diagnostic", "advisory": true}
+  ],
+  "diagnostic_metrics": [
+    {"name": "interface_pae", "unit": "angstrom", "advisory": true, "production_threshold": null},
+    {"name": "hotspot_pae", "unit": "angstrom", "advisory": true, "production_threshold": null},
+    {"name": "interface_plddt", "unit": "dimensionless", "minimum": 0, "maximum": 1, "advisory": true, "production_threshold": null},
+    {"name": "cdr3_plddt", "unit": "dimensionless", "minimum": 0, "maximum": 1, "advisory": true, "production_threshold": null},
+    {"name": "clashes_interface", "unit": "count", "minimum": 0, "advisory": true, "production_threshold": null},
+    {"name": "clashes_core", "unit": "count", "minimum": 0, "advisory": true, "production_threshold": null},
+    {"name": "clashes_peripheral_flexible", "unit": "count", "minimum": 0, "advisory": true, "production_threshold": null}
+  ],
+  "multi_seed_diagnostics": {
+    "hotspot_seed_consistency": {"advisory": true, "production_threshold": null}
+  },
+  "physiological_modification_review": {
+    "status": "pending_not_modeled",
+    "missing_modeling_behavior": "not_modeled_or_incomplete_not_assumed_harmless"
+  },
+  "not_hard_gates": ["clashes", "external_plddt", "external_iptm", "external_ptm", "external_pae", "interface_hydrophobicity", "interface_pae", "hotspot_pae", "interface_plddt", "cdr3_plddt", "hotspot_seed_consistency", "binder_score", "lm_ll"]
 }

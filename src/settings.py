@@ -22,13 +22,13 @@ def load_context(target, workspace, site=None):
     if selected is None:
         raise ValueError(f"Unknown site; choose from {[t['id'] for t in choices]}")
     selected = selected | {"structure_path": str(inside(ROOT, selected["structure_file"]))}
-    # V4 ruleset selection (2026-10-25 calibration): spec["reward_ruleset"]="v4"
-    # selects reward_v4.json (interface_hydrophobicity demoted to advisory).
-    # Absent field keeps the frozen V2 — every historical spec stays bit-identical.
+    # V5 is available only on an explicitly separate shadow target; historical V2/V4
+    # target files and their production measurement path remain unchanged.
     ruleset = spec.get("reward_ruleset", "v2")
-    if ruleset not in ("v2", "v4"):
+    if ruleset not in ("v2", "v4", "v5"):
         raise ValueError(f"Unknown reward_ruleset: {ruleset}")
-    reward = read_json(ROOT / ("src/biology/reward_v4.json" if ruleset == "v4" else "src/biology/reward.json"))
+    reward_file = {"v2": "reward.json", "v4": "reward_v4.json", "v5": "reward_v5.json"}[ruleset]
+    reward = read_json(ROOT / "src/biology" / reward_file)
     reward.update(version=spec["reward_version"], measurement_protocol=spec["measurement_protocol"])
     if ruleset == "v4":
         _apply_anchor_card(reward, selected, spec)

@@ -1,0 +1,320 @@
+{
+  "contract_version": 2,
+  "config_name": "reward_v4_zcx",
+  "config_status": "draft_requires_runtime_adapter",
+  "candidate_kind": "antibody",
+  "status": "wet_lab_screening_reward_not_binding_classifier",
+  "source": {
+    "repository": "https://github.com/SantiagoMille/germinal",
+    "commit": "1e1c1a5b79884ae45abae030c9df90d9423a990a",
+    "filter_file": "configs/filter/final/vhh_pdl1.yaml",
+    "paper": "https://www.nature.com/articles/s41587-026-03187-0",
+    "derived_from": "src/biology/reward_v4.json",
+    "design_document": "src/biology/reward_V4_ZCX_README.md"
+  },
+  "required_provenance": {
+    "evaluator": "germinal-af3-live",
+    "definition_revision": "zcx-reward-v4-multimodel-draft-v1",
+    "base_definition_revision": "germinal-af3-live-pdl1-v1",
+    "prediction_executed": true
+  },
+  "implementation_notes": {
+    "production_ready": false,
+    "reason": "The 15 legacy rules are preserved, but ensemble voting, clash localization, multi-seed consistency and local-confidence diagnostics require a runtime adapter. This file must not be used as a drop-in production configuration without that adapter and tests.",
+    "original_file_preserved": "src/biology/reward_v4.json"
+  },
+  "ensemble": {
+    "models": [
+      {"name": "alphafold3", "use_affinity_output": false},
+      {"name": "protenix", "use_affinity_output": false},
+      {"name": "boltz2", "use_affinity_output": false},
+      {"name": "chai1", "use_affinity_output": false},
+      {"name": "mol1", "use_affinity_output": false}
+    ],
+    "seeds_per_model": 5,
+    "representative_structure_count": 25,
+    "representative_selection": "precommitted_per_seed_not_post_hoc_cleanest",
+    "share_raw_confidence_thresholds_across_models": false,
+    "model_support_fraction": 0.8,
+    "model_bad_fraction": 0.6,
+    "minimum_available_models": 3
+  },
+  "clash_policy": {
+    "mode": "location_and_stability_layered",
+    "location_precedence": ["interface", "core", "peripheral_flexible"],
+    "legacy_total_clashes_retained_as_diagnostic": true,
+    "single_structure": {
+      "interface_or_core_clash": "bad",
+      "peripheral_flexible_clash_with_stable_fold_and_interface": "clean_with_local_issue",
+      "no_clash": "clean",
+      "missing_metrics": "unavailable"
+    },
+    "single_model": {
+      "support_when_clean_seed_fraction_at_least": 0.8,
+      "bad_when_bad_seed_fraction_at_least": 0.6,
+      "otherwise": "uncertain"
+    },
+    "candidate": {
+      "pass_when_support_model_fraction_at_least": 0.8,
+      "fail_when_bad_model_fraction_at_least": 0.6,
+      "otherwise": "review",
+      "insufficient_coverage": "incomplete"
+    },
+    "sc_rmsd_max_angstrom": 6.0
+  },
+  "rules": [
+    {
+      "name": "sc_rmsd",
+      "op": "lt",
+      "threshold": 6.0,
+      "unit": "angstrom",
+      "definition": "Align design target to unrelaxed AF3 target; compare binder all-heavy atoms with pinned PyRosetta RMSDMetric defaults, without binder superposition; round 2 decimals.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "rounding_decimals": 2,
+      "gate_role": "structural_constraint"
+    },
+    {
+      "name": "clashes",
+      "op": "lt",
+      "threshold": 1,
+      "unit": "count",
+      "definition": "Legacy total CA-only relaxed-complex clash count. Retained as a diagnostic; candidate decisions use clash_policy rather than this count alone.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "gate_role": "diagnostic",
+      "advisory": true
+    },
+    {
+      "name": "pdockq2",
+      "op": "ge",
+      "threshold": 0.49,
+      "model": "AF3",
+      "unit": "dimensionless",
+      "definition": "Pinned official ipSAE script, PAE10/distance10; explicitly select A/B Type=max row. Primary interface-confidence gate.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "gate_role": "primary"
+    },
+    {
+      "name": "external_plddt",
+      "op": "ge",
+      "threshold": 0.7,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Mean AF3 atom_plddts across complete complex divided by 100; not binder-only confidence. Auxiliary global-confidence diagnostic.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "gate_role": "auxiliary",
+      "advisory": true
+    },
+    {
+      "name": "external_iptm",
+      "op": "ge",
+      "threshold": 0.65,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Selected AF3 sample summary_confidences.iptm. Auxiliary interface-confidence diagnostic within the gray-to-moderate range.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "gate_role": "auxiliary",
+      "advisory": true
+    },
+    {
+      "name": "external_ptm",
+      "op": "ge",
+      "threshold": 0.7,
+      "model": "AF3",
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Selected AF3 sample summary_confidences.ptm. Auxiliary global-fold diagnostic; lowered from 0.8 to 0.7 for the standard profile.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "gate_role": "auxiliary",
+      "advisory": true
+    },
+    {
+      "name": "external_pae",
+      "op": "lt",
+      "threshold": 10,
+      "model": "AF3",
+      "unit": "angstrom",
+      "definition": "Mean of the complete AF3 PAE matrix in angstrom, not interface PAE. Auxiliary global diagnostic; interface and hotspot PAE are tracked separately.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "gate_role": "auxiliary",
+      "advisory": true
+    },
+    {
+      "name": "ipsae",
+      "op": "ge",
+      "threshold": 0.7,
+      "model": "AF3",
+      "unit": "dimensionless",
+      "definition": "Pinned official ipSAE script, PAE10/distance10; explicitly select A/B Type=max row. Primary interface-confidence gate.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "maximum": 1,
+      "gate_role": "primary"
+    },
+    {
+      "name": "binder_near_hotspot",
+      "op": "eq",
+      "threshold": true,
+      "unit": "boolean",
+      "definition": "All specified hotspot-bearing target chains satisfy minimum unique contacting CDR residue requirement using run configuration.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "gate_role": "task_constraint"
+    },
+    {
+      "name": "cdr3_hotspot_contacts",
+      "op": "ge",
+      "threshold": 1,
+      "unit": "count",
+      "definition": "Number of unique binder CDR3 contacting residues, summed across target chains; not atom-pair count.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "gate_role": "task_constraint"
+    },
+    {
+      "name": "percent_interface_cdr",
+      "op": "ge",
+      "threshold": 0.5,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Fraction of binder interface residues in configured CDR positions, 0..1. Retained for CDR-centric design, not a universal binding classifier.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "gate_role": "review_after_first_target",
+      "review_after_first_target": true
+    },
+    {
+      "name": "interface_shape_comp",
+      "op": "ge",
+      "threshold": 0.6,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "PyRosetta InterfaceAnalyzer sc_value after relaxation.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "rounding_decimals": 2,
+      "gate_role": "interface_geometry"
+    },
+    {
+      "name": "interface_hbonds",
+      "op": "ge",
+      "threshold": 3,
+      "unit": "count",
+      "definition": "PyRosetta InterfaceAnalyzer interface hydrogen-bond count after relaxation. Around 10 is a descriptive reference for a rich interface, not a universal excellent cutoff.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "minimum": 0,
+      "rounding_decimals": 2,
+      "gate_role": "review_after_first_target",
+      "review_after_first_target": true
+    },
+    {
+      "name": "surface_hydrophobicity",
+      "op": "le",
+      "threshold": 0.4,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "dimensionless",
+      "definition": "Fraction of binder surface residues classified apolar/aromatic by PyRosetta LayerSelector, 0..1. Intended for nonspecificity/aggregation review, not a universal binding gate.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "rounding_decimals": 2,
+      "gate_role": "review_after_first_target",
+      "review_after_first_target": true
+    },
+    {
+      "name": "interface_hydrophobicity",
+      "op": "ge",
+      "threshold": 45,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "percent_0_100",
+      "definition": "100 * hydrophobic binder-interface residue count / interface residue count.",
+      "source": "https://github.com/SantiagoMille/germinal/blob/1e1c1a5b79884ae45abae030c9df90d9423a990a/configs/filter/final/vhh_pdl1.yaml",
+      "rounding_decimals": 2,
+      "gate_role": "diagnostic",
+      "advisory": true,
+      "advisory_note": "V4 (2026-10-25): demoted from hard gate. Polar interfaces can also bind strongly; measured and reported, does not gate."
+    }
+  ],
+  "diagnostic_metrics": [
+    {
+      "name": "interface_pae",
+      "unit": "angstrom",
+      "definition": "Mean PAE over residue pairs associated with the A/B contact interface; local interface confidence, not binding affinity.",
+      "advisory": true,
+      "production_threshold": null
+    },
+    {
+      "name": "hotspot_pae",
+      "unit": "angstrom",
+      "definition": "Mean PAE between configured hotspot residues and relevant binder/CDR residues; local hotspot confidence, not binding affinity.",
+      "advisory": true,
+      "production_threshold": null
+    },
+    {
+      "name": "interface_plddt",
+      "unit": "dimensionless",
+      "definition": "Mean atom pLDDT for interface residues divided by 100.",
+      "minimum": 0,
+      "maximum": 1,
+      "advisory": true,
+      "production_threshold": null
+    },
+    {
+      "name": "cdr3_plddt",
+      "unit": "dimensionless",
+      "definition": "Mean atom pLDDT for configured CDR3 residues divided by 100.",
+      "minimum": 0,
+      "maximum": 1,
+      "advisory": true,
+      "production_threshold": null
+    }
+  ],
+  "multi_seed_diagnostics": {
+    "hotspot_seed_consistency": {
+      "definition": "Fraction of valid model/seed predictions that reproduce the configured hotspot contact pattern. Computed only from actual multi-seed outputs; never inferred from a single structure.",
+      "advisory": true,
+      "production_threshold": null
+    }
+  },
+  "physiological_modification_review": {
+    "status": "pending_not_modeled",
+    "entities": ["glycans", "post_translational_modifications", "metal_ions", "cofactors", "ligands"],
+    "checks": [
+      "annotation_and_provenance",
+      "structure_coverage",
+      "fold_and_sc_rmsd_effect",
+      "hotspot_accessibility",
+      "cdr_contacts_and_interface_geometry",
+      "modified_vs_unmodified_comparison"
+    ],
+    "missing_modeling_behavior": "not_modeled_or_incomplete_not_assumed_harmless"
+  },
+  "review_after_first_target": [
+    "interface_hbonds",
+    "surface_hydrophobicity",
+    "percent_interface_cdr",
+    "per_target_thresholds",
+    "physiological_modification_review"
+  ],
+  "not_hard_gates": [
+    "clashes",
+    "external_plddt",
+    "external_iptm",
+    "external_ptm",
+    "external_pae",
+    "interface_hydrophobicity",
+    "interface_pae",
+    "hotspot_pae",
+    "interface_plddt",
+    "cdr3_plddt",
+    "hotspot_seed_consistency",
+    "binder_score",
+    "lm_ll"
+  ]
+}

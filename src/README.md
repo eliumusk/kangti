@@ -37,6 +37,7 @@ Agent reads experiment/journal/artifacts and decides the next experiment
 | `lab.py` | 面向 agent 的 facade；所有事实写入的唯一入口 |
 | `evaluation.py` | evaluator protocol 与幂等评估编排 |
 | `reward_evaluator.py` | 固定 reward、GPU shard、Evaluation 写回 |
+| `v5_reward_evaluator.py` | 单独 shadow 靶点的五模型 V5 评估与版本/产物绑定；不改 V2/V4 |
 | `cli.py` | 薄命令行入口；agent 的机器接口。科学原子、生成器与预测器各对应一个 `lab <动词>` |
 | `launch.py` | campaign 初始化、prompt/console 归档、DSH/Codex 启动 |
 | `tools/` | Tool 接口、registry、command adapter、科学原子、生成器、正交预测器与 ToolRun 记录 |

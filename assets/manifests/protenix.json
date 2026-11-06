@@ -1,0 +1,41 @@
+{
+  "tool": "Protenix",
+  "upstream": "https://github.com/bytedance/Protenix",
+  "source_commit": "85767b811c40ed46e73a9b39519cf6bfca8701ba",
+  "package": "protenix",
+  "package_version": "2.0.0",
+  "license": "Apache-2.0 for the v1 model; v2 weights are not used",
+  "environment": {
+    "python": "assets/envs/protenix/bin/python",
+    "container_python": "/usr/bin/python3.12",
+    "installation": "uv pip install protenix==2.0.0; ninja>=1.11,<2",
+    "index": "https://pypi.tuna.tsinghua.edu.cn/simple",
+    "pytorch": "2.7.1+cu126",
+    "ninja": "1.13.2"
+  },
+  "model": {
+    "name": "protenix_base_default_v1.0.0",
+    "path": "assets/models/protenix/checkpoint/protenix_base_default_v1.0.0.pt",
+    "sha256": "2b7d5a8b30494514fc47fd2271a16260528cdba170ba09cc112fdecd8f85ec04",
+    "bytes": 1475950125,
+    "source": "https://protenix.tos-cn-beijing.volces.com/checkpoint/protenix_base_default_v1.0.0.pt"
+  },
+  "reference_data": {
+    "root": "assets/models/protenix",
+    "mode": "frozen_target_msa_no_templates; common/ verified; optional online MSA/template search not enabled",
+    "components_cif_sha256": "bb31ae5cf6c8bc669924313077cb4231ee5ffefd3a20118cd14f3ec89f8bb6a5",
+    "components_rdkit_pkl_sha256": "d1cfb71f5993a3ebea7c47877022d7f597bbfbaf86e28a4770e957da6c50cd35",
+    "obsolete_release_csv_sha256": "a4f3f63ac5d7eebd78b07995cc669b9eccd6f5d8813c9492c9df02868893cf33",
+    "pdb_cluster_sha256": "1ab4af905e75b382eda8dec59917dc3608bee0729e36b9e71baf860bbe86850c"
+  },
+  "files": [
+    {"path": "assets/sources/protenix/setup.py", "sha256": "108c7945b6ff57935285ec5ce8d2108b4be8706e09479cb04ceec67df16727de"},
+    {"path": "assets/sources/protenix/download_protenix_data.sh", "sha256": "8083c1b70db7422fc051643d23576913faabe953ae82d98b043644133d28b777"}
+  ],
+  "runtime": {"root_environment": "PROTENIX_ROOT_DIR=assets/models/protenix (absolute at execution)", "notes": "assets/sources/protenix/README.kangti.md"},
+  "verification": {
+    "status": "completed",
+    "run": "runs/20261103-reward-v5-smoke-pdl1-001/measurements/seed-5jds/protenix/seed-20260929/result.json",
+    "native_output": "<job>/seed_<seed>/predictions/"
+  }
+}

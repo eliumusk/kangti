@@ -1,0 +1,16 @@
+{
+  "version": "v5.1-consensus-20261026",
+  "note": "Advisory only. The V4 evaluation verdict is the gate; this score is a read-only second opinion for the agent.",
+  "families": {
+    "af3": {"weight": 0.50, "features": {"ipsae": 0.35, "external_iptm": 0.25, "pdockq2": 0.25, "external_pae": 0.15}},
+    "physical": {"weight": 0.35, "features": {"interface_shape_comp": 0.5, "interface_hbonds": 0.5}},
+    "epitope": {"weight": 0.15, "features": {"percent_interface_cdr": 0.45, "cdr3_hotspot_contacts": 0.30, "binder_near_hotspot": 0.25}}
+  },
+  "anchors": {
+    "ipsae": [0.30, 0.80], "external_iptm": [0.50, 0.85], "pdockq2": [0.10, 0.60],
+    "external_pae": [12.0, 4.0], "interface_shape_comp": [0.40, 0.75],
+    "interface_hbonds": [1.0, 8.0], "percent_interface_cdr": [0.30, 0.80],
+    "cdr3_hotspot_contacts": [1.0, 8.0]
+  },
+  "bands": {"strong": 0.75, "medium": 0.55}
+}

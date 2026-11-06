@@ -61,6 +61,8 @@ def target_summary(target: str, site: str) -> dict:
         "target_json": str(ROOT / "targets" / target / "target.json"),
         "seed_complex_source": str(ROOT / selected["structure_file"]),
         "reward_version": spec.get("reward_version"),
+        "reward_ruleset": spec.get("reward_ruleset", "v2"),
+        "target_json_sha256": file_hash(ROOT / "targets" / target / "target.json"),
         "measurement_protocol": spec.get("measurement_protocol"),
         **{key: selected[key] for key in fields if key in selected},
     }
@@ -132,7 +134,7 @@ def dsh_model_patch(runtime: dict, model: str) -> list[dict]:
     ]
 
 
-def build_prompt(lab: Lab, task: str) -> str:
+def build_prompt(lab: Lab, task: str, timeout_seconds=None) -> str:
     context = lab.workspace.context()
     template = (ROOT / "docs" / "prompts" / "lab.md").read_text(encoding="utf-8")
     workspace = lab.workspace.root
@@ -146,6 +148,11 @@ def build_prompt(lab: Lab, task: str) -> str:
             "- 先读当前 campaign 的状态与已有证据，再提假设；后续只使用本次实验积累的经验。")
         template = template.replace(
             "lab audit --history-root /data/fenyiliu/kangti/runs", "lab audit")
+    if target.get("reward_ruleset") == "v5":
+        template = template.replace(
+            "V4 的 evaluation verdict 才是门", "当前 campaign 的 V5 evaluation verdict 才是门")
+    budget = {"timeout_seconds": timeout_seconds, "full_evaluation_unique_candidates": "not_configured"}
+    template = template.replace("{{BUDGET_JSON}}", json.dumps(budget, ensure_ascii=False, indent=2))
     payload = {
         "campaign_root": str(workspace),
         "journal": str(workspace / "journal.jsonl"),
@@ -249,7 +256,7 @@ def run(args) -> int:
     task = args.task.read_text(encoding="utf-8")
     session = new_session_directory(root)
     (session / "task.md").write_text(task, encoding="utf-8")
-    prompt = build_prompt(lab, task)
+    prompt = build_prompt(lab, task, timeout_seconds=args.timeout_seconds)
     prompt_path = session / "prompt.md"
     prompt_path.write_text(prompt, encoding="utf-8")
     install_lab_command(root)

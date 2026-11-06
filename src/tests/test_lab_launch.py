@@ -62,6 +62,16 @@ class LabLaunchTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout)["campaign"]["target"], "cfl1")
 
+    def test_prompt_shows_budget_without_recommending_specific_models(self):
+        lab = launch.prepare_campaign(self.arguments())
+        prompt = launch.build_prompt(lab, self.task.read_text(), timeout_seconds=14400)
+        self.assertIn('"timeout_seconds": 14400', prompt)
+        self.assertIn('"full_evaluation_unique_candidates": "not_configured"', prompt)
+        self.assertIn("有效独立通过数", prompt)
+        self.assertNotIn("{{BUDGET_JSON}}", prompt)
+        for name in ("`mol1`", "`chai`", "`boltzgen`", "`rfantibody`"):
+            self.assertNotIn(name, prompt)
+
     def test_codex_does_not_enable_subagents(self):
         argv = launch.codex_argv(self.root, "test-model", ROOT / "fake-codex")
         self.assertNotIn("multi_agent", argv)

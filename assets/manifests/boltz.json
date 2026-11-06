@@ -1,0 +1,35 @@
+{
+  "tool": "Boltz-2",
+  "upstream": "https://github.com/jwohlwend/boltz",
+  "commit": "b1ebfc46ecf57f5414e0d1a6f9027bbb122c53bc",
+  "release": "2.2.1",
+  "license": "MIT",
+  "environment": {
+    "python": "assets/envs/boltz/bin/python",
+    "python_version": "3.12",
+    "installation": "uv pip install 'torch==2.10.0' 'boltz[cuda]==2.2.1'",
+    "index": "https://pypi.tuna.tsinghua.edu.cn/simple",
+    "pytorch": "2.10.0+cu128",
+    "container_python": "/usr/bin/python3.12"
+  },
+  "models": [
+    {"path": "assets/models/boltz/boltz2_conf.ckpt", "sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1", "bytes": 2286561469, "source": "https://huggingface.co/boltz-community/boltz-2/resolve/main/boltz2_conf.ckpt"}
+  ],
+  "reference_data": [
+    {"path": "assets/models/boltz/mols.tar", "sha256": "39e076d96dbec6b4e86982bbda16f3a53a2a60c9bdc17828d88f6f9a0c7d1fd7"},
+    {"path": "assets/models/boltz/ccd.pkl", "sha256": "2d3b2f03a3c5665944adba51e33263511e51b21c9cd05d902f9c4b7c1e58d2f4"}
+  ],
+  "files": [
+    {"path": "assets/sources/boltz/pyproject.toml", "sha256": "2cd9d9f737b1143719f2bdb980325750bfd043e5b71ce19648e4c9c3fadeb9b3"}
+  ],
+  "runtime": {
+    "cache_environment": "BOLTZ_CACHE=assets/models/boltz (absolute at execution)",
+    "affinity": "not used by VHH V5",
+    "notes": "assets/sources/boltz/README.kangti.md"
+  },
+  "verification": {
+    "status": "completed",
+    "run": "runs/20261103-reward-v5-smoke-pdl1-001/measurements/seed-5jds/boltz2/seed-20260929/result.json",
+    "native_pair_confidence_alias": "pair_chains_iptm -> chain_pair_iptm (values preserved)"
+  }
+}

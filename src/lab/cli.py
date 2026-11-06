@@ -20,6 +20,7 @@ from .domain import (EVALUATION_COMPLETED, EVALUATION_FAILED, EVALUATION_REQUEST
 from .evaluation import EvaluationService
 from .lab import Lab
 from .reward_evaluator import RewardEvaluator, _shards
+from .v5_reward_evaluator import evaluator_for
 from .tools import (ToolService, bindcraft2_registry, boltzgen_registry,
                     chai_registry, esmfold2_registry, germinal_registry,
                     iggm_registry, mol1_registry, rfantibody_registry, science_registry)
@@ -362,11 +363,7 @@ def _evaluation(lab: Lab, args) -> int:
             experiment_id=args.experiment, candidate_id=args.candidate,
             status=args.status)])
     elif action == "run":
-        gpu_count = len(load_config().get("gpu_ids") or ())
-        service = EvaluationService(
-            lab, RewardEvaluator(
-                lab, ToolService(lab, science_registry()),
-                max_parallel=max(1, gpu_count)))
+        service = EvaluationService(lab, evaluator_for(lab))
         _print([asdict(item) for item in service.evaluate(
             args.experiment, args.candidate, force=args.reevaluate)])
     else:
