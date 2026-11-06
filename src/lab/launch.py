@@ -16,7 +16,7 @@ import time
 import tempfile
 
 from settings import ROOT, load_config
-from utils import now, read_json, write_json
+from utils import file_hash, now, read_json, write_json
 from .harness import dsh_model_patch
 from .lab import Lab
 
@@ -155,6 +155,7 @@ def run(args):
     session.mkdir(parents=True)
     prompt = build_prompt(lab, args.task.read_text(), args.timeout_seconds)
     (session / "prompt.md").write_text(prompt)
+    shutil.copyfile(args.task, session / "task.md")
     argv, mounts, env = harness_command(lab, session, args)
     token_file = session / "lab-token"
     token_file.write_text(secrets.token_hex(32))
@@ -198,6 +199,11 @@ def run(args):
     command, name = container_command(lab, session, endpoint, token_file, argv, extra_mounts=mounts, extra_env=env)
     record = {"started_at": now(), "harness": args.harness, "model": args.model,
               "container": name, "service_pid": service.pid, "argv": command, "status": "running"}
+    record.update(timeout_seconds=args.timeout_seconds,
+                  code_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                  prompt_sha256=file_hash(session / "prompt.md"), task_sha256=file_hash(session / "task.md"),
+                  contract_sha256=lab.campaign.contract_sha256,
+                  compute={"endpoint": args.compute_endpoint, "resident_models": args.resident_models.split(",") if args.resident_models else []})
     write_json(session / "launch.json", record)
     status = "failed"
     try:

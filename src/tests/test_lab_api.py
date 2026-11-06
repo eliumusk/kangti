@@ -174,6 +174,30 @@ class ApiTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'numeric lengths'):
             _settings({'loops': "H1:7'; touch /tmp/injected; '"})
 
+    def test_independent_reward_panels_run_concurrently(self):
+        from lab.domain import Candidate, Structure
+        from utils import digest, read_json
+        import threading
+        refs = [self.structure.id]
+        for i, aa in enumerate('ACDEFG'):
+            sequence = aa + self.sequence[1:]
+            candidate = Candidate(id=f'cand-parallel-{i}', created_at=now(), sequence=sequence,
+                                  sequence_sha256=digest(sequence))
+            structure = replace(self.structure, id=f'struct-parallel-{i}', candidate_id=candidate.id,
+                                chains={'A':self.structure.chains['A'],'B':sequence})
+            self.lab.store.put(candidate, structure)
+            refs.append(structure.id)
+        barrier = threading.Barrier(2)
+        def measure(name, params):
+            rows = read_json(self.lab.workspace.path(params['candidates']))
+            barrier.wait(timeout=5)
+            return {'candidates':[{'id':r['id'],'status':'fail','checks':{},'failed_rules':[]} for r in rows]}, {'tool':'reward'}
+        ops = Operations(self.lab)
+        with patch.object(ops, '_call', side_effect=measure) as call:
+            result = ops.run({'operation':'evaluate.v4','experiment':self.exp.id,'refs':refs})
+        self.assertEqual(call.call_count, 2)
+        self.assertEqual(result['data']['count'], 7)
+
 
 if __name__ == '__main__':
     unittest.main()

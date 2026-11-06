@@ -294,7 +294,7 @@ class Operations:
                     break
             else:
                 groups.append([pair])
-        for group in groups:
+        def evaluate_group(group):
             panel_key = digest([keys[c.id, s.id] for c, s in group])
             output = f"artifacts/evaluation/{panel_key}"
             candidates_path = f"artifacts/requests/{panel_key}.json"
@@ -322,9 +322,23 @@ class Operations:
                                         source=source | {"evaluation_key": key, "reward_sha256": native.get("reward_sha256"),
                                                         "ruleset": "v4"})
                 records.append(evaluation)
-                resolved[key] = evaluation.id
             self.lab.store.put(*records)
-            self.progress("recording", {"evaluation_ids": list(resolved.values())})
+            return records
+
+        # Independent panels can use different GPU workers. The fixed six-item
+        # AF3 panel and scientific protocol remain unchanged.
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        import os
+        parallel = int(os.environ.get("KANGTI_LAB_PARALLEL_EVALUATIONS", "4"))
+        if not 1 <= parallel <= 32:
+            raise ValueError("KANGTI_LAB_PARALLEL_EVALUATIONS must be in 1..32")
+        if groups:
+            with ThreadPoolExecutor(max_workers=min(parallel, len(groups))) as executor:
+                futures = [executor.submit(evaluate_group, group) for group in groups]
+                for future in as_completed(futures):
+                    for evaluation in future.result():
+                        resolved[evaluation.source["evaluation_key"]] = evaluation.id
+                    self.progress("recording", {"evaluation_ids": list(resolved.values())})
         ids = [resolved[keys[c.id, s.id]] for c, s in selected]
         return outcome({"evaluation_ids": ids, "verdicts": {e: self.lab.get(e).verdict for e in ids},
                         "count": len(ids)}, production="produced")
