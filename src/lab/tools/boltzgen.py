@@ -103,6 +103,10 @@ class BoltzgenTool:
             "--use_kernels", "false",
             "--cache", str(MODEL_CACHE),
         ]
+        from .artifact_index import publishing_command
+        argv = publishing_command(ROOT, directory, argv,
+                                  [f"pipeline/final_ranked_designs/final_{settings['budget']}_designs/*.cif",
+                                   f"pipeline/final_ranked_designs/final_designs_metrics_{settings['budget']}.csv"])
         record, _ = step.run(
             ROOT,
             directory,
@@ -217,7 +221,8 @@ def _materialize(context: ToolContext, directory: Path, pipeline: Path,
         raise ValueError(f"BoltzGen did not write the final metrics CSV: {metrics}")
     if not designs_dir.is_dir():
         raise ValueError(f"BoltzGen did not write final designs: {designs_dir}")
-    cifs = sorted(designs_dir.glob("*.cif"))
+    from .artifact_index import published_files
+    cifs = [p for p in published_files(directory, directory / 'artifact-index.json') if p.suffix == '.cif']
     if not cifs:
         raise ValueError("BoltzGen final design directory is empty")
 

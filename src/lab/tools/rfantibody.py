@@ -95,6 +95,8 @@ class RfantibodyTool:
             work.joinpath("hydra", "rf2").mkdir(parents=True)
 
         argv = ["bash", "-c", _pipeline(directory, target_pdb, hotspots, settings)]
+        from .artifact_index import publishing_command
+        argv = publishing_command(ROOT, directory, argv, ['final/*.pdb'])
         record, _ = step.run(
             ROOT, directory, argv,
             environment=lambda uuid_value: _environment(uuid_value, directory),
@@ -146,10 +148,6 @@ def _pipeline(directory: Path, target_pdb: Path, hotspots: str,
         f"rf2 -q {directory}/2_proteinmpnn.qv --output-quiver {directory}/3_rf2.qv -r 10 "
         f"--hotspot-show-prop 0.0 -e hydra.run.dir={directory}/hydra/rf2\n"
         f"qvextract {directory}/3_rf2.qv -o ./final --force\n"
-        + shlex.join([str(ROOT / 'assets/envs/biology/bin/python'),
-                      str(ROOT / 'src/lab/tools/artifact_index.py'),
-                      '--root',str(directory),'--output',str(directory/'artifact-index.json'),
-                      '--glob','final/*.pdb']) + '\n'
     )
 
 

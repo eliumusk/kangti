@@ -9,6 +9,14 @@ import hashlib
 import json
 from pathlib import Path
 import os
+import subprocess
+
+
+def publishing_command(repo, directory, argv, patterns):
+    command=[str(Path(repo)/'assets/envs/biology/bin/python'),str(Path(__file__).resolve()),
+             '--root',str(directory),'--output',str(Path(directory)/'artifact-index.json')]
+    for pattern in patterns:command += ['--glob',pattern]
+    return command+['--run',*map(str,argv)]
 
 
 def checksum(path):
@@ -56,5 +64,10 @@ if __name__=='__main__':
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--glob',action='append',required=True)
+    parser.add_argument('--run',nargs=argparse.REMAINDER)
     args=parser.parse_args()
+    if args.run:
+        result=subprocess.run(args.run)
+        if result.returncode:
+            raise SystemExit(result.returncode)
     publish(args.root,args.glob,args.output)

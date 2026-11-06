@@ -3,8 +3,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import subprocess
+import sys
 from unittest.mock import patch
-from lab.tools.artifact_index import publish,published_files
+from lab.tools.artifact_index import publish,published_files,publishing_command
 
 
 class ArtifactIndexTests(unittest.TestCase):
@@ -24,6 +26,19 @@ class ArtifactIndexTests(unittest.TestCase):
             index.write_text(json.dumps({'version':1,'files':[{'path':'../other','size':0,'sha256':''}]}))
             with self.assertRaisesRegex(ValueError,'escapes'):
                 published_files(root,index)
+
+    def test_receipt_is_published_only_after_successful_producer_exit(self):
+        repo=Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            success=[sys.executable,'-c',"from pathlib import Path;Path('output.pdb').write_text('finished')"]
+            command=publishing_command(repo,root,success,['*.pdb'])
+            subprocess.run(command,cwd=root,check=True)
+            self.assertEqual(published_files(root,root/'artifact-index.json'),[root/'output.pdb'])
+            (root/'artifact-index.json').unlink()
+            failed=publishing_command(repo,root,[sys.executable,'-c','raise SystemExit(7)'],['*.pdb'])
+            self.assertEqual(subprocess.run(failed,cwd=root).returncode,7)
+            self.assertFalse((root/'artifact-index.json').exists())
 
 
 if __name__=='__main__':unittest.main()
