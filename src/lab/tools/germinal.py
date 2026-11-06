@@ -19,6 +19,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 from typing import Any, ClassVar
 import uuid
 
@@ -33,6 +34,7 @@ from .registry import ToolRegistry
 
 PYTHON = ROOT / "assets/envs/germinal/bin/python"
 RUNNER = ROOT / "assets/sources/germinal/run_germinal.py"
+RUNTIME = ROOT / "src/lab/tools/germinal_runtime.py"
 SOURCE_CONFIGS = ROOT / "assets/sources/germinal/configs"
 CHAI_DOWNLOADS = ROOT / "assets/models/germinal/chai/downloads"
 AF_PARAMS = ROOT / "assets/models/bindcraft2/alphafold"
@@ -87,11 +89,24 @@ class GerminalTool:
         experiment_name = f"kangti_{run_id}"
         host = os.environ.get("KANGTI_HOST") or context.workspace.context().get("host")
 
+        # Reject dependency drift before consuming a queue slot. GPU validation
+        # is repeated by the runtime entry point on the actual leased device.
+        try:
+            checked = subprocess.run([str(PYTHON), str(RUNTIME), "--check-packages"],
+                                     capture_output=True, text=True, timeout=30,
+                                     env=_environment(None))
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return _failure(context, directory, error=f"Germinal environment check could not run: {exc}",
+                            outputs={"run_id": run_id}, environment_error=True)
+        if checked.returncode:
+            return _failure(context, directory, error=checked.stderr.strip() or "Germinal package check failed",
+                            outputs={"run_id": run_id}, environment_error=True)
+
         def prepare(work: Path) -> None:
             _build_config_dir(work, context, spec, target_pdb, experiment_name)
 
         argv = [
-            str(PYTHON), "-u", str(RUNNER),
+            str(PYTHON), "-u", str(RUNTIME),
             "--config-path", str(directory / "configs"),
             "--config-name", "config",
             f"run=vhh_pdl1",
@@ -116,8 +131,13 @@ class GerminalTool:
         base_outputs = {"run_id": run_id,
                         "step_record": _relative(context, directory / "step.json")}
         if record.get("status") != "completed":
+            stderr = directory / "logs/stderr.log"
+            diagnostic = stderr.read_text(errors="replace") if stderr.exists() else ""
+            from .germinal_runtime import FAILURE_PREFIX
+            environment_errors = [line for line in diagnostic.splitlines() if line.startswith(FAILURE_PREFIX)]
             return _failure(context, directory,
-                            error=f"Germinal ended with status {record.get('status')}",
+                            error=environment_errors[-1] if environment_errors else f"Germinal ended with status {record.get('status')}",
+                            environment_error=bool(environment_errors),
                             outputs=base_outputs | {"process": record.get("process")})
         try:
             outputs = _materialize(context, directory, experiment_name)
@@ -128,9 +148,11 @@ class GerminalTool:
         diagnostics = germinal_execution(directory, outputs.get("run_summary"))
         outputs = base_outputs | outputs | {"execution_evidence": diagnostics}
         if diagnostics["errors"] and not outputs["designs"]:
+            message = diagnostics["errors"][0]["message"]
             return _failure(context, directory,
                             error="Germinal had internal execution failures and produced no valid designs: "
-                                  + diagnostics["errors"][0]["message"], outputs=outputs)
+                                  + message, outputs=outputs,
+                            environment_error="DNN library initialization failed" in message)
         write_json(directory / "designs.json", {"tool": self.name, **outputs})
         outputs["designs_index"] = _relative(context, directory / "designs.json")
         status = "completed"
@@ -154,10 +176,12 @@ def _build_config_dir(work: Path, context: ToolContext, spec: dict,
     (configs / "run").mkdir(parents=True)
     (configs / "target").mkdir(parents=True)
     (configs / "filter").mkdir(parents=True)
-    # Germinal resolves the binder template as pdb_dir/<type>.pdb and the
-    # starting complex as pdb_dir/<complex>.pdb; share the pinned templates.
+    # The upstream pipeline also writes target-specific starting complexes to
+    # pdb_dir. Keep it private: shared complexes may belong to another site or
+    # construct, and the source tree is read-only on remote workers.
     pdbs = work / "pdbs"
-    pdbs.symlink_to(ROOT / "assets/sources/germinal/pdbs", target_is_directory=True)
+    pdbs.mkdir()
+    shutil.copy2(ROOT / "assets/sources/germinal/pdbs/nb.pdb", pdbs / "nb.pdb")
     # Production run config with the local structure model pinned to Chai-1
     # (weights local; protenix env and AF3 singularity are not installed).
     run = (SOURCE_CONFIGS / "run" / "vhh_pdl1.yaml").read_text(encoding="utf-8")
@@ -324,8 +348,10 @@ def _relative(context: ToolContext, path: Path) -> str:
 
 
 def _failure(context: ToolContext, directory: Path, *, error: str,
-             outputs: dict[str, Any]) -> ToolResult:
+             outputs: dict[str, Any], environment_error: bool = False) -> ToolResult:
     value = {"error": error, **outputs}
     write_json(directory / "failure.json", value)
     return ToolResult(status="failed", outputs=value,
+                      error_kind="environment_error" if environment_error else "tool_error",
+                      retryable=not environment_error,
                       artifacts=(_relative(context, directory),))

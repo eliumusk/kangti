@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from lab.tools.rfantibody import _CONVERT_PROGRAM, _hotspots, _pipeline, _settings
+from lab.tools.rfantibody import _CONVERT_PROGRAM, _hotspots, _pipeline, _settings, _environment
 from lab.tools.base import ToolContext
 from lab import Lab
 
@@ -48,6 +48,14 @@ class RfantibodyContractTests(unittest.TestCase):
         self.assertLess(text.index("rfdiffusion"), text.index("proteinmpnn"))
         self.assertLess(text.index("proteinmpnn"), text.index("rf2"))
         self.assertIn("qvextract /work/run-1/3_rf2.qv -o ./final --force", text)
+
+    def test_upstream_cli_uses_distinct_writable_run_roots(self):
+        first = _environment('gpu', Path('/work/first'))
+        second = _environment('gpu', Path('/work/second'))
+        self.assertEqual(first['RFANTIBODY_ROOT'], '/work/first')
+        self.assertEqual(second['RFANTIBODY_ROOT'], '/work/second')
+        self.assertEqual(first['RFANTIBODY_SCRIPTS'], second['RFANTIBODY_SCRIPTS'])
+        self.assertTrue(Path(first['RFANTIBODY_SCRIPTS'], 'proteinmpnn_interface_design.py').is_file())
 
     def test_conversion_rewrites_chains_and_restores_numbering(self):
         """The real conversion program on a real archived RF2 design."""

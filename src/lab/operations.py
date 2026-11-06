@@ -15,10 +15,12 @@ from .tools.base import ToolContext, ToolRequest
 
 
 class ToolFailure(RuntimeError):
-    def __init__(self, message, *, stage, details=None):
+    def __init__(self, message, *, stage, details=None, kind="tool_error", retryable=True):
         super().__init__(message)
         self.stage = stage
         self.details = details or {}
+        self.kind = kind
+        self.retryable = retryable
 
 
 def outcome(data, *, production="not_applicable"):
@@ -54,6 +56,7 @@ class Operations:
             if result.outputs.get("error_type") == "ValueError":
                 raise ValueError(result.outputs.get("error", f"Invalid {name} input"))
             raise ToolFailure(result.outputs.get("error", f"{name} failed"), stage=name,
+                              kind=result.error_kind, retryable=result.retryable,
                               details={"outputs": dict(result.outputs), "artifacts": list(result.artifacts)})
         outputs = dict(result.outputs)
         if outputs.get("result_path"):

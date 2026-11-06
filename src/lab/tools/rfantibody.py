@@ -97,7 +97,7 @@ class RfantibodyTool:
         argv = ["bash", "-c", _pipeline(directory, target_pdb, hotspots, settings)]
         record, _ = step.run(
             ROOT, directory, argv,
-            environment=lambda uuid_value: _environment(uuid_value),
+            environment=lambda uuid_value: _environment(uuid_value, directory),
             timeout=self.timeout, gpus=gpus,
             minimum_free_mb=config["minimum_free_gpu_mb"], host=host, cwd=directory,
             record={"tool": "rfantibody", "commit": COMMIT,
@@ -142,7 +142,7 @@ def _pipeline(directory: Path, target_pdb: Path, hotspots: str,
         f"-n {settings['num_designs']} -l {shlex.quote(loops)} -h {hotspots} "
         f"--no-trajectory -e hydra.run.dir={directory}/hydra/rfdiffusion\n"
         f"proteinmpnn -q {directory}/1_rfdiffusion.qv --output-quiver {directory}/2_proteinmpnn.qv "
-        f"-n {settings['seqs_per_struct']} -t 0.2 -l H1,H2,H3\n"
+        f"-n {settings['seqs_per_struct']} -t 0.2 -l H1,H2,H3 --debug\n"
         f"rf2 -q {directory}/2_proteinmpnn.qv --output-quiver {directory}/3_rf2.qv -r 10 "
         f"--hotspot-show-prop 0.0 -e hydra.run.dir={directory}/hydra/rf2\n"
         f"qvextract {directory}/3_rf2.qv -o ./final --force\n"
@@ -176,7 +176,7 @@ def _settings(payload) -> dict[str, Any]:
             "loops": loops}
 
 
-def _environment(uuid_value) -> dict[str, str]:
+def _environment(uuid_value, directory: Path) -> dict[str, str]:
     environment = {
         key: value for key, value in os.environ.items()
         if key not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV",
@@ -184,6 +184,11 @@ def _environment(uuid_value) -> dict[str, str]:
     }
     environment["PATH"] = f"{BIN}{os.pathsep}{environment.get('PATH', '')}"
     environment.update({
+        # The upstream CLI runs subprocesses in PROJECT_ROOT, where MPNN
+        # writes temp.pdb. Give each run a writable root while keeping scripts
+        # and weights pinned and read-only; concurrent runs cannot collide.
+        "RFANTIBODY_ROOT": str(directory),
+        "RFANTIBODY_SCRIPTS": str(ROOT / "assets/sources/rfantibody/scripts"),
         "RFANTIBODY_WEIGHTS": str(WEIGHTS),
         "CUDA_VISIBLE_DEVICES": uuid_value or "",
         "PYTHONDONTWRITEBYTECODE": "1",

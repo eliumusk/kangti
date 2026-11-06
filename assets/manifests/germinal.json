@@ -5,6 +5,19 @@
   "license": "Apache-2.0（assets/sources/germinal/LICENSE）；外部依赖注意：PyRosetta 需学术许可、IgLM 为 JHU 非商业许可（本固化未含 IgLM 权重）",
   "python": "assets/envs/germinal/bin/python (3.12)",
   "device": "cuda12（jax 0.5.3 + jax-cuda12-plugin 0.5.3；torch 2.6.0+cu124）",
+  "runtime_packages": {
+    "torch": "2.6.0+cu124",
+    "torchvision": "0.21.0+cu124",
+    "torchaudio": "2.6.0+cu124",
+    "jax": "0.5.3",
+    "jaxlib": "0.5.3",
+    "jax-cuda12-plugin": "0.5.3",
+    "jax-cuda12-pjrt": "0.5.3",
+    "nvidia-cudnn-cu12": "9.1.0.70",
+    "numpy": "1.26.4",
+    "chex": "0.1.89",
+    "chai-lab": "0.6.1"
+  },
   "files": [
     {
       "path": "assets/sources/germinal/",

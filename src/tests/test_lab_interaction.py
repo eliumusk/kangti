@@ -119,7 +119,7 @@ class InteractionTests(unittest.TestCase):
             (directory/'logs').mkdir(parents=True)
             (directory/'logs/stdout.jsonl').write_text('[kangti] design crash; skipping trajectory: XlaRuntimeError: DNN failed\n')
             return {'status':'completed'},directory
-        with patch('lab.tools.germinal.step.run',side_effect=fake_step), patch('lab.tools.germinal._materialize',return_value={'designs':[],'rejected':[],'run_summary':'Finished all designs after 1 attempted trajectories.'}):
+        with patch('lab.tools.germinal.subprocess.run',return_value=type('Check',(),{'returncode':0})()), patch('lab.tools.germinal.step.run',side_effect=fake_step), patch('lab.tools.germinal._materialize',return_value={'designs':[],'rejected':[],'run_summary':'Finished all designs after 1 attempted trajectories.'}):
             result=GerminalTool().run(ToolRequest('generate',{'max_trajectories':1}),ToolContext(self.lab.workspace,self.lab.campaign))
         self.assertEqual(result.status,'failed');self.assertIn('DNN failed',result.outputs['error'])
 

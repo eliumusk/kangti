@@ -53,6 +53,10 @@ ACTIONS: dict[str, dict[str, Any]] = {
             "ProteinMPNN + annealing); a different search paradigm from the "
             "diffusion generators. Outputs candidate-ready A/B PDBs for every "
             "ACCEPTED design plus the ranking metrics CSV for cheap triage. "
+            "High cost: a batch can take tens of minutes or longer on one GPU, and "
+            "candidates are returned at batch completion. Use for a specific design "
+            "hypothesis with sufficient time for subsequent V4 evaluation; start with "
+            "a small trajectory budget before committing to a long search. Optional. "
             "Acceptance is ~1-5%: zero accepted designs is a legitimate result. "
             "Generated designs are hypotheses, not passes."
         ),

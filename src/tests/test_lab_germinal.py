@@ -1,11 +1,17 @@
 """Contract tests for the Germinal adapter; GPU runs are smoke-tested."""
 import tempfile
 import unittest
+import os
+import signal
+import subprocess
 from pathlib import Path
+from unittest.mock import patch
 
 from lab import Lab
-from lab.tools.base import ToolContext
-from lab.tools.germinal import _build_config_dir, _hotspot_residue, _settings
+from lab.tools.base import ToolContext, ToolRequest
+from lab.tools.germinal import GerminalTool, _build_config_dir, _hotspot_residue, _settings
+from lab.tools.germinal_runtime import check_packages
+from lab.jobs import Jobs, execute
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,6 +56,57 @@ class GerminalContractTests(unittest.TestCase):
             self.assertNotIn('structure_model: "protenix"', run)
             filters = list((work / "configs" / "filter").rglob("*.yaml"))
             self.assertTrue(filters, "filter configs must be copied")
+            self.assertFalse((work / 'pdbs').is_symlink())
+            self.assertEqual([p.name for p in (work / 'pdbs').iterdir()], ['nb.pdb'])
+            generated = work / 'pdbs' / 'target-specific-start.pdb'
+            generated.write_text('private generated complex')
+            self.assertFalse((ROOT / 'assets/sources/germinal/pdbs' / generated.name).exists())
+
+    def test_package_drift_is_detected_before_gpu_work(self):
+        with patch('lab.tools.germinal_runtime.importlib.metadata.version', return_value='2.11.0'):
+            with self.assertRaisesRegex(RuntimeError, 'torch: expected 2.6.0\\+cu124'):
+                check_packages()
+
+    def test_mixed_cuda_wheels_are_rejected_even_when_cu12_metadata_matches(self):
+        from utils import read_json
+        pins = read_json(ROOT / 'assets/manifests/germinal.json')['runtime_packages']
+        mixed = type('Distribution', (), {'metadata':{'Name':'nvidia-cudnn-cu13'}})()
+        with patch('lab.tools.germinal_runtime.importlib.metadata.version',side_effect=pins.__getitem__), patch('lab.tools.germinal_runtime.importlib.metadata.distributions',return_value=[mixed]):
+            with self.assertRaisesRegex(RuntimeError, 'CUDA 13 packages'):
+                check_packages()
+
+    def test_environment_failure_survives_adapter_and_job_without_retry(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ):
+            lab = Lab.initialize(Path(temporary) / 'campaign', 'arc-nl', 'arc-nl-vhh-exploration')
+            experiment = lab.start_experiment('runtime regression')
+            jobs = Jobs(lab)
+            job = jobs.submit({'operation':'generate.germinal','experiment':experiment.id}, launch=False)
+            failed = subprocess.CompletedProcess([], 78, '', '[kangti] environment check failed: dependency drift')
+            handlers = {s:signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
+            try:
+                with patch('lab.tools.germinal.subprocess.run', return_value=failed), patch('lab.tools.germinal.step.run') as step:
+                    execute(str(lab.workspace.root), job.id)
+                step.assert_not_called()
+            finally:
+                for s, handler in handlers.items():signal.signal(s, handler)
+            result = jobs.get(job.id)
+            self.assertEqual(result.execution, 'failed')
+            self.assertEqual(result.error['kind'], 'environment_error')
+            self.assertFalse(result.error['retryable'])
+            self.assertIn('dependency drift', result.error['message'])
+
+    def test_gpu_preflight_failure_is_not_a_scientific_empty_result(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            lab = Lab.initialize(Path(temporary) / 'campaign', 'arc-nl', 'arc-nl-vhh-exploration')
+            def failed_gpu(root, directory, argv, **kwargs):
+                (directory / 'logs').mkdir(parents=True)
+                (directory / 'logs/stderr.log').write_text('[kangti] environment check failed: CUDA unavailable\n')
+                return {'status':'failed','process':{'returncode':78}}, directory
+            with patch('lab.tools.germinal.subprocess.run', return_value=subprocess.CompletedProcess([],0)), patch('lab.tools.germinal.step.run', side_effect=failed_gpu):
+                result = GerminalTool().run(ToolRequest('generate', {}), ToolContext(lab.workspace,lab.campaign))
+            self.assertEqual(result.error_kind, 'environment_error')
+            self.assertFalse(result.retryable)
+            self.assertIn('CUDA unavailable', result.outputs['error'])
 
 
 if __name__ == "__main__":

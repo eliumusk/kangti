@@ -26,6 +26,8 @@ class ToolResult:
     status: str
     outputs: Mapping[str, Any] = field(default_factory=dict)
     artifacts: tuple[str, ...] = ()
+    error_kind: str = "tool_error"
+    retryable: bool = True
 
 
 class Tool(Protocol):

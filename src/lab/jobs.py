@@ -225,9 +225,10 @@ def execute(root, job_id):
             object_ids = [item.id for item in lab.list() if getattr(item, "job_id", None) == job_id]
             partial = current.result | ({"partial_object_ids": object_ids} if object_ids else {})
             kind = "timeout" if expired.is_set() else "cancelled" if cancel_file.exists() else (
-                "invalid_input" if isinstance(exc, ValueError) else "tool_error")
+                "invalid_input" if isinstance(exc, ValueError) else getattr(exc, "kind", "tool_error"))
             error = {"kind": kind, "stage": getattr(exc, "stage", current.phase),
-                     "retryable": kind in {"timeout", "cancelled", "tool_error"},
+                     "retryable": True if kind in {"timeout", "cancelled"} else
+                                  getattr(exc, "retryable", kind == "tool_error"),
                      "message": str(exc), "details": getattr(exc, "details", {}),
                      "partial_artifact_directory": str(directory.relative_to(lab.workspace.root)),
                      "partial_object_ids": object_ids}

@@ -88,8 +88,14 @@ OPS = [
     Operation("generate", "germinal", "Iterative VHH design", "germinal",
               {"trajectories": P(int, 8, 1, 64), "passing_designs": P(int, 2, 1, 16)},
               "frozen target/site", "candidate set; native acceptance is not a V4 pass"),
-    Operation("generate", "bindcraft2", "Gradient VHH design with forced targeting", "bindcraft2",
-              {"final_designs": P(int, 2, 1, 20), "max_trajectories": P(int, 40, 1, 200)},
+    Operation("generate", "bindcraft2",
+              "High-cost gradient VHH design with forced targeting. Use when this search route "
+              "addresses a specific design hypothesis and the remaining budget permits it. "
+              "A batch can occupy one GPU for tens of minutes or longer; candidates are returned "
+              "when the batch ends. Start with a small trajectory budget, inspect yield and elapsed "
+              "time before expanding, and leave time for V4 evaluation. Optional, not a required step.", "bindcraft2",
+              {"final_designs": P(int, 2, 1, 20, help="Desired internal accepted count; may not be reached"),
+               "max_trajectories": P(int, 40, 1, 200, help="Total search attempts, not candidate count; use a small pilot when cost is unknown")},
               "frozen target/site hotspots", "candidate set; zero accepted is a valid empty result", 7500),
     Operation("generate", "mpnn", "Sample B-chain sequences on a chosen backbone", "sample",
               {"positions": P(str, "all"), "count": P(int, 8, 1, 64),
