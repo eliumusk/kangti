@@ -1,0 +1,205 @@
+"""Read-only scientific and execution accounting for a cold/warm model series.
+
+Round scores are incremental, deadline-limited, and deduplicated by sequence.
+GPU utilization uses timestamp-weighted samples with missing intervals reported.
+Transcript script categories are explicit heuristics, not semantic quality scores.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+from lab import Lab
+from lab.diversity import effective_sequences
+from utils import read_json, write_json
+
+
+def timestamp(value):
+    return datetime.fromisoformat(value).timestamp()
+
+
+def eval_counts(evaluations, candidates, seed_sequence, previous=()):
+    complete = [e for e in evaluations if e.verdict in {'pass', 'fail'}]
+    measured = {candidates[e.candidate_id].sequence for e in complete}
+    passed = {candidates[e.candidate_id].sequence for e in complete if e.verdict == 'pass'}
+    previous_measured = {candidates[e.candidate_id].sequence for e in previous if e.verdict in {'pass', 'fail'}}
+    previous_passed = {candidates[e.candidate_id].sequence for e in previous if e.verdict == 'pass'}
+    sequence_counts = Counter(candidates[e.candidate_id].sequence for e in complete)
+    new_sequences = measured - previous_measured
+    return {
+        'evaluation_records': len(evaluations), 'verdict_counts': dict(Counter(e.verdict for e in evaluations)),
+        'unique_evaluated': len(measured), 'unique_pass': len(passed),
+        'pass_rate': len(passed) / len(measured) if measured else None,
+        'excluding_seed': {'unique_evaluated': len(measured - {seed_sequence}),
+                           'unique_pass': len(passed - {seed_sequence}),
+                           'pass_rate': len(passed - {seed_sequence}) / len(measured - {seed_sequence}) if measured - {seed_sequence} else None},
+        'newly_evaluated_sequences': len(new_sequences), 'newly_evaluated_pass': len(passed & new_sequences),
+        'additional_unique_pass': len(passed - previous_passed),
+        'effective_pass_sequences': effective_sequences(passed),
+        'repeated_sequence_evaluations': sum(n-1 for n in sequence_counts.values()),
+        'failed_rules': dict(Counter(rule for e in complete for rule in e.failed_rules)),
+        'definition': 'any pass for a sequence within the window; repeated poses do not enlarge denominator',
+    }
+
+
+def command_category(command):
+    """Conservative, reproducible labels. Raw counts do not prove saved effort."""
+    if re.search(r'\b(python\d*|awk|jq)\b', command):
+        if re.search(r'(mutat|cdr|residue|Bio\.PDB|numpy|distance|sequence_changes|glycos)', command, re.I):
+            return 'scientific_or_mixed_script'
+        if re.search(r'(json\.load|json\.loads|json\.dump|sys\.stdin|glob\(|rglob\(|read_csv|DictReader|\.pdb|\.json)', command):
+            return 'data_handling_script'
+        return 'other_script'
+    if re.search(r'(\bls\b|\bfind\b|\btail\b|\bgrep\b).*artifacts', command):
+        return 'artifact_navigation'
+    return 'ordinary_command'
+
+
+def session_events(path):
+    if path.suffix == '.zstd':
+        process = subprocess.Popen(['zstd','-q','-d','-c',str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        stream = process.stdout
+    else:
+        process = None
+        stream = path.open()
+    try:
+        for line in stream:
+            try: yield json.loads(line)
+            except ValueError: continue  # a live final frame may not be flushed yet
+    finally:
+        stream.close()
+        if process: process.wait()
+
+
+def transcript(paths):
+    calls, categories, failures = Counter(), Counter(), 0
+    first = last = None
+    commands = []
+    for path in paths:
+        for event in session_events(path):
+            data=event.get('data',{})
+            if event.get('type') == 'tool/call':
+                name=data['name'];calls[name]+=1
+                value=data.get('arguments',{})
+                try: value=json.loads(value) if isinstance(value,str) else value
+                except ValueError: value={}
+                if name == 'bash' and isinstance(value,dict):
+                    command=value.get('command','');category=command_category(command)
+                    categories[category]+=1
+                    commands.append({'time_ms':event.get('time'),'category':category,'command':command})
+                    for kind,pattern in [('job_wait',r'\blab\s+job\s+wait\b'),('job_poll',r'\blab\s+job\s+(?:list|show)\b'),
+                                         ('sleep',r'\bsleep\s+\d'),('raw_artifact_read',r'artifacts/')]:
+                        if re.search(pattern,command):categories[kind]+=1
+                time_ms=event.get('time')
+                if time_ms is not None:
+                    first=time_ms if first is None else min(first,time_ms);last=time_ms if last is None else max(last,time_ms)
+            elif event.get('type') == 'tool/result' and data.get('message',{}).get('isError'):
+                failures+=1
+    return {'calls':dict(calls),'command_categories':dict(categories),'native_error_results':failures,
+            'first_tool_ms':first,'last_tool_ms':last,'commands':commands,
+            'classification':'regex heuristic; scientific or mixed scripts require manual interpretation'}
+
+
+def round_report(campaign, round_dir):
+    lab=Lab.open(campaign);state=lab.store.read();records=read_json(round_dir/'round.json')
+    before=read_json(round_dir/'before.json');exit_file=round_dir/'at-agent-exit.json'
+    end=read_json(exit_file) if exit_file.exists() else read_json(round_dir/'live.json')
+    launches=[read_json(Path(p)/'launch.json') for p in records.get('launch_dirs',[]) if (Path(p)/'launch.json').exists()]
+    if not launches:
+        launches=[read_json(p) for p in (campaign/'launches').glob('*/launch.json')
+                  if read_json(p).get('started_at','')>=records['started_at']]
+    launch=launches[0] if launches else {}
+    start=timestamp(launch.get('started_at',records['started_at']))
+    deadline=start+launch.get('timeout_seconds',7200)
+    cutoff=min(timestamp(end['at']),deadline)
+    before_ids=set(before['ids']['evaluation']);visible=set(end['ids']['evaluation'])
+    current=[state[i] for i in visible-before_ids if timestamp(state[i].created_at)<=cutoff]
+    previous=[state[i] for i in before_ids]
+    candidates={i:o for i,o in state.items() if o.kind=='candidate'}
+    jobs=[state[i] for i in set(end['ids']['job'])-set(before['ids']['job'])]
+    seed=lab.workspace.context()['target']['seed_binder_sequence']
+    report={'stage':records['stage'],'status':records['status'],'started_at':datetime.fromtimestamp(start,timezone.utc).isoformat(),
+            'cutoff':datetime.fromtimestamp(cutoff,timezone.utc).isoformat(),'elapsed_seconds':cutoff-start,
+            'science':eval_counts(current,candidates,seed,previous),
+            'cumulative':eval_counts([state[i] for i in visible if timestamp(state[i].created_at)<=cutoff],candidates,seed),
+            'outside_budget_evaluation_ids':[i for i in visible-before_ids if timestamp(state[i].created_at)>deadline],
+            'job_execution':dict(Counter(j.execution for j in jobs)),
+            'operations':dict(Counter(j.request['operation'] for j in jobs)),
+            'errors':[{'id':j.id,'operation':j.request['operation'],'error':j.error} for j in jobs if j.error],
+            'job_status_note':'Job states read at report time; exit and after snapshots retain round boundary IDs',
+            'cancellation':records.get('cancellation')}
+    new_designs=[e for e in current if candidates[e.candidate_id].sequence!=seed]
+    report['first_nonseed_evaluation_seconds']=min((timestamp(e.created_at)-start for e in new_designs),default=None)
+    report['first_nonseed_pass_seconds']=min((timestamp(e.created_at)-start for e in new_designs if e.verdict=='pass'),default=None)
+    paths=[]
+    for p in campaign.glob('launches/*/dsh-home/sessions/*/*/session.v4.jsonl*'):
+        launch_path=p.parents[4]/'launch.json'
+        if launch_path.is_file():
+            ls=timestamp(read_json(launch_path).get('started_at',records['started_at']))
+            if abs(ls-start)<1:paths.append(p)
+    report['transcript']=transcript(paths)
+    return report
+
+
+def utilization(rows, start, end, expected_interval=2):
+    """Time-weighted % and nonzero duty; gaps above 3 cadences count as missing."""
+    by_device=defaultdict(list)
+    for r in rows:
+        if 'utilization' in r:by_device[(r['host'],r['gpu'])].append(r)
+    summary=[]
+    for (host,gpu),samples in sorted(by_device.items()):
+        samples.sort(key=lambda r:r['at']);weight=busy=integral=0.;maxmem=0
+        for index,r in enumerate(samples):
+            t=timestamp(r['at']);following=timestamp(samples[index+1]['at']) if index+1<len(samples) else t+expected_interval
+            left=max(t,start);right=min(end,following,t+3*expected_interval)
+            dt=max(0.,right-left)
+            weight+=dt;integral+=r['utilization']*dt;busy+=dt*(r['utilization']>0)
+            if dt:maxmem=max(maxmem,r['memory_mb'])
+        summary.append({'host':host,'gpu':gpu,'observed_seconds':round(weight,3),
+                        'coverage_fraction':weight/(end-start) if end>start else None,
+                        'mean_utilization_pct':integral/weight if weight else None,
+                        'nonzero_fraction':busy/weight if weight else None,'busy_seconds':round(busy,3),
+                        'zero_seconds':round(weight-busy,3),'max_memory_mb':maxmem})
+    return summary
+
+
+def load_jsonl(path):
+    if not path.exists():return []
+    rows=[]
+    for line in path.open():
+        try:rows.append(json.loads(line))
+        except ValueError:pass
+    return rows
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path)
+    args=p.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json');result={'manifest':manifest,'models':{}}
+    all_rounds=[]
+    for label in manifest['models']:
+        rounds=[round_report(root/label/'campaign',directory) for directory in (root/label).iterdir() if (directory/'round.json').is_file()]
+        rounds.sort(key=lambda r:r['started_at']);result['models'][label]=rounds;all_rounds.extend(rounds)
+    if all_rounds:
+        start=min(timestamp(r['started_at']) for r in all_rounds);end=max(timestamp(r['cutoff']) for r in all_rounds)
+        rows=load_jsonl(root/'gpu-monitor.jsonl')
+        result['gpu_devices']=utilization(rows,start,end)
+        allocated={(w['host'],w['gpu']) for w in manifest['pool']['workers']}
+        active=[r for r in result['gpu_devices'] if (r['host'],r['gpu']) in allocated]
+        seconds=sum(r['observed_seconds'] for r in active)
+        result['gpu_allocated']={'devices':len(active),'mean_utilization_pct':sum((r['mean_utilization_pct'] or 0)*r['observed_seconds'] for r in active)/seconds if seconds else None,
+                                 'busy_fraction':sum(r['busy_seconds'] for r in active)/seconds if seconds else None,
+                                 'device_hours':seconds/3600,'start':start,'end':end}
+    write_json(args.output or root/'analysis.json',result)
+    print(json.dumps({'models':{k:[{'stage':r['stage'],'status':r['status'],'science':r['science']} for r in v] for k,v in result['models'].items()},
+                      'gpu_allocated':result.get('gpu_allocated')},ensure_ascii=False))
+
+
+if __name__=='__main__':main()
