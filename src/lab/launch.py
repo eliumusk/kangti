@@ -36,6 +36,10 @@ def parser():
     p.add_argument("--compute-endpoint")
     p.add_argument("--compute-token-file", type=Path)
     p.add_argument("--resident-models", default="")
+    p.add_argument("--history-mode", choices=("shared", "isolated"), default="shared",
+                   help="shared target experience by default; isolated for explicitly controlled cold experiments")
+    p.add_argument("--history-root", action="append", type=Path,
+                   help="owner-selected campaign search root; defaults to repository runs or the campaign parent")
     return p
 
 
@@ -47,6 +51,8 @@ def prepare_campaign(args):
             raise ValueError("Existing campaign identity differs from launch")
     else:
         lab = Lab.initialize(root, args.target, args.site, kind=args.kind)
+    from .history import configure
+    configure(lab, args.history_mode, args.history_root)
     directory = root / ".bin"
     directory.mkdir(exist_ok=True)
     script = directory / "lab"
@@ -58,9 +64,12 @@ def prepare_campaign(args):
 
 def build_prompt(lab, task, timeout_seconds):
     template = (ROOT / "docs/prompts/lab.md").read_text()
+    from .history import History
+    experience = History(lab).brief()
     return (template + "\n\n当前任务合同：\n```json\n" + json.dumps({
         "campaign": asdict(lab.campaign), "seed": "inputs/seed-complex.pdb",
         "timeout_seconds": timeout_seconds, "lab": str(lab.workspace.root / ".bin/lab"),
+        "target_experience": experience,
     }, ensure_ascii=False, indent=2) + "\n```\n\n" + task)
 
 
@@ -153,6 +162,7 @@ def run(args):
         raise ValueError("--task is required unless --init-only")
     session = lab.workspace.root / "launches" / ("launch-" + secrets.token_hex(6))
     session.mkdir(parents=True)
+    shutil.copyfile(lab.workspace.root / 'inputs/history.json', session / 'history.json')
     prompt = build_prompt(lab, args.task.read_text(), args.timeout_seconds)
     (session / "prompt.md").write_text(prompt)
     shutil.copyfile(args.task, session / "task.md")
@@ -214,6 +224,7 @@ def run(args):
                   code_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                   prompt_sha256=file_hash(session / "prompt.md"), task_sha256=file_hash(session / "task.md"),
                   contract_sha256=lab.campaign.contract_sha256,
+                  history_sha256=file_hash(session / 'history.json'),
                   compute={"endpoint": args.compute_endpoint, "resident_models": args.resident_models.split(",") if args.resident_models else []})
     write_json(session / "launch.json", record)
     status = "failed"

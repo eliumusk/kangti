@@ -1,0 +1,145 @@
+{
+  "real_arc_rejections": [
+    {
+      "evaluation_id": "eval-9ad65462a9cd459c",
+      "structure_id": "struct-31cca1263f5642d6",
+      "blocked": true,
+      "reason": {
+        "reason": "copied_prediction",
+        "origin": {
+          "candidate_id": "cand-58f015ac2eb791de82e1d3c4",
+          "created_at": "2026-11-06T19:14:09.391491+00:00",
+          "structure_id": "struct-256034eda9194a79",
+          "path": "artifacts/objects/1ec00a083ec02fba3aacbeca61e9c7fe46d25b2f8b6b150025a146fbe99a8efc.pdb",
+          "sha256": "1ec00a083ec02fba3aacbeca61e9c7fe46d25b2f8b6b150025a146fbe99a8efc"
+        }
+      }
+    },
+    {
+      "evaluation_id": "eval-e8a0b005ec7c47b9",
+      "structure_id": "struct-56e984b160664514",
+      "blocked": true,
+      "reason": {
+        "reason": "copied_prediction",
+        "origin": {
+          "candidate_id": "cand-fa504c3dcdc44a1a33956d36",
+          "created_at": "2026-11-06T19:47:27.595559+00:00",
+          "structure_id": "struct-c89a3ff01509466a",
+          "path": "artifacts/objects/28176ef3320f4a0e9ae30f64fba002125a9560e6dcd614dd1697485e144b1a87.pdb",
+          "sha256": "28176ef3320f4a0e9ae30f64fba002125a9560e6dcd614dd1697485e144b1a87"
+        }
+      }
+    },
+    {
+      "evaluation_id": "eval-76dee1ec4c5e4ec0",
+      "structure_id": "struct-eb78ef2bbcbd43a7",
+      "blocked": true,
+      "reason": {
+        "reason": "copied_prediction",
+        "origin": {
+          "candidate_id": "cand-0cbcff39a8de9fc35567ffb7",
+          "created_at": "2026-11-06T19:47:27.595559+00:00",
+          "structure_id": "struct-2f4a22823a90462b",
+          "path": "artifacts/objects/90a85c00bb14ef488d4489a34ec5a08250b13c139e2194f8eaaa747bc969fd40.pdb",
+          "sha256": "90a85c00bb14ef488d4489a34ec5a08250b13c139e2194f8eaaa747bc969fd40"
+        }
+      }
+    },
+    {
+      "evaluation_id": "eval-fc94dc295baa4502",
+      "structure_id": "struct-64541248c4544902",
+      "blocked": true,
+      "reason": {
+        "reason": "copied_prediction",
+        "origin": {
+          "candidate_id": "cand-aa5d033b98cc5123d64f4307",
+          "created_at": "2026-11-06T19:47:27.595559+00:00",
+          "structure_id": "struct-b75991a5c6d24988",
+          "path": "artifacts/objects/cee16af9710c06ba45881cf0d04f7960a25dd418764dda35c798161452e1cba0.pdb",
+          "sha256": "cee16af9710c06ba45881cf0d04f7960a25dd418764dda35c798161452e1cba0"
+        }
+      }
+    },
+    {
+      "evaluation_id": "eval-3893a36519f6478c",
+      "structure_id": "struct-5d2d5160297844c7",
+      "blocked": true,
+      "reason": {
+        "reason": "copied_prediction",
+        "origin": {
+          "candidate_id": "cand-df48ed3e8b9d72959341a912",
+          "created_at": "2026-11-06T19:47:27.595559+00:00",
+          "structure_id": "struct-c4029b24f9c44130",
+          "path": "artifacts/objects/1f8048d1d9bf5e265e8ae203dfa84b9487feb5c21714ecbe50512bb909dd108f.pdb",
+          "sha256": "1f8048d1d9bf5e265e8ae203dfa84b9487feb5c21714ecbe50512bb909dd108f"
+        }
+      }
+    },
+    {
+      "evaluation_id": "eval-44837e3cd1e54861",
+      "structure_id": "struct-6b1a90a4d7cd43ed",
+      "blocked": true,
+      "reason": {
+        "reason": "copied_prediction",
+        "origin": {
+          "candidate_id": "cand-299f8635a00f2da07d47f1fa",
+          "created_at": "2026-11-06T19:47:27.595559+00:00",
+          "structure_id": "struct-efb6ab2117ed47a8",
+          "path": "artifacts/objects/7bc9bedb594dd95894f9d842cb77aea41d4c1aa4876d29e2b512efc726de9637.pdb",
+          "sha256": "7bc9bedb594dd95894f9d842cb77aea41d4c1aa4876d29e2b512efc726de9637"
+        }
+      }
+    }
+  ],
+  "unique_affected_pass_candidates": 6,
+  "seed_still_eligible": true,
+  "journal_sha256_unchanged": "b677bd69f8c9026d99a6b9a3bcd7428abf939816734142b37eeb52b8d21339fd",
+  "scientific_files_unchanged": {
+    "src/biology/reward_v4.json": true,
+    "src/biology/rules.py": true,
+    "src/biology/measure.py": true,
+    "src/biology/geometry.py": true,
+    "src/biology/numbering.py": true,
+    "src/biology/repack.py": true
+  },
+  "mol1_joined_observation": {
+    "candidate_id": "cand-97a9a6404979b56b42592e73",
+    "formal_verdict": "fail",
+    "failed_rules": [
+      "ipsae"
+    ],
+    "predictions": [
+      {
+        "id": "pred-756994c250fc4f68",
+        "model": "mol1",
+        "structure_id": "struct-56061489b2714df0",
+        "metrics": {
+          "external_iptm": 0.7550853490829468,
+          "external_pae": 4.909164819298923,
+          "external_plddt": 0.8598634601579325,
+          "external_ptm": 0.8768225312232971,
+          "ipsae": 0.331621,
+          "pdockq2": 0.4663
+        }
+      }
+    ]
+  },
+  "history_probe": {
+    "target": "arc-nl",
+    "prior_campaigns": 5,
+    "capture_seconds": 3.642,
+    "first_query_seconds": 4.964,
+    "cached_query_seconds": 0.586,
+    "matching_pass_rows": 178,
+    "matching_fail_rows": 640,
+    "note": "Observed submitted-structure rows, not independent candidate counts; historical input issues retained."
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests",
+    "count": 222,
+    "seconds": 26.512,
+    "status": "passed",
+    "includes_real_docker_history_scope_test": true
+  },
+  "verified_at": "2026-11-07T03:53:59.658812+00:00"
+}

@@ -18,11 +18,11 @@ def parser():
     commands = p.add_subparsers(dest="command", required=True)
     tools = commands.add_parser("tools", help="Discover methods, parameters and environment checks")
     tc = tools.add_subparsers(dest="subcommand", required=True)
-    tc.add_parser("list")
+    tc.add_parser("list").add_argument("--all", action="store_true", help="include methods hidden from the default menu")
     tc.add_parser("show").add_argument("name", choices=list(OPERATIONS))
     _execution(tc.add_parser("check"))
     show = commands.add_parser("show", help="Read objects, comparisons and summaries; no hidden inference")
-    show.add_argument("kind", choices=("campaign", "target", "summary", "history", "compare", "experiment",
+    show.add_argument("kind", choices=("campaign", "target", "summary", "history", "results", "compare", "experiment",
                                       "candidate", "candidate_set", "structure", "prediction", "measurement",
                                       "evaluation", "evidence", "note"))
     show.add_argument("ids", nargs="*")
@@ -30,11 +30,15 @@ def parser():
     show.add_argument("--failed-rule")
     show.add_argument("--failed-count", type=int, help="exact number of failed rules, for near-miss queries")
     show.add_argument("--limit", type=int)
+    show.add_argument("--offset", type=int, default=0)
+    show.add_argument("--site", help="restrict target history to an explicit site")
     show.add_argument("--sort-by")
     show.add_argument("--descending", action="store_true")
     show.add_argument("--members", action="store_true", help="filter/sort individual members of candidate sets")
     imp = commands.add_parser("import", help="Import a sequence, complete complex, or source evidence")
-    imp.add_argument("--kind", choices=("candidate", "structure", "evidence"), required=True)
+    imp.add_argument("--kind", choices=("candidate", "structure", "evidence", "history"), required=True)
+    imp.add_argument("--campaign", help="source campaign ID in the configured target history")
+    imp.add_argument("--object", help="candidate or structure ID in captured target history")
     imp.add_argument("--experiment")
     imp.add_argument("--sequence")
     imp.add_argument("--file")
@@ -70,12 +74,13 @@ def parser():
             sub.add_argument("--timeout", type=float, default=30)
     for action in ("inspect", "generate", "structure", "predict", "measure", "evaluate"):
         variants = [op for op in OPS if op.action == action]
-        sub = commands.add_parser(action, help="; ".join(op.description for op in variants))
+        sub = commands.add_parser(action, help="; ".join(op.description for op in variants if op.default_visible))
         if action == "structure":
             sub.add_argument("method", choices=[op.method for op in variants])
         elif action in {"generate", "measure", "predict"}:
             sub.add_argument("--model" if action == "predict" else "--method", dest="method",
-                             choices=[op.method for op in variants], required=True)
+                             choices=[op.method for op in variants], required=True,
+                             metavar="{" + ",".join(op.method for op in variants if op.default_visible) + "}")
         else:
             sub.set_defaults(method=variants[0].method)
         sub.add_argument("--input", dest="refs", action="append", default=[], help="candidate, structure or set ID; repeatable")
@@ -92,7 +97,8 @@ def parser():
                     continue
                 added.add(name)
                 flag = "--" + name.replace("_", "-")
-                options = {"dest": name, "default": argparse.SUPPRESS, "help": parameter.help}
+                options = {"dest": name, "default": argparse.SUPPRESS,
+                           "help": parameter.help if op.default_visible else argparse.SUPPRESS}
                 if parameter.type is bool:
                     options["action"] = "store_true"
                 else:
@@ -120,11 +126,12 @@ def request_for(args):
     d = vars(args)
     command = args.command
     if command == "tools" and args.subcommand != "check":
-        return {"action": "tools", "payload": {"name": getattr(args, "name", None)}}
+        return {"action": "tools", "payload": {"name": getattr(args, "name", None), "all": getattr(args, "all", False)}}
     if command == "show":
-        return {"action": "show", "payload": {k: d[k] for k in ("kind", "ids", "verdict", "failed_rule", "failed_count", "limit", "sort_by", "descending", "members")}}
+        return {"action": "show", "payload": {k: d[k] for k in ("kind", "ids", "verdict", "failed_rule", "failed_count", "limit", "offset", "sort_by", "descending", "members", "site")}}
     if command == "import":
         return {"action": "import", "payload": {"kind": args.kind, "experiment": args.experiment,
+                "campaign": args.campaign, "object": args.object,
                 "sequence": args.sequence, "file": args.file, "parent_ids": args.parent, "title": args.title,
                 "text": args.text, "source": {k: d[k] for k in ("url", "citation", "description") if d[k]}}}
     if command == "experiment":
@@ -231,7 +238,7 @@ def main(argv=None):
         command["view"] = output_format
         if command["action"] == "tools" and not (args.root / "lab.json").is_file() and not os.environ.get("KANGTI_LAB_ENDPOINT"):
             name = command["payload"].get("name")
-            result = describe(OPERATIONS[name]) if name else [describe(op) for op in OPS]
+            result = describe(OPERATIONS[name]) if name else [describe(op) for op in OPS if op.default_visible or command["payload"].get("all")]
         else:
             result = wait_many_call(args.root, command) if command["action"] == "job.wait_many" else call(args.root, command)
         if command["action"] == "submit" and args.wait:

@@ -1,0 +1,372 @@
+{
+  "scope": "schema-2 research campaigns since the refactor; engineering tests excluded",
+  "mol1": [
+    {
+      "campaign": "20261106-qwen20-open-001/il2ra/campaign",
+      "job_id": "job-582ca0bb58ab4663",
+      "execution": "timed_out",
+      "production": "partial",
+      "elapsed_seconds": 1801.56,
+      "predictions": [
+        {
+          "id": "pred-21aa054570a640c7",
+          "candidate_id": "cand-4edf8eca3f7c87e62e79baf9",
+          "metrics": {
+            "external_iptm": 0.1318395882844925,
+            "external_pae": 17.05440086553019,
+            "external_plddt": 0.7256455323702514,
+            "external_ptm": 0.5545422434806824,
+            "ipsae": 0.0,
+            "pdockq2": 0.0106
+          }
+        },
+        {
+          "id": "pred-7692f1652f7b4005",
+          "candidate_id": "cand-451dc66604c46f5cd67e0858",
+          "metrics": {
+            "external_iptm": 0.20067644119262695,
+            "external_pae": 15.003052258067246,
+            "external_plddt": 0.7409223175965666,
+            "external_ptm": 0.5898963809013367,
+            "ipsae": 0.0,
+            "pdockq2": 0.0122
+          }
+        }
+      ],
+      "formal_evaluations": [
+        {
+          "id": "eval-2bb69000b6af40b6",
+          "verdict": "fail",
+          "failed_rules": [
+            "pdockq2",
+            "external_plddt",
+            "external_iptm",
+            "external_ptm",
+            "external_pae",
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.1,
+            "external_pae": 20.9014,
+            "external_plddt": 0.5195,
+            "external_ptm": 0.34,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.0,
+            "pdockq2": 0.009,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        },
+        {
+          "id": "eval-c408d8ca2b65449a",
+          "verdict": "fail",
+          "failed_rules": [
+            "pdockq2",
+            "external_plddt",
+            "external_iptm",
+            "external_ptm",
+            "external_pae",
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.15,
+            "external_pae": 18.0582,
+            "external_plddt": 0.7258,
+            "external_ptm": 0.53,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.0,
+            "pdockq2": 0.0107,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        }
+      ]
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/dcx/campaign",
+      "job_id": "job-29972515332e497e",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 553.825,
+      "predictions": [],
+      "formal_evaluations": []
+    },
+    {
+      "campaign": "20261107-qwen10-verified-001/cxcl13/campaign",
+      "job_id": "job-3deea9810ac843c1",
+      "execution": "succeeded",
+      "production": "produced",
+      "elapsed_seconds": 144.475,
+      "predictions": [
+        {
+          "id": "pred-756994c250fc4f68",
+          "candidate_id": "cand-97a9a6404979b56b42592e73",
+          "metrics": {
+            "external_iptm": 0.7550853490829468,
+            "external_pae": 4.909164819298923,
+            "external_plddt": 0.8598634601579325,
+            "external_ptm": 0.8768225312232971,
+            "ipsae": 0.331621,
+            "pdockq2": 0.4663
+          }
+        }
+      ],
+      "formal_evaluations": [
+        {
+          "id": "eval-4064e656741e429d",
+          "verdict": "fail",
+          "failed_rules": [
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.78,
+            "external_pae": 4.5532,
+            "external_plddt": 0.8907,
+            "external_ptm": 0.85,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.4938,
+            "pdockq2": 0.6322,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        }
+      ]
+    }
+  ],
+  "bindcraft2": [
+    {
+      "campaign": "20261106-three-model-cold-warm-001/qwen/campaign",
+      "job_id": "job-08b1fe0b71724738",
+      "execution": "succeeded",
+      "production": "produced",
+      "elapsed_seconds": 2437.629,
+      "unique_generated": 1,
+      "direct_verdicts": {
+        "fail": 1
+      },
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-three-model-cold-warm-001/glm/campaign",
+      "job_id": "job-18155ddfa7604ab0",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 3498.094,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/arc-nl/campaign",
+      "job_id": "job-d0940fcb8beb4b12",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 4094.724,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/il20/campaign",
+      "job_id": "job-d232157aeac04107",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 6909.392,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/tgfb3/campaign",
+      "job_id": "job-18be4da3592244e8",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 4065.004,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/pd1/campaign",
+      "job_id": "job-f2d52b5e6b724cf6",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 3795.236,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/il4ra/campaign",
+      "job_id": "job-02fb86c30265469a",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 5763.778,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/fgf2/campaign",
+      "job_id": "job-f1db6b8ff3314805",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 6499.006,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/cfl1/campaign",
+      "job_id": "job-53647d3746d745ca",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 6189.47,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/isg15/campaign",
+      "job_id": "job-d7fe138365e444a3",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 2337.485,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/il2ra/campaign",
+      "job_id": "job-27464ae2b01e4674",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 1529.592,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/gsn/campaign",
+      "job_id": "job-ffe88ff4c0e24382",
+      "execution": "succeeded",
+      "production": "produced",
+      "elapsed_seconds": 4054.116,
+      "unique_generated": 1,
+      "direct_verdicts": {
+        "fail": 1
+      },
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/gsn/campaign",
+      "job_id": "job-e82ba2f0553d45ff",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 2631.029,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/klrk1/campaign",
+      "job_id": "job-fc5dfde58e284e99",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 4191.226,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/hla-e/campaign",
+      "job_id": "job-f469705354ec4c15",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 7066.623,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/cep164-ntd/campaign",
+      "job_id": "job-8eb45a37d9aa471c",
+      "execution": "succeeded",
+      "production": "empty",
+      "elapsed_seconds": 5994.919,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/dcx/campaign",
+      "job_id": "job-3365f23db04d4c76",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 102.664,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/rfk/campaign",
+      "job_id": "job-bcc41769f15b4c07",
+      "execution": "succeeded",
+      "production": "produced",
+      "elapsed_seconds": 2977.894,
+      "unique_generated": 2,
+      "direct_verdicts": {
+        "fail": 2
+      },
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261106-qwen20-open-001/cd19/campaign",
+      "job_id": "job-3debff2b23d34f9e",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 4078.909,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261107-qwen10-verified-001/il4ra/campaign",
+      "job_id": "job-9d8c7bdac94242b7",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 4265.406,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    },
+    {
+      "campaign": "20261107-qwen10-verified-001/klrk1/campaign",
+      "job_id": "job-518ebd65417d4923",
+      "execution": "cancelled",
+      "production": "not_applicable",
+      "elapsed_seconds": 4394.614,
+      "unique_generated": 0,
+      "direct_verdicts": {},
+      "passing_descendants": []
+    }
+  ]
+}

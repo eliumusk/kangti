@@ -64,6 +64,7 @@ def run_one(root, entry, manifest, sequence, retry_empty=False):
     argv = [str(ROOT/'assets/envs/biology/bin/python'),'-m','lab.launch','--root',str(campaign),
             '--target',entry['target'],'--site',entry['site'],'--task',str(task),'--harness','dsh',
             '--model',manifest['model'],'--timeout-seconds',str(manifest['seconds']),
+            '--history-mode',manifest.get('history_mode','shared'),
             '--compute-endpoint',manifest['pool']['local_endpoint'],
             '--compute-token-file',manifest['pool']['token_file']]
     # A bounded stagger reduces simultaneous provider initialization bursts. All
@@ -113,6 +114,7 @@ def main():
     parser.add_argument('--only',help='Comma-separated target subset')
     parser.add_argument('--retry-empty',action='store_true',help='Retry verified terminal sessions with no scientific activity')
     args=parser.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json')
+    manifest.setdefault('history_mode','shared')
     # Maintenance owns runtime repair. Refuse a new fleet before any Agent is
     # launched if the pinned generator environment has drifted.
     checked=subprocess.run([str(ROOT/'assets/envs/germinal/bin/python'),

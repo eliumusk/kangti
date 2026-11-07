@@ -141,6 +141,8 @@ class Lab:
                              parameters=dict(parameters or {}), source=source, rejected=list(rejected), job_id=job_id)
         def prepare(state):
             self._experiment(state, experiment_id)
+            from .provenance import Provenance
+            provenance = Provenance(self, state)
             records = []
             known = set(state)
             for candidate, structures, member in proposals:
@@ -149,7 +151,18 @@ class Lab:
                     known.add(candidate.id)
                 elif candidate.id in state and state[candidate.id].sequence != candidate.sequence:
                     raise ValueError("Candidate hash collision")
-                records.extend(structures)
+                for structure in structures:
+                    if structure.role != "prediction":
+                        parent = state.get(structure.parent_id)
+                        inherited = (provenance.issue(parent) if isinstance(parent, Structure)
+                                     and parent.candidate_id == candidate.id else None)
+                        match = provenance.match(self.workspace.path(structure.path), structure.sha256, candidate.id)
+                        origin = inherited or match
+                        if origin:
+                            structure = replace(structure, role="prediction",
+                                                source=structure.source | {"prediction_origin": origin},
+                                                parent_id=structure.parent_id or (match or {}).get("structure_id"))
+                    records.append(structure)
             records.append(batch)
             return records, batch
         return self.store.transaction(prepare)
@@ -157,6 +170,8 @@ class Lab:
     def resolve(self, refs, *, structure_id=None, require_structure=True, allow_prediction=False):
         """Resolve explicit object/set IDs without choosing among ambiguous poses."""
         state = self.store.read()
+        from .provenance import Provenance
+        provenance = Provenance(self, state)
         selected = []
         for ref in refs:
             obj = state.get(ref)
@@ -166,7 +181,7 @@ class Lab:
                 selected.append({"candidate_id": obj.candidate_id, "structure_id": obj.id})
             elif isinstance(obj, Candidate):
                 options = [s for s in state.values() if isinstance(s, Structure) and s.candidate_id == obj.id
-                           and (allow_prediction or s.role != "prediction")]
+                           and (allow_prediction or not provenance.issue(s))]
                 if structure_id:
                     options = [s for s in options if s.id == structure_id]
                     if not options:
@@ -182,8 +197,8 @@ class Lab:
             structure = state.get(item["structure_id"])
             if require_structure and structure is None:
                 raise ValueError(f"Candidate {candidate.id} has no structure; use structure repack/prepare")
-            if structure is not None and not allow_prediction and structure.role == "prediction":
-                raise ValueError("Prediction output cannot be substituted as an original design")
+            if structure is not None and not allow_prediction:
+                provenance.require_design(structure)
             key = (candidate.id, structure.id if structure else None)
             if key in seen:
                 continue
@@ -206,6 +221,9 @@ class Lab:
         pass_ids = {x.candidate_id for x in evaluations if x.verdict == "pass"}
         known = {x.candidate_id for x in evaluations if x.verdict in {"pass", "fail"}}
         incomplete = {x.candidate_id for x in evaluations if x.verdict == "incomplete"} - known
+        from .provenance import Provenance
+        provenance = Provenance(self, state)
+        input_issues = {e.id: issue for e in evaluations if (issue := provenance.issue(state[e.structure_id]))}
         from .diversity import effective_sequences
         seconds = Counter()
         for job in jobs:
@@ -218,6 +236,9 @@ class Lab:
                 "verdicts": dict(Counter(x.verdict for x in evaluations)),
                 "unique_pass_candidates": len(pass_ids), "unique_evaluated_candidates": len(known),
                 "incomplete_candidates": len(incomplete), "pass_rate": len(pass_ids) / len(known) if known else None,
+                "input_integrity": {"affected_evaluation_ids": list(input_issues),
+                                    "unaffected_unique_pass_candidates": len({e.candidate_id for e in evaluations
+                                        if e.verdict == 'pass' and e.id not in input_issues})},
                 "effective_pass_sequences": effective_sequences([state[c].sequence for c in pass_ids]),
                 "job_execution": dict(Counter(job.execution for job in jobs)),
                 "failed_rules": dict(Counter(rule for e in evaluations for rule in e.failed_rules)),

@@ -23,7 +23,7 @@ Agent（只读代码/正式数据，可写 scratch，可联网）
 | 科研命令 | 方法/用途 |
 |---|---|
 | `inspect` | 检查候选和结构；可选 ANARCII 编号 |
-| `generate` | `--method mpnn/boltzgen/rfantibody/iggm/germinal/bindcraft2` |
+| `generate` | `--method mpnn/boltzgen/rfantibody/iggm/germinal` |
 | `structure` | `prepare` 规范化、`repack` 等长序列建模、`perturb` 姿态扰动 |
 | `predict` | `--model af3/chai/mol1`；结构预测，不给正式 verdict |
 | `measure` | `--method esmfold2`；base300M 距离分布派生指标，无结构或原生 ipTM |
@@ -32,12 +32,14 @@ Agent（只读代码/正式数据，可写 scratch，可联网）
 | 配套命令 | 用途 |
 |---|---|
 | `tools list/show/check` | 能力、参数 schema、可用性说明、实测耗时、环境检查 |
-| `show` | 对象、批次成员筛选排序、比较、历史及汇总 |
+| `show` | 对象、`results` 候选/结构/评价联表、批次筛选排序、靶点经验池及汇总 |
 | `import` | 候选、结构和证据来源 |
 | `experiment start/note/close` | 假设、观察和结论 |
 | `job list/show/wait/wait-many/cancel` | 持久任务、阶段、部分结果和取消 |
 
 方法按问题选择，不要求所有候选依次跑每个模型。生成器输出自动登记；后续传对象 ID，不需要手工拼候选 JSON。
+
+BindCraft2 暂时从默认工具菜单隐藏；`tools list --all` 或 `tools show generate.bindcraft2` 可显式查看并调用。它的适配器和历史记录保留。Mol-1 是辅助结构预测器，输出 Prediction 与指标，不产生正式 V4 verdict。
 
 ## 启动
 
@@ -49,6 +51,10 @@ PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
 ```
 
 `--init-only` 只创建新任务，不启动 Agent；`--dry-run` 输出运行配置。已有 schema-2 campaign 可以继续启动。默认启动器通过 Docker 隔离 Agent，可信维护人员可以在宿主直接调用 CLI。
+
+默认 `--history-mode shared` 在每次启动时汇集同靶点已结束的 schema-2 科研 campaign 的事实，给 Agent 提供简短事实样例；`lab show history` 可查询完整候选、结构、评价、失败原因和属性。经验池从原始 journal 重建，不做 AI 总结。不同 site 和评价合同分别标注，可用 `--site` 筛选。其他 campaign 的事实固定在本轮启动时的 journal 边界，正在运行的 campaign 延后到后续会话接入；当前 campaign 的事实实时可见。
+
+`--history-root` 可由启动者指定经验来源目录；默认查找项目 `runs/`，项目外的自定义 campaign 默认查找其父目录。查找覆盖所选目录及三层子目录（包括 `fleet/target/campaign`），跳过科学产物目录；更深的自定义布局需指定相应来源根目录。普通批量与多轮探索也默认共享；专门的独立冷启动/模型对照使用 `--history-mode isolated`，批量脚本在 manifest 设置 `history_mode: "isolated"`，仍保留同一 campaign 自己此前的记录。旧 schema 不自动接入，需要显式导入历史输入。
 
 计算池可用 `--compute-endpoint`、`--compute-token-file`、`--resident-models mol1,chai,esmfold2` 连接；worker 凭证只进入可信服务，不进入 Agent 容器。
 
@@ -64,7 +70,12 @@ PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
 .bin/lab evaluate --experiment <exp> --input <set>
 .bin/lab show evaluation --verdict fail --failed-rule ipsae
 .bin/lab show candidate_set <set> --members --sort-by metrics.score --descending --limit 4
+.bin/lab show results <set> --failed-rule ipsae --sort-by metrics.ipsae --descending
+.bin/lab show history --verdict pass --limit 10
+.bin/lab import --kind history --campaign <campaign-id> --object <structure-id> --experiment <exp>
 ```
+
+`show results` 联合展示序列、来源/父代、等长序列的实际替换位置、结构、V4 指标、辅助预测和缺失测量的根因。工具只整理事实；选择父代、解释结果和设计下一步由 Agent 决定。经验池导入只复用输入与来源，必须在当前 campaign 重新评价，不复制旧 verdict。
 
 参数中 `<exp>`、`<job>`、`<set>` 替换为返回的实际 ID。长任务默认立即返回 Job；重复同请求复用任务，明确新算用 `--new-attempt`。`wait` 最长等待 60 秒并返回当前状态；session 结束不抹掉任务。
 
@@ -73,6 +84,7 @@ PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
 - Candidate 表示唯一序列；不同姿态是不同 Structure，不增加独立序列数。
 - CandidateSet 记录一次生成/导入及成员来源；Prediction、Measurement、Evaluation 分开保存。
 - 正式 Evaluation 指定候选、原始提交结构和冻结合同；预测结构不能冒充原始设计。
+- 复制、格式转换、链名/编号变更和整体旋转平移不会把同一候选的预测变成设计；prepare/import 保留预测身份，旧误标结构在评价前也会被拦截。预测可以作为新序列设计的起点，父结构关系保留，新序列仍需正式评价。任意来源不明的外部坐标无法仅凭文件内容证明其生成历史；已知来源检查不等于这种保证。
 - execution 表示计算状态；production 表示 produced/empty/partial；科学 pass/fail/incomplete 仅在 Evaluation 中。
 - journal 每行是一笔带校验链的原子事务，跨线程/进程锁定并 fsync；大产物按内容哈希存储，不覆盖源文件。
 - 任务恢复会识别失联进程并保留部分结果，不把遗留 running 当成仍在计算。计算池保存队列和租约，控制器重启后 worker 可继续提交原任务结果。

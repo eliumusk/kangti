@@ -85,7 +85,9 @@ class Operations:
                 existing = self.lab.get(batch.items[0]["structure_id"], Structure)
             return existing.path, existing
         if ref.startswith("struct-"):
-            s = self.lab.get(ref, Structure)
+            # A prediction may guide design of a different sequence. Registration
+            # preserves the parent and prevents unchanged sequences being relabeled.
+            _, s = self.lab.resolve([ref], allow_prediction=True)[0]
             return s.path, s
         raise ValueError("source must be a registered structure ID or seed")
 
@@ -122,6 +124,7 @@ class Operations:
     @staticmethod
     def _batch_summary(batch):
         return {"candidate_set_id": batch.id, "count": len(batch.items),
+                "results_command": f"lab show results {batch.id}",
                 "unique_candidates": len({item["candidate_id"] for item in batch.items}),
                 "items": [{k: item[k] for k in ("candidate_id", "structure_id", "source_structure_id", "metrics") if k in item}
                           for item in batch.items]}

@@ -38,6 +38,7 @@ class Operation:
     inputs: str = ""
     outputs: str = ""
     timeout: int = 7200
+    default_visible: bool = True
 
     @property
     def name(self):
@@ -65,6 +66,7 @@ class Operation:
                 item["enum"] = list(parameter.choices)
             properties[name] = item
         return {"name": self.name, "description": self.description, "inputs": self.inputs,
+                "default_visible": self.default_visible,
                 "outputs": self.outputs, "timeout_seconds": self.timeout,
                 "parameter_schema": {"type": "object", "additionalProperties": False, "properties": properties},
                 "parameters": {name: {"type": p.type.__name__, "default": p.default,
@@ -96,7 +98,7 @@ OPS = [
               "time before expanding, and leave time for V4 evaluation. Optional, not a required step.", "bindcraft2",
               {"final_designs": P(int, 2, 1, 20, help="Desired internal accepted count; may not be reached"),
                "max_trajectories": P(int, 40, 1, 200, help="Total search attempts, not candidate count; use a small pilot when cost is unknown")},
-              "frozen target/site hotspots", "candidate set; zero accepted is a valid empty result", 7500),
+              "frozen target/site hotspots", "candidate set; zero accepted is a valid empty result", 7500, False),
     Operation("generate", "mpnn", "Sample B-chain sequences on a chosen backbone", "sample",
               {"positions": P(str, "all"), "count": P(int, 8, 1, 64),
                "temperature": P(float, .2, .000001, 1.), "seed": P(int, 20260929, 1)},

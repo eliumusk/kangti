@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
-from exploration_series import run_chain, validate_chains, STOP
+from exploration_series import run_chain, validate_chains, task_text, STOP
 from lab import Lab
 from utils import write_json, now
 
@@ -22,7 +22,7 @@ class WarmSeriesTests(unittest.TestCase):
             lab.note(exp.id,'Preserved cold evidence')
             (root/'arc/campaign').symlink_to(lab.workspace.root,target_is_directory=True)
             model={'model':'qwen3.8-flash','target':'arc-nl','site':'arc-nl-vhh-exploration'}
-            manifest={'rounds':['warm1','warm2'],'round_seconds':60,'parallel_evaluations':2,
+            manifest={'rounds':['warm1','warm2'],'round_seconds':60,'parallel_evaluations':2,'history_mode':'isolated',
                       'pool':{'local_endpoint':'http://pool','token_file':'/tmp/test-token','resident_models':[]}}
             validate_chains(root,{'arc':model},manifest,True)
             commands=[]
@@ -42,10 +42,13 @@ class WarmSeriesTests(unittest.TestCase):
             for argv,kwargs in commands:
                 self.assertEqual(argv[argv.index('--root')+1],str(lab.workspace.root))
                 self.assertEqual(argv[argv.index('--resident-models')+1],'')
+                self.assertEqual(argv[argv.index('--history-mode')+1],'isolated')
                 self.assertEqual(kwargs['env']['KANGTI_LAB_PARALLEL_EVALUATIONS'],'2')
             first=root/'arc/warm1';second=root/'arc/warm2'
-            self.assertIn('previous hypothesis',(first/'inherited-history.md').read_text())
-            self.assertIn('Final report 1',(second/'inherited-history.md').read_text())
+            self.assertIn(exp.id,(first/'inherited-history.md').read_text())
+            self.assertIn(exp.id,(second/'inherited-history.md').read_text())
+            self.assertNotIn('Final report 1',(second/'inherited-history.md').read_text())
+            self.assertNotIn('previous hypothesis',(first/'inherited-history.md').read_text())
             self.assertIn(exp.id,json.loads((first/'before.json').read_text())['ids']['experiment'])
 
     def test_wrong_directory_or_target_fails_before_launch(self):
@@ -56,6 +59,13 @@ class WarmSeriesTests(unittest.TestCase):
                 validate_chains(root,{'arc':{'target':'il4ra','site':'il4ra-vhh-exploration'}},{},True)
             with self.assertRaises(FileNotFoundError):
                 validate_chains(root/'arc',{'arc':{'target':'arc-nl','site':'arc-nl-vhh-exploration'}},{},True)
+
+    def test_default_round_uses_target_pool_and_isolation_is_explicit(self):
+        shared = task_text('', 'cold', [], 60)
+        isolated = task_text('', 'cold', [], 60, 'isolated')
+        self.assertIn('同靶点', shared)
+        self.assertNotIn('不要读取其他 campaign', shared)
+        self.assertIn('不要读取其他 campaign', isolated)
 
 
 if __name__=='__main__':unittest.main()

@@ -92,6 +92,32 @@ class Store:
         with self._locked(False):
             return deepcopy(self._read()[0])
 
+    def boundary(self):
+        with self._locked(False):
+            _, checksum, sequence = self._read()
+            return {"sequence": sequence, "sha256": checksum}
+
+    def read_at(self, boundary):
+        """Verify and read an immutable history prefix, excluding later rounds."""
+        sequence, checksum = boundary['sequence'], boundary['sha256']
+        if type(sequence) is not int or sequence < 0:
+            raise StoreError('Invalid history boundary')
+        state, previous, count = {}, None, 0
+        with self._locked(False), self.path.open() as stream:
+            for line in stream:
+                if count == sequence:
+                    break
+                event = json.loads(line)
+                observed = event.pop('sha256')
+                if (event['schema_version'] != SCHEMA_VERSION or event['seq'] != count + 1
+                        or event['previous'] != previous or digest(event) != observed):
+                    raise StoreError('History transaction chain does not match')
+                state = self._apply(state, [decode(item) for item in event['records']])
+                count, previous = count + 1, observed
+        if count != sequence or previous != checksum:
+            raise StoreError('History boundary does not match its journal')
+        return state
+
     def transaction(self, prepare: Callable):
         """prepare(state) returns (records to insert/update, caller result)."""
         with self._locked(True):

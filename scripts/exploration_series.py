@@ -73,11 +73,14 @@ def cancel_active(lab):
     return {'requested': [j.id for j in active], 'still_active': [j.id for j in remaining]}
 
 
-def task_text(base, stage, previous, seconds):
-    boundary = ('这是本模型 cold 轮。没有前轮实验经验；不要读取其他 campaign。公开资料、提供的 seed 和当前轮证据允许使用。'
+def task_text(base, stage, previous, seconds, history_mode='shared'):
+    scope = ('只继承本模型此前阶段，不读取其他模型结果。' if history_mode == 'isolated' else
+             '使用启动器提供的同靶点既有事实池；其他 campaign 正在运行的结果不在本轮经验范围内。')
+    boundary = (('这是本模型隔离 cold 轮。没有前轮实验经验；不要读取其他 campaign。公开资料、提供的 seed 和当前轮证据允许使用。'
+                 if history_mode == 'isolated' else '这是本 campaign 的首轮；先读取已提供的同靶点事实，经验池为空时从提供的起点开始。')
                 if stage == 'cold' else
                 f'这是本模型 {stage} 轮。你是一个新的 Agent 会话，继承同一 campaign 前轮保存的候选、结构、评价、笔记和草稿。先读现有记录与 scratch/previous-round-summary.md，再提出下一假设。不得把已完成评价、已有 pass 或重复提交记为本轮新增结果。')
-    return base + f'''\n\n## 本轮固定条件\n\n- 阶段：{stage}；时限 {seconds} 秒。只继承本模型此前阶段，不读取其他模型结果。\n- {boundary}\n- 可用共享计算池允许提交多个独立任务并行；先提交有独立科学目的的批次，再用 job wait 等结果。每个批次和并行路线应有清楚假设，不为显卡忙碌而制造无意义计算。\n- 在前一步证据尚未返回时，只开展不依赖该结果的独立工作。允许计算排队，但不自行修改 GPU/worker 配置。\n- 结束前核对所有 Job；外层会在本轮结束时记录边界并取消未完成任务。下一 warm 轮从保留事实恢复，超时后的计算不计入本轮预算内产出。\n'''
+    return base + f'''\n\n## 本轮固定条件\n\n- 阶段：{stage}；时限 {seconds} 秒。{scope}\n- {boundary}\n- 可用共享计算池允许提交多个独立任务并行；先提交有独立科学目的的批次，再用 job wait 等结果。每个批次和并行路线应有清楚假设，不为显卡忙碌而制造无意义计算。\n- 在前一步证据尚未返回时，只开展不依赖该结果的独立工作。允许计算排队，但不自行修改 GPU/worker 配置。\n- 结束前核对所有 Job；外层会在本轮结束时记录边界并取消未完成任务。下一 warm 轮从保留事实恢复，超时后的计算不计入本轮预算内产出。\n'''
 
 
 def chain_identity(model, manifest):
@@ -88,29 +91,22 @@ def chain_identity(model, manifest):
     return target, site
 
 
-def write_handoff(lab, sessions=()):
-    """Carry verified objects and saved conclusions into the next conversation."""
-    evaluations = lab.list('evaluation')
-    complete = {e.candidate_id for e in evaluations if e.verdict in {'pass', 'fail'}}
-    passed = {e.candidate_id for e in evaluations if e.verdict == 'pass'}
-    lines = [f'# {lab.campaign.target} 前轮交接', '',
-             f'已有 {len(complete)} 个唯一序列完成评价，{len(passed)} 个曾通过。'
-             '这些都是本轮开始前的历史结果，不计为本轮新增。', '',
-             '候选、结构、评价、experiment 和 note 均在当前 campaign 中；失败和未完成也保留。'
-             '先读取已有证据，已完成的实验需要另开 experiment 后提交新假设。', '',
-             '## 已有通过对象', '']
-    for e in evaluations:
-        if e.verdict == 'pass':
-            lines.append(f'- {e.candidate_id} / {e.structure_id} / {e.id}')
-    lines += ['', '## 已有实验', '']
-    for experiment in lab.list('experiment'):
-        lines.append(f'- {experiment.id} ({experiment.status}): {experiment.hypothesis}')
-        if experiment.conclusion: lines.append(experiment.conclusion)
-    lines += ['', '已有笔记 ID：' + ', '.join(n.id for n in lab.list('note')), '']
-    for session in sessions:
-        console = session/'console.log'
-        if console.is_file() and console.stat().st_size:
-            lines += ['## 前轮 Agent 原始总结（以正式对象为准）', '', console.read_text()]
+def write_handoff(lab):
+    """Carry recorded facts; keep Agent interpretations available by explicit ID."""
+    from lab.facts import Facts
+    rows = Facts(lab).rows()
+    examples = [r for verdict in ('pass', 'fail', 'incomplete')
+                for r in [x for x in rows if x['verdict'] == verdict][-3:]]
+    value = {'summary': lab.summary(),
+             'examples': [{k: r[k] for k in ('candidate_id', 'structure_id', 'verdict', 'failed_rules',
+                                            'metrics', 'input_issue')} for r in examples],
+             'experiment_ids': [e.id for e in lab.list('experiment')],
+             'note_ids': [n.id for n in lab.list('note')]}
+    lines = [f'# {lab.campaign.target} 前轮事实', '',
+             '已有结果不计为本轮新增。全部候选/结构/评价可通过 lab show results 查询；'
+             '其他已授权的同靶点经验通过 lab show history 查询。', '',
+             '实验结论和笔记是 Agent 原始解释，按需读取，不自动当作已验证事实继承。', '',
+             '```json', json.dumps(value, ensure_ascii=False, indent=2), '```', '']
     path = lab.workspace.root/'scratch/previous-round-summary.md'
     path.write_text('\n'.join(lines))
     return path
@@ -146,9 +142,7 @@ def run_chain(root, label, model, manifest, resume=False):
     base = (ROOT / 'docs/prompts/tasks/schema2-open-exploration-20261106.md').read_text()
     records = []
     if resume:
-        sessions = sorted((campaign/'launches').glob('*/launch.json'),
-                          key=lambda p: read_json(p).get('started_at',''))
-        write_handoff(lab, [sessions[-1].parent] if sessions else [])
+        write_handoff(lab)
     for index, stage in enumerate(manifest['rounds']):
         if STOP.is_set():break
         phase_dir = directory / stage
@@ -156,7 +150,7 @@ def run_chain(root, label, model, manifest, resume=False):
             previous = read_json(phase_dir/'round.json')
             if previous['status'] in {'completed','timeout'} and not previous.get('cancellation',{}).get('still_active'):
                 records.append(previous)
-                write_handoff(lab, [Path(p) for p in previous.get('launch_dirs',[])])
+                write_handoff(lab)
                 continue
             if previous['status'] != 'launch_error':
                 raise RuntimeError(f"Refusing to restart an unverified round: {stage}/{previous['status']}")
@@ -168,7 +162,7 @@ def run_chain(root, label, model, manifest, resume=False):
             phase_dir.rename(archive/f'{stage}-{int(time.time())}')
         phase_dir.mkdir()
         task = phase_dir / 'task.md'
-        task.write_text(task_text(base, stage, records, seconds))
+        task.write_text(task_text(base, stage, records, seconds, manifest.get('history_mode', 'shared')))
         before = snapshot(lab)
         write_json(phase_dir / 'before.json', before)
         if stage != 'cold':
@@ -178,6 +172,7 @@ def run_chain(root, label, model, manifest, resume=False):
         argv = [str(PYTHON), '-m','lab.launch','--root',str(campaign),'--target',target,
                 '--site',site,'--kind','experiment','--task',str(task),
                 '--harness','dsh','--model',model['model'],'--timeout-seconds',str(seconds),
+                '--history-mode',manifest.get('history_mode','shared'),
                 '--compute-endpoint',manifest['pool']['local_endpoint'],
                 '--compute-token-file',manifest['pool']['token_file'],
                 '--resident-models',','.join(manifest['pool'].get('resident_models',[]))]
@@ -218,7 +213,7 @@ def run_chain(root, label, model, manifest, resume=False):
         write_json(phase_dir/'after.json',snapshot(lab))
         for session,launch in launches:
             if not cancellation['still_active']:cleanup_session(session,campaign)
-        write_handoff(lab, [session for session,_ in launches])
+        write_handoff(lab)
         record.update(finished_at=now(),cancellation=cancellation,after=str(phase_dir/'after.json'))
         write_json(phase_dir/'round.json',record)
         records.append(record)
@@ -235,6 +230,7 @@ def main():
     parser.add_argument('--models',help='Subset of model labels; used to resume an ended chain')
     parser.add_argument('--resume',action='store_true')
     args=parser.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json')
+    manifest.setdefault('history_mode','shared')
     models = {k:v for k,v in manifest['models'].items() if not args.models or k in args.models.split(',')}
     if not models:raise ValueError('No selected chains')
     import fcntl

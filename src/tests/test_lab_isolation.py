@@ -21,6 +21,9 @@ class IsolationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='kt-isolation-') as temp:
             root=Path(temp)/'campaign'
             lab=Lab.initialize(root,'arc-nl','arc-nl-vhh-exploration',kind='test')
+            previous=Lab.initialize(Path(temp)/'previous/campaign','arc-nl','arc-nl-vhh-exploration')
+            from lab.history import configure
+            configure(lab,roots=[Path(temp)])
             session=root/'launches/test';session.mkdir(parents=True)
             token=secrets.token_hex(32);token_path=session/'token';token_path.write_text(token);token_path.chmod(0o600)
             socket_path=Path(temp)/'lab.sock'
@@ -45,6 +48,10 @@ def call(action,payload):
   client(root,{'action':action,'payload':payload});return 200
  except ValueError:return 400
 results['read']=call('show',{'kind':'summary'})
+from lab.cli import call as client
+history=client(root,{'action':'show','payload':{'kind':'history'}})
+results['history_campaigns']=len(history['campaigns'])
+results['history_file_writable']=os.access(root/'inputs/history.json',os.W_OK)
 results['verdict']=call('evaluation.complete',{'verdict':'pass'})
 results['argv']=call('submit',{'request':{'operation':'process','argv':['bash','-c','true']}})
 results['threshold']=call('submit',{'request':{'operation':'evaluate.v4','parameters':{'threshold':0}}})
@@ -58,7 +65,8 @@ print(json.dumps(results))
                 self.assertEqual(result.returncode,0,result.stderr)
                 values=json.loads(result.stdout)
                 self.assertEqual(values,{'rule':'denied','journal':'denied','contract':'denied','code':'denied',
-                                         'scratch':'writable','read':200,'verdict':400,'argv':400,'threshold':400,
+                                         'scratch':'writable','read':200,'history_campaigns':2,'history_file_writable':False,
+                                         'verdict':400,'argv':400,'threshold':400,
                                          'docker_socket':False})
             finally:
                 server.shutdown();server.server_close();thread.join(timeout=3)

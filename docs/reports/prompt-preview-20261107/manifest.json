@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-11-07T04:47:30.672877+00:00",
+  "target": "cep164-ntd",
+  "site": "cep164-ntd-vhh-exploration",
+  "model_proposal": "qwen3.8-flash",
+  "round_seconds": 7200,
+  "notes": "These are prompt previews generated with current code. Runtime campaign IDs/paths in new-campaign previews belong to temporary test workspaces removed after rendering. No model, GPU job or scientific evaluation was started. Warm sample uses the real completed CEP164 campaign snapshot; it is not the future outcome of a new cold experiment.",
+  "source_files": {
+    "docs/prompts/lab.md": "2960b6f3d2c0d1089a14ad3db09a900ab655c539f541418ba90e679dcf789478",
+    "docs/prompts/tasks/schema2-open-exploration-20261106.md": "2e84ff53d8c5fecb32f8b6320980970d3cdfcfb2b65cb4b069ca1d08fa151491",
+    "src/lab/launch.py": "5b2904363da8da5434564d943f1f8168ee89e19e0658fadb48a65e6d6018a56c",
+    "src/lab/history.py": "a51e431f6ec034b053963cb35f6630af8525e965abf12af599c05b688280fa99",
+    "scripts/exploration_series.py": "a763fefcc68412dae1f2339ad19fe608a00beb34bac43727d0a0efa5da7099fc"
+  },
+  "variants": {
+    "cold-isolated": {
+      "history_mode": "isolated",
+      "external_campaigns": 0,
+      "prompt_characters": 7579,
+      "prompt_bytes": 15077,
+      "prompt_sha256": "72678280dfbbb92ae0cee5e4493de6b4ed210ef0fea01f7c2026e40f7f644196"
+    },
+    "first-round-shared": {
+      "history_mode": "shared",
+      "external_campaigns": 2,
+      "prompt_characters": 14268,
+      "prompt_bytes": 21778,
+      "prompt_sha256": "e321c60277eb774ad6a085ee797e8d6c31bbe3f86a93234494a6d2fafc7a3fd9"
+    },
+    "warm-example": {
+      "history_mode": "shared",
+      "source_campaign": "/data/fenyiliu/kangti/runs/20261107-qwen10-verified-001/cep164-ntd/campaign",
+      "source_journal_sha256": "0b67010db365cbbb225dd9f126a77fb0309c3d523727cd8fb8c026e1b90c0c99",
+      "source_boundary": {
+        "sequence": 7352,
+        "sha256": "e8f7dc10e5882262f445c068e3259ab2b06b64ebc26381d11ab7858f63e200b1"
+      },
+      "prompt_characters": 13346,
+      "prompt_bytes": 20948,
+      "prompt_sha256": "0f6fe426bb9460887a94c331acc563acdecadea63e9cfacd3f5052b74d2fd41b",
+      "note": "Real cumulative CEP164 facts after its completed cold/warm rounds; only this campaign is included in this preview memory view."
+    }
+  }
+}

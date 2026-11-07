@@ -42,39 +42,28 @@ def _dispatch(lab, command):
     if not isinstance(p, dict):
         raise ValueError("payload must be an object")
     if action == "tools":
-        if set(p) - {"name"}:
+        if set(p) - {"name", "all"}:
             raise ValueError("Unknown tools arguments")
         if p.get("name"):
             if p["name"] not in OPERATIONS:
                 raise ValueError("Unknown operation")
             return describe(OPERATIONS[p["name"]], lab)
-        return [describe(op, lab) for op in OPERATIONS.values()]
+        return [describe(op, lab) for op in OPERATIONS.values() if op.default_visible or p.get("all")]
     if action == "show":
-        if set(p) - {"kind", "ids", "verdict", "failed_rule", "failed_count", "limit", "sort_by", "descending", "members"}:
+        if set(p) - {"kind", "ids", "verdict", "failed_rule", "failed_count", "limit", "offset", "sort_by", "descending", "members", "site"}:
             raise ValueError("Unknown show arguments")
         kind = p.get("kind", "summary")
+        if kind == "results":
+            from .facts import Facts, select_rows
+            return select_rows(Facts(lab).rows(p.get("ids", [])), p)
         if kind in {"summary", "campaign"}:
             return lab.summary()
         if kind == "target":
             context = lab.workspace.context()
             return {"target": context["target"], "contract": context["contract"], "reward": context["reward"], "seed": lab.seed()}
         if kind == "history":
-            # History is new-schema campaigns only, scoped to the same target/site.
-            roots = lab.workspace.root.parent
-            values = []
-            from .lab import Lab
-            from utils import read_json
-            for root in roots.iterdir():
-                config = root / "lab.json"
-                if not config.is_file():
-                    continue
-                raw = read_json(config)
-                if raw.get("schema_version") != 2:
-                    continue
-                c = raw["campaign"]
-                if (c["target"], c["site"], c["kind"]) == (lab.campaign.target, lab.campaign.site, "experiment"):
-                    values.append(Lab.open(root).summary())
-            return values
+            from .history import History
+            return History(lab).show(p)
         if p.get("ids"):
             values = [lab.get(i).to_dict() for i in p["ids"]]
             if kind != "compare" and any(v["kind"] != kind for v in values):
@@ -106,7 +95,10 @@ def _dispatch(lab, command):
         if limit is not None:
             if type(limit) is not int or limit < 1:
                 raise ValueError("limit must be a positive integer")
-            values = values[:limit]
+        offset = p.get("offset", 0)
+        if type(offset) is not int or offset < 0:
+            raise ValueError("offset must be a nonnegative integer")
+        values = values[offset:offset + limit if limit is not None else None]
         return values
     if action == "experiment.start":
         if set(p) != {"hypothesis"}:
@@ -121,10 +113,15 @@ def _dispatch(lab, command):
             raise ValueError("Unknown close arguments")
         return lab.close_experiment(p["id"], p["conclusion"], abandoned=p.get("abandoned", False)).to_dict()
     if action == "import":
-        allowed = {"kind", "experiment", "sequence", "file", "source", "title", "text", "parent_ids"}
+        allowed = {"kind", "experiment", "sequence", "file", "source", "title", "text", "parent_ids", "campaign", "object"}
         if set(p) - allowed:
             raise ValueError("Unknown import arguments")
         source = p.get("source") or {}
+        if p["kind"] == "history":
+            if any(p.get(k) for k in ('file', 'sequence', 'parent_ids', 'source')):
+                raise ValueError('History import takes only campaign/object IDs and an experiment')
+            from .history import History
+            return History(lab).import_object(p.get('campaign'), p.get('object'), p['experiment'])
         if p["kind"] == "evidence":
             return lab.import_evidence(p["title"], source, p.get("text", "")).to_dict()
         if p["kind"] not in {"candidate", "structure"}:

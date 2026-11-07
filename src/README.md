@@ -13,6 +13,9 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 | `lab/operations.py` | 科研动作编排、模型产物自动登记、批量 V4 评价 |
 | `lab/jobs.py` | 持久 Job、幂等、独立 runner、阶段/心跳、取消与失联恢复 |
 | `lab/views.py` | 只读紧凑/表格投影，候选与结构/评价/来源关联；完整 JSON 仍可查询 |
+| `lab/facts.py` | 候选、结构、评价、预测及父代变化联表；硬门/参考属性和缺失测量根因 |
+| `lab/history.py` | 按靶点汇集的事实经验池、启动时 journal 边界、显式历史输入导入 |
+| `lab/provenance.py` | 预测坐标身份与同序列派生关系检查；转换不能清除来源，新序列设计保留父代 |
 | `lab/api.py` | 受限操作 API；拒绝任意 argv、阈值覆盖和手工 verdict |
 | `lab/server.py` | campaign 专属 socket 服务，持有正式写权限 |
 | `lab/cli.py` | 与服务共用 API 的命令行客户端 |
@@ -37,3 +40,5 @@ Agent 的可写目录是 scratch 和 harness 自己的会话数据。项目实�
 测试：`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests`。
 
 Store 的进程内缓存只保存可重建视图：未变日志直接复用；追加时验证旧字节前缀及新事务链，只重放新增事件；替换/截断回到完整重放。缓存没有磁盘写入口，journal 仍是唯一事实源。
+
+`Store.boundary/read_at` 为靶点经验池提供带校验链的历史前缀。启动器写入只读 `inputs/history.json` 并在 session 保存副本；Agent API 不能扩展来源目录。默认共享同靶点此前记录，受控 cold 对照显式隔离。经验查询只读取事实，原始科学记录不改写；历史输入复用通过 `import --kind history` 重新登记来源，正式评价不跨 campaign 冒领。

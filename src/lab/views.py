@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from functools import cached_property
 import json
 from .domain import CandidateSet, Evaluation, Structure
 
@@ -9,7 +10,7 @@ from .domain import CandidateSet, Evaluation, Structure
 def brief_job(value):
     result = value.get('result') or {}
     summary = {key: result[key] for key in ('candidate_set_id', 'count', 'unique_candidates',
-               'evaluation_ids', 'prediction_ids', 'measurement_ids', 'partial_object_ids', 'execution_evidence') if key in result}
+               'evaluation_ids', 'prediction_ids', 'measurement_ids', 'partial_object_ids', 'execution_evidence', 'results_command') if key in result}
     if 'verdicts' in result:
         summary['verdict_counts'] = dict(Counter(result['verdicts'].values()))
     if 'items' in result and 'candidate_set_id' not in result:
@@ -34,24 +35,22 @@ class Views:
             self._state = self.lab.store.read()
         return self._state
 
+    @cached_property
+    def facts(self):
+        from .facts import Facts
+        return Facts(self.lab, self.state)
+
     def candidate(self, value):
         cid = value['id']
         structures = [x for x in self.state.values() if isinstance(x, Structure) and x.candidate_id == cid]
         evaluations = [x for x in self.state.values() if isinstance(x, Evaluation) and x.candidate_id == cid]
         latest = max(evaluations, key=lambda e: (e.created_at, e.id), default=None)
-        origins = []
-        for batch in self.state.values():
-            if isinstance(batch, CandidateSet):
-                for item in batch.items:
-                    if item['candidate_id'] == cid:
-                        origins.append({'set_id': batch.id, 'method': batch.method,
-                                        'parent_ids': item.get('parent_ids', []),
-                                        'source_structure_id': item.get('source_structure_id')})
         return {'id': cid, 'sequence': value['sequence'], 'length': len(value['sequence']),
                 'structures': [{'id': s.id, 'role': s.role, 'parent_id': s.parent_id} for s in structures],
                 'latest_evaluation': self.record(latest.to_dict()) if latest else None,
-                'origins': origins,
-                'ready_for_evaluation': any(s.role != 'prediction' for s in structures)}
+                'origins': self.facts.origins_for(self.state[cid]),
+                'results': self.facts.rows([cid]),
+                'ready_for_evaluation': any(not self.facts.provenance.issue(s) for s in structures)}
 
     def record(self, value):
         kind = value.get('kind')
@@ -60,8 +59,7 @@ class Views:
         if kind == 'candidate':
             return self.candidate(value)
         if kind == 'evaluation':
-            return {key: value.get(key) for key in ('id','candidate_id','structure_id','verdict','failed_rules')} | {
-                'metrics': {name: c.get('value') for name,c in value.get('checks',{}).items() if isinstance(c,dict)},
+            return self.facts.evaluation(self.state[value['id']]) | {
                 'details': 'show evaluation <id> --format json includes rules, provenance and artifacts'}
         if kind == 'candidate_set':
             return {key: value.get(key) for key in ('id','method','experiment_id','job_id','parameters')} | {
@@ -91,7 +89,7 @@ class Views:
 
 def table(value):
     """A compact visual representation; IDs stay complete and copyable."""
-    rows = value if isinstance(value, list) else value.get('jobs') if isinstance(value,dict) and 'jobs' in value else [value]
+    rows = value if isinstance(value, list) else value.get('rows', value.get('jobs', [value])) if isinstance(value, dict) else [value]
     if not rows:
         return '(empty)'
     if not all(isinstance(row,dict) for row in rows):
