@@ -78,6 +78,22 @@ class Facts:
                                     if k in {'category', 'url', 'citation', 'description', 'history'}}})
         return rows
 
+    def comparisons(self, rows):
+        """Enrich explicit detail queries using the same evidence as job feedback."""
+        from .discovery import Discovery, enabled
+        if not enabled(self.lab):
+            return rows
+        from utils import now
+        discovery = Discovery(self.lab, self.state)
+        references = discovery.references(now())
+        cache = {}
+        for row in rows:
+            cid = row['candidate_id']
+            if cid not in cache:
+                cache[cid] = discovery.compare(cid, [r for r in references if r['sequence'] != row['sequence']])
+            row['comparison_to_other_passes'] = cache[cid]
+        return rows
+
     def select(self, refs):
         selected = set()
         if not refs:

@@ -26,13 +26,13 @@ def dispatch(lab, command):
         raise ValueError("Request must be an object")
     command = dict(command)
     view = command.pop("view", "json")
-    if view not in {"json", "compact", "table"}:
-        raise ValueError("view must be json, compact or table")
+    if view not in {"json", "compact", "table", "brief"}:
+        raise ValueError("view must be json, compact, table or brief")
     value = _dispatch(lab, command)
     if view == "json":
         return value
     from .views import Views
-    return Views(lab).project(value)
+    return Views(lab, feedback=command['action'] != 'job.list').project(value)
 
 
 def _dispatch(lab, command):
@@ -55,7 +55,8 @@ def _dispatch(lab, command):
         kind = p.get("kind", "summary")
         if kind == "results":
             from .facts import Facts, select_rows
-            return select_rows(Facts(lab).rows(p.get("ids", [])), p)
+            facts = Facts(lab)
+            return facts.comparisons(select_rows(facts.rows(p.get("ids", [])), p))
         if kind in {"summary", "campaign"}:
             return lab.summary()
         if kind == "target":

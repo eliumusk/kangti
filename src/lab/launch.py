@@ -40,6 +40,9 @@ def parser():
                    help="shared target experience by default; isolated for explicitly controlled cold experiments")
     p.add_argument("--history-root", action="append", type=Path,
                    help="owner-selected campaign search root; defaults to repository runs or the campaign parent")
+    p.add_argument('--history-scope-file', type=Path, help='owner-selected frozen journal boundaries; overrides history discovery')
+    p.add_argument('--feedback', choices=('standard', 'discovery'), default='discovery',
+                   help='scientific observation format; standard supports controlled comparisons')
     return p
 
 
@@ -51,19 +54,29 @@ def prepare_campaign(args):
             raise ValueError("Existing campaign identity differs from launch")
     else:
         lab = Lab.initialize(root, args.target, args.site, kind=args.kind)
-    from .history import configure
-    configure(lab, args.history_mode, args.history_root)
+    from .history import configure, install_scope
+    if args.history_scope_file:
+        if args.history_root:
+            raise ValueError('Use either a frozen history scope or discovery roots')
+        install_scope(lab, args.history_scope_file)
+    else:
+        configure(lab, args.history_mode, args.history_root)
+    write_json(root / 'inputs/feedback.json', {'version': 1, 'mode': args.feedback})
     directory = root / ".bin"
     directory.mkdir(exist_ok=True)
     script = directory / "lab"
+    output_format = 'brief' if args.feedback == 'discovery' else 'compact'
     script.write_text("#!/bin/sh\nexec env PYTHONPATH=" + shlex.quote(str(ROOT / "src")) +
-                      " python3 -m lab --format compact --root " + shlex.quote(str(root)) + ' "$@"\n')
+                      " python3 -m lab --format " + output_format + " --root " + shlex.quote(str(root)) + ' "$@"\n')
     script.chmod(0o755)
     return lab
 
 
 def build_prompt(lab, task, timeout_seconds):
     template = (ROOT / "docs/prompts/lab.md").read_text()
+    from .discovery import enabled
+    if enabled(lab):
+        template += '\n\n' + (ROOT / 'docs/prompts/discovery-feedback.md').read_text()
     from .history import History
     experience = History(lab).brief()
     return (template + "\n\n当前任务合同：\n```json\n" + json.dumps({
@@ -163,6 +176,7 @@ def run(args):
     session = lab.workspace.root / "launches" / ("launch-" + secrets.token_hex(6))
     session.mkdir(parents=True)
     shutil.copyfile(lab.workspace.root / 'inputs/history.json', session / 'history.json')
+    shutil.copyfile(lab.workspace.root / 'inputs/feedback.json', session / 'feedback.json')
     prompt = build_prompt(lab, args.task.read_text(), args.timeout_seconds)
     (session / "prompt.md").write_text(prompt)
     shutil.copyfile(args.task, session / "task.md")
@@ -225,6 +239,7 @@ def run(args):
                   prompt_sha256=file_hash(session / "prompt.md"), task_sha256=file_hash(session / "task.md"),
                   contract_sha256=lab.campaign.contract_sha256,
                   history_sha256=file_hash(session / 'history.json'),
+                  feedback=args.feedback,
                   compute={"endpoint": args.compute_endpoint, "resident_models": args.resident_models.split(",") if args.resident_models else []})
     write_json(session / "launch.json", record)
     status = "failed"

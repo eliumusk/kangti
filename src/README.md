@@ -14,6 +14,7 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 | `lab/jobs.py` | 持久 Job、幂等、独立 runner、阶段/心跳、取消与失联恢复 |
 | `lab/views.py` | 只读紧凑/表格投影，候选与结构/评价/来源关联；完整 JSON 仍可查询 |
 | `lab/facts.py` | 候选、结构、评价、预测及父代变化联表；硬门/参考属性和缺失测量根因 |
+| `lab/discovery.py` | 批次新增/复用反馈；验证已有 IMGT 编号，描述相对通过参考的 CDR 编辑距离，不改变 V4 |
 | `lab/history.py` | 按靶点汇集的事实经验池、启动时 journal 边界、显式历史输入导入 |
 | `lab/provenance.py` | 预测坐标身份与同序列派生关系检查；转换不能清除来源，新序列设计保留父代 |
 | `lab/api.py` | 受限操作 API；拒绝任意 argv、阈值覆盖和手工 verdict |

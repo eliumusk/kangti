@@ -39,6 +39,10 @@ Agent（只读代码/正式数据，可写 scratch，可联网）
 
 方法按问题选择，不要求所有候选依次跑每个模型。生成器输出自动登记；后续传对象 ID，不需要手工拼候选 JSON。
 
+新会话默认 `--feedback discovery`：生成/评价 Job 的结果附带简短的新增与复用说明，以及相对已有通过者的 IMGT CDR 差异。默认 `--format brief` 先显示状态和对象 ID，再显示这些事实；`--format compact` 提供同样反馈的 JSON，`--format json` 保留原始对象。CDR 编号复用已完成测量，不触发隐式推理，不把差异当作新家族或新的 V4 判据。纯任务列表保持紧凑，不重复整批反馈。
+
+受控对照可由启动者使用 `--feedback standard` 保留原有 compact 交互。`--history-scope-file` 可固定允许读取的历史 journal 前缀，避免两组读取彼此新增成果；Agent 不能修改这些配置。相关实现和实验方案见 [批次反馈试验](docs/design/discovery-feedback-pilot-20261107.md)。
+
 BindCraft2 暂时从默认工具菜单隐藏；`tools list --all` 或 `tools show generate.bindcraft2` 可显式查看并调用。它的适配器和历史记录保留。Mol-1 是辅助结构预测器，输出 Prediction 与指标，不产生正式 V4 verdict。
 
 ## 启动
@@ -99,4 +103,4 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unitt
 
 项目约束见 [AGENTS.md](AGENTS.md)，实现地图见 [src/README.md](src/README.md)，设计与验收合同见 [实施计划](docs/design/agent-lab-implementation-plan-20261106.md)，真实运行与权限验证见 [验收报告](docs/reports/agent-lab-acceptance-20261106.md)。
 
-新会话默认紧凑 JSON；完整对象用 `--format json`，任务表用 `--format table`。`lab job wait-many <job1> <job2> --mode any --timeout 600` 将多任务等待放在客户端，返回 cursor 支持下一次只看变化。新任务的 seed 已自动登记，其 structure ID 在 `show summary/target` 中。通用 worker 是当前默认配置，常驻模型仅在有持续调用证据时启用。
+新会话默认简短事实反馈；完整对象用 `--format json`，结构化反馈用 `--format compact`，任务表用 `--format table`。`lab job wait-many <job1> <job2> --mode any --timeout 600` 将多任务等待放在客户端，返回 cursor 支持下一次只看变化。新任务的 seed 已自动登记，其 structure ID 在 `show summary/target` 中。通用 worker 是当前默认配置，常驻模型仅在有持续调用证据时启用。

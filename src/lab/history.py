@@ -84,6 +84,21 @@ def configure(lab, mode='shared', roots=None):
     return value
 
 
+def install_scope(lab, source):
+    """Owner-supplied frozen history selection for paired or held-out experiments."""
+    value = read_json(source)
+    if value.get('version') != 1 or value.get('target') != lab.campaign.target or value.get('mode') not in {'shared', 'isolated'}:
+        raise ValueError('Frozen history scope does not match this target')
+    probe = History(lab)
+    probe.config = value
+    for entry in value['sources']:
+        if Path(entry['path']).resolve() == lab.workspace.root:
+            raise ValueError('Frozen external history cannot refer to the current campaign')
+        probe.source(entry)
+    write_json(lab.workspace.root / 'inputs/history.json', value)
+    return value
+
+
 @lru_cache(maxsize=32)
 def _read_prefix(path, sequence, checksum, signature):
     return Store(Path(path)).read_at({'sequence': sequence, 'sha256': checksum})

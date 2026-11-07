@@ -107,7 +107,7 @@ def parser():
         _execution(sub)
     # One explicit output option works before or after the subcommand.
     def output_options(parser):
-        parser.add_argument("--format", choices=("json", "compact", "table"), default=argparse.SUPPRESS)
+        parser.add_argument("--format", choices=("json", "compact", "table", "brief"), default=argparse.SUPPRESS)
         for action in parser._actions:
             if isinstance(action, argparse._SubParsersAction):
                 for child in action.choices.values():
@@ -246,6 +246,9 @@ def main(argv=None):
         if output_format == "table":
             from .views import table
             print(table(result))
+        elif output_format == 'brief':
+            from .discovery import brief
+            print(brief(result))
         else:
             print(json.dumps({"schema_version": 2, "result": result}, ensure_ascii=False, indent=2))
         return 1 if isinstance(result, dict) and result.get("execution") in {"failed", "timed_out", "interrupted"} else 0

@@ -25,9 +25,10 @@ def brief_job(value):
 
 
 class Views:
-    def __init__(self, lab):
+    def __init__(self, lab, *, feedback=True):
         self.lab = lab
         self._state = None
+        self.feedback = feedback
 
     @property
     def state(self):
@@ -39,6 +40,11 @@ class Views:
     def facts(self):
         from .facts import Facts
         return Facts(self.lab, self.state)
+
+    @cached_property
+    def discovery(self):
+        from .discovery import Discovery, enabled
+        return Discovery(self.lab, self.state) if self.feedback and enabled(self.lab) else None
 
     def candidate(self, value):
         cid = value['id']
@@ -55,19 +61,26 @@ class Views:
     def record(self, value):
         kind = value.get('kind')
         if kind == 'job':
-            return brief_job(value)
+            result = brief_job(value)
+            feedback = self.discovery.job(value) if self.discovery else None
+            return result | {'discovery': feedback} if feedback else result
         if kind == 'candidate':
             return self.candidate(value)
         if kind == 'evaluation':
             return self.facts.evaluation(self.state[value['id']]) | {
                 'details': 'show evaluation <id> --format json includes rules, provenance and artifacts'}
         if kind == 'candidate_set':
-            return {key: value.get(key) for key in ('id','method','experiment_id','job_id','parameters')} | {
+            result = {key: value.get(key) for key in ('id','method','experiment_id','job_id','parameters')} | {
                 'count': len(value['items']),
                 'unique_candidates': len({i['candidate_id'] for i in value['items']}),
                 'items': [{k: item[k] for k in ('candidate_id','structure_id','source_structure_id','parent_ids','metrics') if k in item}
                           for item in value['items']],
                 'rejected': value.get('rejected', [])}
+            if self.discovery:
+                job = self.state.get(value.get('job_id'))
+                cutoff = job.created_at if job else value['created_at']
+                result['discovery'] = self.discovery.batch([i['candidate_id'] for i in value['items']], cutoff)
+            return result
         if kind == 'structure':
             return {key: value.get(key) for key in ('id','candidate_id','role','parent_id','path','sha256')} | {
                 'chain_lengths': {k:len(v) for k,v in value.get('chains',{}).items()}}
