@@ -73,7 +73,7 @@ def prepare_campaign(args):
 
 
 def build_prompt(lab, task, timeout_seconds):
-    template = (ROOT / "docs/prompts/lab.md").read_text()
+    template = (ROOT / "docs/prompts/prompt.md").read_text()
     from .discovery import enabled
     if enabled(lab):
         template += '\n\n' + (ROOT / 'docs/prompts/discovery-feedback.md').read_text()
@@ -128,6 +128,10 @@ def harness_command(lab, session, args):
         node_prefix = executable.parent.parent
         mounts.append((node_prefix, node_prefix, False))
         agent_home = session / "dsh-home"
+        skills = agent_home / 'skills'
+        shutil.copytree(ROOT / 'docs/prompts/skills', skills)
+        skill_files = {str(p.relative_to(skills)): file_hash(p) for p in sorted(skills.rglob('*')) if p.is_file()}
+        write_json(session / 'skills.json', {'files': skill_files})
         profile = agent_home / "profiles/kangti-dsh"
         profile.mkdir(parents=True)
         source_profile = Path.home() / ".dsh/profiles/kangti-dsh"
@@ -147,10 +151,14 @@ def harness_command(lab, session, args):
         credentials.write_text(yaml.safe_dump({"version": 1, "refs": selected}))
         credentials.chmod(0o600)
         mounts.append((agent_home, agent_home, True))
+        mounts.append((skills, skills, False))
         env.update(DSH_HOME=str(agent_home), PATH=f"{lab.workspace.root / '.bin'}:{node_prefix / 'bin'}:/usr/bin:/bin")
         model = args.model or config["dsh"]["default_model"]
         patch = session / "dsh-model.json"
-        write_json(patch, dsh_model_patch(config, model))
+        write_json(patch, dsh_model_patch(config, model) + [{
+            'id': 'skill-filesystem', 'name': '@deepseek-ai/dsh-skill-filesystem',
+            'config': {'includeDefaultRoots': False, 'customSkillDirs': [str(skills)]},
+        }])
         return [str(executable), "--profile", "kangti-dsh", "--patch", str(patch), "-"], mounts, env
     executable = ROOT / config["codex"]
     mounts.append((executable.parent, executable.parent, False))
@@ -239,6 +247,7 @@ def run(args):
                   prompt_sha256=file_hash(session / "prompt.md"), task_sha256=file_hash(session / "task.md"),
                   contract_sha256=lab.campaign.contract_sha256,
                   history_sha256=file_hash(session / 'history.json'),
+                  skills=read_json(session / 'skills.json') if args.harness == 'dsh' else None,
                   feedback=args.feedback,
                   compute={"endpoint": args.compute_endpoint, "resident_models": args.resident_models.split(",") if args.resident_models else []})
     write_json(session / "launch.json", record)

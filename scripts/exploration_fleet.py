@@ -130,7 +130,7 @@ def main():
     signal.signal(signal.SIGTERM,lambda *_:STOP.set());signal.signal(signal.SIGINT,lambda *_:STOP.set())
     if not args.retry_empty:
         manifest.update(started_at=now(),code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                        prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
+                        prompt_sha256=file_hash(ROOT/'docs/prompts/prompt.md'))
         write_json(root/'manifest.json',manifest)
     results=[]
     with ThreadPoolExecutor(max_workers=len(entries)) as pool:

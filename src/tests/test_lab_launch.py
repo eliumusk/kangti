@@ -2,9 +2,12 @@
 from pathlib import Path
 import tempfile
 import unittest
-from lab.launch import parser, prepare_campaign, build_prompt, container_command
+import json
+from unittest.mock import patch
+from lab.launch import parser, prepare_campaign, build_prompt, container_command, harness_command
 from lab.harness import dsh_model_patch
 from settings import load_config, ROOT
+from utils import file_hash
 
 
 class LaunchTests(unittest.TestCase):
@@ -43,3 +46,28 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(patch[-1]['config']['model'], 'glm-5.3')
         with self.assertRaises(ValueError):
             dsh_model_patch(load_config()['runtime'], 'missing')
+
+    def test_dsh_skill_snapshot_is_hashed_and_mounted_readonly(self):
+        home = Path(self.tmp.name)/'home'
+        profile = home/'.dsh/profiles/kangti-dsh'
+        profile.mkdir(parents=True)
+        for name, text in [('package.json','{}'),('cordis.yml','[]'),('cordis.patch.yml','[]')]:
+            (profile/name).write_text(text)
+        executable = home/'node/bin/dsh'
+        executable.parent.mkdir(parents=True)
+        executable.write_text('')
+        session = self.root/'launches/test'
+        session.mkdir(parents=True)
+        self.args.model = 'qwen3.8-flash'
+        with patch('lab.launch.Path.home',return_value=home), patch('lab.launch.shutil.which',return_value=str(executable)):
+            argv, mounts, env = harness_command(self.lab,session,self.args)
+        skills = session/'dsh-home/skills'
+        hashes = json.loads((session/'skills.json').read_text())['files']
+        self.assertEqual(len(hashes),2)
+        for path, digest in hashes.items():
+            self.assertEqual(file_hash(skills/path),digest)
+            self.assertEqual(digest,file_hash(ROOT/'docs/prompts/skills'/path))
+        self.assertIn((skills,skills,False),mounts)
+        config = json.loads((session/'dsh-model.json').read_text())[-1]['config']
+        self.assertFalse(config['includeDefaultRoots'])
+        self.assertEqual(config['customSkillDirs'],[str(skills)])

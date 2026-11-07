@@ -8,12 +8,30 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
-from exploration_series import run_chain, validate_chains, task_text, STOP
+from exploration_series import run_chain, validate_chains, task_text, STOP, LaunchSlots
 from lab import Lab
 from utils import write_json, now
 
 
 class WarmSeriesTests(unittest.TestCase):
+    def test_launch_slots_space_first_and_following_rounds(self):
+        clock = [100.]
+        waited = []
+        def wait(seconds):
+            waited.append(seconds)
+            clock[0] += seconds
+            return False
+        with patch('exploration_series.time.monotonic',side_effect=lambda:clock[0]), patch.object(STOP,'wait',side_effect=wait):
+            slots=LaunchSlots(120)
+            self.assertTrue(slots.wait())
+            self.assertTrue(slots.wait())
+            clock[0] += 300
+            self.assertTrue(slots.wait())
+            self.assertTrue(slots.wait())
+        self.assertEqual(waited,[0.,120.,0.,120.])
+        with patch.object(STOP,'wait',return_value=True):
+            self.assertFalse(LaunchSlots(120).wait())
+
     def test_two_rounds_inherit_history_on_canonical_path_without_residents(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp)/'warm';root.mkdir();(root/'arc').mkdir()

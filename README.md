@@ -56,6 +56,10 @@ PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
 
 `--init-only` 只创建新任务，不启动 Agent；`--dry-run` 输出运行配置。已有 schema-2 campaign 可以继续启动。默认启动器通过 Docker 隔离 Agent，可信维护人员可以在宿主直接调用 CLI。
 
+公共研究指南使用 [prompt.md](docs/prompts/prompt.md)，两份按需手册位于 [skills](docs/prompts/skills)。DSH 启动时将技能复制到会话专属目录并只读挂载，记录内容哈希；模型通过原生 `skill` 工具按需加载。完整提示词和技能版本随每个 launch 保存。
+
+多靶点多轮运行由 `scripts/skill_exploration.py` 管理：输入已实测通过的 GPU 清单，启动共享池和每靶点三轮会话；所有轮次共同遵守启动间隔。后台保留资源/队列观测和逐轮结果，结束后排空计算池并停止本次 worker。运行不自动证明提示词或错峰提高收益，需结合候选和观测记录评估。
+
 默认 `--history-mode shared` 在每次启动时汇集同靶点已结束的 schema-2 科研 campaign 的事实，给 Agent 提供简短事实样例；`lab show history` 可查询完整候选、结构、评价、失败原因和属性。经验池从原始 journal 重建，不做 AI 总结。不同 site 和评价合同分别标注，可用 `--site` 筛选。其他 campaign 的事实固定在本轮启动时的 journal 边界，正在运行的 campaign 延后到后续会话接入；当前 campaign 的事实实时可见。
 
 `--history-root` 可由启动者指定经验来源目录；默认查找项目 `runs/`，项目外的自定义 campaign 默认查找其父目录。查找覆盖所选目录及三层子目录（包括 `fleet/target/campaign`），跳过科学产物目录；更深的自定义布局需指定相应来源根目录。普通批量与多轮探索也默认共享；专门的独立冷启动/模型对照使用 `--history-mode isolated`，批量脚本在 manifest 设置 `history_mode: "isolated"`，仍保留同一 campaign 自己此前的记录。旧 schema 不自动接入，需要显式导入历史输入。

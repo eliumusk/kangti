@@ -53,12 +53,18 @@ def main():
     # Lab cancellation can become terminal just before a remote worker posts
     # its completion. Allow that cooperative shutdown to reach the controller.
     deadline=time.monotonic()+60
+    cancelled = []
+    for job in read_json(root/'infrastructure/controller/events.state.json')['jobs'].values():
+        if job['status'] in {'queued','running'}:
+            client.call('/v1/jobs/cancel', {'id':job['id']})
+            cancelled.append(job['id'])
     while (status['jobs'].get('running',0) or status['jobs'].get('queued',0)) and time.monotonic()<deadline:
         time.sleep(2)
         status=client.status()
     if status['jobs'].get('running',0) or status['jobs'].get('queued',0):
         raise RuntimeError('Pool still has active work; refusing automatic teardown')
     write_json(root/'pool-final.json',status)
+    write_json(root/'pool-drain.json', {'cancel_requested':cancelled, 'still_active':[], 'at':now()})
     processes=read_json(root/'processes.json')
     for name,marker in [('gpu','gpu_pool_monitor.py'),('cpu','cpu_monitor.py'),('compute','compute_monitor.py'),
                         ('observer','exploration_report.py' if series else 'fleet_observe.py')]:

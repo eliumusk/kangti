@@ -29,9 +29,24 @@ PYTHON = ROOT / 'assets/envs/biology/bin/python'
 STOP = threading.Event()
 
 
+class LaunchSlots:
+    """Reserve spaced launch times for all chains and all rounds in one series."""
+    def __init__(self, interval=0):
+        self.interval = interval
+        self.next_at = 0.
+        self.lock = threading.Lock()
+
+    def wait(self):
+        with self.lock:
+            due = max(time.monotonic(), self.next_at)
+            self.next_at = due + self.interval
+        return not STOP.wait(max(0., due - time.monotonic()))
+
+
 def snapshot(lab):
-    state = lab.store.read()
-    return {'at': now(), 'summary': lab.summary(),
+    boundary = lab.store.boundary()
+    state = lab.store.read_at(boundary)
+    return {'at': now(), 'boundary': boundary, 'summary': lab.summary(),
             'ids': {kind: sorted(x.id for x in state.values() if x.kind == kind)
                     for kind in ['candidate', 'structure', 'candidate_set', 'prediction', 'measurement', 'evaluation', 'job', 'experiment', 'note', 'evidence']}}
 
@@ -140,7 +155,7 @@ def validate_chains(root, models, manifest, resume):
                     raise RuntimeError(f'{label}: previous Agent launch has no terminal record')
 
 
-def run_chain(root, label, model, manifest, resume=False):
+def run_chain(root, label, model, manifest, resume=False, launch_slots=None):
     directory = root / label
     directory.mkdir(exist_ok=True)
     campaign = (directory / 'campaign').resolve()
@@ -153,6 +168,7 @@ def run_chain(root, label, model, manifest, resume=False):
         write_handoff(lab)
     for index, stage in enumerate(manifest['rounds']):
         if STOP.is_set():break
+        if launch_slots is not None and not launch_slots.wait():break
         phase_dir = directory / stage
         if resume and (phase_dir/'round.json').exists():
             previous = read_json(phase_dir/'round.json')
@@ -181,9 +197,12 @@ def run_chain(root, label, model, manifest, resume=False):
                 '--site',site,'--kind','experiment','--task',str(task),
                 '--harness','dsh','--model',model['model'],'--timeout-seconds',str(seconds),
                 '--history-mode',manifest.get('history_mode','shared'),
+                '--feedback', manifest.get('feedback', 'discovery'),
                 '--compute-endpoint',manifest['pool']['local_endpoint'],
                 '--compute-token-file',manifest['pool']['token_file'],
                 '--resident-models',','.join(manifest['pool'].get('resident_models',[]))]
+        if model.get('history_scope_file'):
+            argv += ['--history-scope-file', model['history_scope_file']]
         env = os.environ | {'PYTHONPATH':str(ROOT/'src'),'PYTHONDONTWRITEBYTECODE':'1',
                             'KANGTI_LAB_PARALLEL_EVALUATIONS':str(manifest.get('parallel_evaluations',2))}
         started = now()
@@ -215,7 +234,9 @@ def run_chain(root, label, model, manifest, resume=False):
         write_json(phase_dir/'at-agent-exit.json',at_exit)
         record.update(returncode=process.returncode,agent_exited_at=now(),
                       launch_dirs=[str(s) for s,_ in launches],
-                      status=launches[0][1]['status'] if len(launches)==1 else 'launch_error')
+                      status=('interrupted' if STOP.is_set() else launches[0][1]['status']) if len(launches)==1 else 'launch_error')
+        if len(launches) == 1:
+            record['evaluation_boundary'] = lab.store.boundary()
         write_json(phase_dir/'round.json',record)
         cancellation=cancel_active(lab)
         write_json(phase_dir/'after.json',snapshot(lab))
@@ -250,12 +271,13 @@ def main():
                    check=True,capture_output=True,text=True,timeout=30)
     manifest.update(started_at=manifest.get('started_at') or now(),
                     code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                    prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
+                    prompt_sha256=file_hash(ROOT/'docs/prompts/prompt.md'))
     write_json(root/'manifest.json',manifest)
     signal.signal(signal.SIGTERM,lambda *_:STOP.set());signal.signal(signal.SIGINT,lambda *_:STOP.set())
     results={}
+    launch_slots = LaunchSlots(manifest.get('launch_interval_seconds', 0))
     with ThreadPoolExecutor(max_workers=len(models)) as executor:
-        futures={executor.submit(run_chain,root,label,model,manifest,args.resume):label for label,model in models.items()}
+        futures={executor.submit(run_chain,root,label,model,manifest,args.resume,launch_slots):label for label,model in models.items()}
         for future in as_completed(futures):
             label=futures[future]
             try:results[label]={'status':'completed','rounds':future.result()}

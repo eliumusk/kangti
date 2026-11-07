@@ -117,6 +117,8 @@ def round_report(campaign, round_dir):
     lab=Lab.open(campaign);state=lab.store.read();records=read_json(round_dir/'round.json')
     before=read_json(round_dir/'before.json');exit_file=round_dir/'at-agent-exit.json'
     end=read_json(exit_file) if exit_file.exists() else read_json(round_dir/'live.json') if (round_dir/'live.json').exists() else before
+    if end.get('boundary'):
+        state = lab.store.read_at(end['boundary'])
     launches=[read_json(Path(p)/'launch.json') for p in records.get('launch_dirs',[]) if (Path(p)/'launch.json').exists()]
     if not launches:
         launches=[read_json(p) for p in (campaign/'launches').glob('*/launch.json')
@@ -124,7 +126,7 @@ def round_report(campaign, round_dir):
     launch=launches[0] if launches else {}
     start=timestamp(launch.get('started_at',records['started_at']))
     deadline=start+launch.get('timeout_seconds',7200)
-    cutoff=min(timestamp(end['at']),deadline)
+    cutoff=min(timestamp(end['at']), timestamp(launch.get('finished_at', end['at'])), deadline)
     before_ids=set(before['ids']['evaluation']);visible=set(end['ids']['evaluation'])
     current=[state[i] for i in visible-before_ids if timestamp(state[i].created_at)<=cutoff]
     previous=[state[i] for i in before_ids]
@@ -162,6 +164,35 @@ def round_report(campaign, round_dir):
             for member in obj.items:
                 methods[member['candidate_id']].add(obj.method)
     report['pass_origins'] = {cid: sorted(methods[cid]) for cid in {e.candidate_id for e in current if e.verdict == 'pass'}}
+    from lab.discovery import Discovery
+    discovery = Discovery(lab, state)
+    valid = [e for e in current if discovery.local.valid(e)]
+    historical = set().union(*(set(c.sequence for c in cat.candidates.values()) for cat in discovery.history))
+    historical_pass = set().union(*({cat.candidates[c].sequence for c in cat.passed()} for cat in discovery.history))
+    historical_failed = set().union(*({cat.candidates[e.candidate_id].sequence for e in cat.evaluations
+                                      if e.verdict == 'fail' and cat.valid(e)} for cat in discovery.history)) - historical_pass
+    excluded = historical | {seed}
+    for obj in state.values():
+        if isinstance(obj, CandidateSet):
+            for member in obj.items:
+                if obj.method == 'imported' and (member.get('source') or obj.source).get('category') != 'modified':
+                    excluded.add(candidates[member['candidate_id']].sequence)
+    prior_measured = {candidates[e.candidate_id].sequence for e in previous if e.verdict in {'pass','fail'} and discovery.local.valid(e)}
+    prior_pass = {candidates[e.candidate_id].sequence for e in previous if e.verdict == 'pass' and discovery.local.valid(e)}
+    measured = {candidates[e.candidate_id].sequence for e in valid if e.verdict in {'pass','fail'}}
+    passed = {candidates[e.candidate_id].sequence for e in valid if e.verdict == 'pass'}
+    first_measured = measured - excluded - prior_measured
+    report['research'] = {
+        'first_evaluated_new_sequences': len(first_measured),
+        'first_evaluated_new_sequence_passes': len(passed & first_measured),
+        'additional_new_sequence_passes': len(passed - excluded - prior_pass),
+        'historical_fail_now_pass': len((passed & historical_failed) - prior_pass),
+        'historical_or_known_input_passes': len(passed & excluded),
+        'incomplete_records': sum(e.verdict == 'incomplete' for e in valid),
+        'input_issue_evaluations': [e.id for e in current if e not in valid],
+        'new_pass_ids': sorted({e.candidate_id for e in valid if e.verdict == 'pass'
+                               and candidates[e.candidate_id].sequence not in excluded | prior_pass}),
+        'meaning': 'Sequence-deduplicated incremental outcomes; excludes seed, frozen historical sequences and known imports; no family threshold.'}
     return report
 
 
@@ -197,14 +228,15 @@ def load_jsonl(path):
 
 
 def compute_accounting(root, start, end):
-    states = list((root/'infrastructure').glob('*/controller/events.state.json'))
+    states = list((root/'infrastructure').glob('controller/events.state.json')) or list((root/'infrastructure').glob('*/controller/events.state.json'))
     if not states:
         return {}
     state = read_json(states[0])
     output = defaultdict(lambda: {'jobs': 0, 'queue_seconds': 0., 'lease_seconds': 0., 'states': Counter(), 'hosts': Counter()})
+    labels = read_json(root/'manifest.json')['models']
     for job in state['jobs'].values():
         cwd = job['request'].get('cwd', '')
-        label = next((name for name in ('qwen', 'glm', 'deepseek') if f'/{name}/campaign/' in cwd or cwd.endswith(f'/{name}/campaign')), None)
+        label = next((name for name in labels if f'/{name}/campaign/' in cwd or cwd.endswith(f'/{name}/campaign')), None)
         if label is None:
             continue
         submitted = timestamp(job['submitted_at'])
@@ -249,7 +281,7 @@ def collect(root):
     if all_rounds:
         start=min(timestamp(r['started_at']) for r in all_rounds);end=max(timestamp(r['cutoff']) for r in all_rounds)
         rows=load_jsonl(root/'gpu-monitor.jsonl')
-        result['gpu_devices']=utilization(rows,start,end)
+        result['gpu_devices']=utilization(rows,start,end,expected_interval=manifest.get('telemetry_interval_seconds',2))
         allocated={(w['host'],w['gpu']) for w in manifest['pool']['workers']}
         active=[r for r in result['gpu_devices'] if (r['host'],r['gpu']) in allocated]
         seconds=sum(r['observed_seconds'] for r in active)
@@ -262,10 +294,10 @@ def collect(root):
 
 
 def render_series(root, result):
-    lines=['# Warm 实验进度与结果','',
-           '同靶点继承 cold 候选、结构、评价、笔记与草稿；每轮使用新的 Agent 会话。',
-           '“首次评价”只计前轮从未完整评价的序列；“新增通过”还包括历史 fail 本轮首次通过的序列，已有 pass 不重复计数。', '',
-           '| 靶点 / chain | 轮次 | 状态 | 首次评价序列 | 其中 pass | 新增通过序列 | 累计通过 |',
+    lines=['# 多靶点探索进度与结果','',
+           '每轮使用新 Agent 会话，继承同靶点记录并使用启动时提供的历史范围。',
+           '新增按序列去重并排除 seed、已知导入和冻结历史已有序列；历史失败后首次通过另列，不作为新序列发现。', '',
+           '| 靶点 / chain | 轮次 | 状态 | 首次评价新序列 | 其中 pass | 新增通过序列 | 历史失败转通过 |',
            '|---|---|---|---:|---:|---:|---:|']
     for label, model in result['manifest']['models'].items():
         existing={r['stage']:r for r in result['models'][label]}
@@ -274,9 +306,9 @@ def render_series(root, result):
             if not r:
                 lines.append(f'| {label} | {stage} | 尚未开始 | — | — | — | — |')
                 continue
-            s=r['science']
-            lines.append(f'| {label} | {stage} | {r["status"]} | {s["newly_evaluated_sequences"]} | '
-                         f'{s["newly_evaluated_pass"]} | {s["additional_unique_pass"]} | {r["cumulative"]["unique_pass"]} |')
+            s=r['research']
+            lines.append(f'| {label} | {stage} | {r["status"]} | {s["first_evaluated_new_sequences"]} | '
+                         f'{s["first_evaluated_new_sequence_passes"]} | {s["additional_new_sequence_passes"]} | {s["historical_fail_now_pass"]} |')
     gpu=result.get('gpu_allocated') or {}
     if gpu.get('mean_utilization_pct') is not None:
         lines += ['',f'已分配 GPU 的时间加权平均利用率：{gpu["mean_utilization_pct"]:.1f}%；'
