@@ -1,0 +1,61 @@
+"""Warm launch must use the inherited campaign, history and configured pool."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import os
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
+from exploration_series import run_chain, validate_chains, STOP
+from lab import Lab
+from utils import write_json, now
+
+
+class WarmSeriesTests(unittest.TestCase):
+    def test_two_rounds_inherit_history_on_canonical_path_without_residents(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)/'warm';root.mkdir();(root/'arc').mkdir()
+            lab=Lab.initialize(Path(tmp)/'cold','arc-nl','arc-nl-vhh-exploration',kind='experiment')
+            exp=lab.start_experiment('previous hypothesis')
+            lab.note(exp.id,'Preserved cold evidence')
+            (root/'arc/campaign').symlink_to(lab.workspace.root,target_is_directory=True)
+            model={'model':'qwen3.8-flash','target':'arc-nl','site':'arc-nl-vhh-exploration'}
+            manifest={'rounds':['warm1','warm2'],'round_seconds':60,'parallel_evaluations':2,
+                      'pool':{'local_endpoint':'http://pool','token_file':'/tmp/test-token','resident_models':[]}}
+            validate_chains(root,{'arc':model},manifest,True)
+            commands=[]
+            class Finished:
+                pid=123;returncode=0
+                def poll(self):return 0
+            def start(argv, **kwargs):
+                commands.append((argv,kwargs))
+                session=lab.workspace.root/'launches'/f'launch-{len(commands)}';session.mkdir(parents=True)
+                write_json(session/'launch.json',{'status':'completed','started_at':now(),'timeout_seconds':60})
+                (session/'console.log').write_text('Final report '+str(len(commands)))
+                return Finished()
+            STOP.clear()
+            with patch('exploration_series.subprocess.Popen',side_effect=start), patch('exploration_series.cleanup_session'):
+                records=run_chain(root,'arc',model,manifest,resume=True)
+            self.assertEqual([r['stage'] for r in records],['warm1','warm2'])
+            for argv,kwargs in commands:
+                self.assertEqual(argv[argv.index('--root')+1],str(lab.workspace.root))
+                self.assertEqual(argv[argv.index('--resident-models')+1],'')
+                self.assertEqual(kwargs['env']['KANGTI_LAB_PARALLEL_EVALUATIONS'],'2')
+            first=root/'arc/warm1';second=root/'arc/warm2'
+            self.assertIn('previous hypothesis',(first/'inherited-history.md').read_text())
+            self.assertIn('Final report 1',(second/'inherited-history.md').read_text())
+            self.assertIn(exp.id,json.loads((first/'before.json').read_text())['ids']['experiment'])
+
+    def test_wrong_directory_or_target_fails_before_launch(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'arc').mkdir()
+            Lab.initialize(root/'arc/campaign','arc-nl','arc-nl-vhh-exploration')
+            with self.assertRaisesRegex(ValueError,'differs'):
+                validate_chains(root,{'arc':{'target':'il4ra','site':'il4ra-vhh-exploration'}},{},True)
+            with self.assertRaises(FileNotFoundError):
+                validate_chains(root/'arc',{'arc':{'target':'arc-nl','site':'arc-nl-vhh-exploration'}},{},True)
+
+
+if __name__=='__main__':unittest.main()

@@ -116,7 +116,7 @@ def transcript(paths, start=None, end=None):
 def round_report(campaign, round_dir):
     lab=Lab.open(campaign);state=lab.store.read();records=read_json(round_dir/'round.json')
     before=read_json(round_dir/'before.json');exit_file=round_dir/'at-agent-exit.json'
-    end=read_json(exit_file) if exit_file.exists() else read_json(round_dir/'live.json')
+    end=read_json(exit_file) if exit_file.exists() else read_json(round_dir/'live.json') if (round_dir/'live.json').exists() else before
     launches=[read_json(Path(p)/'launch.json') for p in records.get('launch_dirs',[]) if (Path(p)/'launch.json').exists()]
     if not launches:
         launches=[read_json(p) for p in (campaign/'launches').glob('*/launch.json')
@@ -239,12 +239,12 @@ def cpu_accounting(root, start, end):
             for host, values in hosts.items()}
 
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path)
-    args=p.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json');result={'manifest':manifest,'models':{}}
+def collect(root):
+    manifest=read_json(root/'manifest.json');result={'at':datetime.now(timezone.utc).isoformat(),'manifest':manifest,'models':{}}
     all_rounds=[]
     for label in manifest['models']:
-        rounds=[round_report(root/label/'campaign',directory) for directory in (root/label).iterdir() if (directory/'round.json').is_file()]
+        rounds=[round_report(root/label/'campaign',root/label/stage) for stage in manifest['rounds']
+                if (root/label/stage/'round.json').is_file()]
         rounds.sort(key=lambda r:r['started_at']);result['models'][label]=rounds;all_rounds.extend(rounds)
     if all_rounds:
         start=min(timestamp(r['started_at']) for r in all_rounds);end=max(timestamp(r['cutoff']) for r in all_rounds)
@@ -258,9 +258,50 @@ def main():
                                  'device_hours':seconds/3600,'start':start,'end':end}
         result['compute_accounting'] = compute_accounting(root, start, end)
         result['cpu_accounting'] = cpu_accounting(root, start, end)
-    write_json(args.output or root/'analysis.json',result)
-    print(json.dumps({'models':{k:[{'stage':r['stage'],'status':r['status'],'science':r['science']} for r in v] for k,v in result['models'].items()},
-                      'gpu_allocated':result.get('gpu_allocated')},ensure_ascii=False))
+    return result
+
+
+def render_series(root, result):
+    lines=['# Warm 实验进度与结果','',
+           '同靶点继承 cold 候选、结构、评价、笔记与草稿；每轮使用新的 Agent 会话。',
+           '“首次评价”只计前轮从未完整评价的序列；“新增通过”还包括历史 fail 本轮首次通过的序列，已有 pass 不重复计数。', '',
+           '| 靶点 / chain | 轮次 | 状态 | 首次评价序列 | 其中 pass | 新增通过序列 | 累计通过 |',
+           '|---|---|---|---:|---:|---:|---:|']
+    for label, model in result['manifest']['models'].items():
+        existing={r['stage']:r for r in result['models'][label]}
+        for stage in result['manifest']['rounds']:
+            r=existing.get(stage)
+            if not r:
+                lines.append(f'| {label} | {stage} | 尚未开始 | — | — | — | — |')
+                continue
+            s=r['science']
+            lines.append(f'| {label} | {stage} | {r["status"]} | {s["newly_evaluated_sequences"]} | '
+                         f'{s["newly_evaluated_pass"]} | {s["additional_unique_pass"]} | {r["cumulative"]["unique_pass"]} |')
+    gpu=result.get('gpu_allocated') or {}
+    if gpu.get('mean_utilization_pct') is not None:
+        lines += ['',f'已分配 GPU 的时间加权平均利用率：{gpu["mean_utilization_pct"]:.1f}%；'
+                  f'采样覆盖 {gpu["device_hours"]:.2f} GPU 小时。']
+    lines += ['', '阈值和评价协议保持冻结；新颖性需结合来源判断，序列数量不代表独立家族数。',
+              '逐轮边界、超预算结果、失败规则、调用统计与原始证据见 analysis.json 和各轮 before/at-agent-exit/after 快照。', '']
+    (root/'results.md').write_text('\n'.join(lines))
+
+
+def main():
+    import signal
+    import threading
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path)
+    p.add_argument('--watch',action='store_true')
+    args=p.parse_args();root=args.root.resolve();stop=threading.Event()
+    signal.signal(signal.SIGTERM,lambda *_:stop.set());signal.signal(signal.SIGINT,lambda *_:stop.set())
+    while not stop.is_set():
+        result=collect(root)
+        write_json(args.output or root/'analysis.json',result)
+        render_series(root,result)
+        print(json.dumps({'at':result['at'],'rounds':{k:[{'stage':r['stage'],'status':r['status'],
+              'new_pass':r['science']['additional_unique_pass']} for r in v] for k,v in result['models'].items()},
+              'gpu_allocated':result.get('gpu_allocated')},ensure_ascii=False),flush=True)
+        if not args.watch or (root/'finalized.json').exists():break
+        stop.wait(60)
 
 
 if __name__=='__main__':main()

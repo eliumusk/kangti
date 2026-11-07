@@ -34,15 +34,17 @@ def owned_process_stop(pid, marker, root):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--report-python',type=Path,required=True)
     args=p.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json')
+    series = 'rounds' in manifest
+    labels = list(manifest['models']) if series else [e['target'] for e in manifest['targets']]
     while True:
         states=[]
-        for entry in manifest['targets']:
-            path=root/entry['target']/'session.json'
+        for label in labels:
+            path=root/label/('chain-result.json' if series else 'session.json')
             states.append(read_json(path)['status'] if path.exists() else 'not_started')
         if all(s not in {'running','starting','not_started'} for s in states):
             active=[]
-            for entry in manifest['targets']:
-                campaign=root/entry['target']/'campaign'
+            for label in labels:
+                campaign=root/label/'campaign'
                 if (campaign/'lab.json').exists():active.extend(j.id for j in Jobs(Lab.open(campaign)).list() if j.execution in {'queued','running'})
             if not active:break
         time.sleep(20)
@@ -58,9 +60,11 @@ def main():
         raise RuntimeError('Pool still has active work; refusing automatic teardown')
     write_json(root/'pool-final.json',status)
     processes=read_json(root/'processes.json')
-    for name,marker in [('gpu','gpu_pool_monitor.py'),('cpu','cpu_monitor.py'),('compute','compute_monitor.py'),('observer','fleet_observe.py')]:
+    for name,marker in [('gpu','gpu_pool_monitor.py'),('cpu','cpu_monitor.py'),('compute','compute_monitor.py'),
+                        ('observer','exploration_report.py' if series else 'fleet_observe.py')]:
         if processes.get(name):owned_process_stop(processes[name],marker,root)
-    subprocess.run([str(args.report_python),str(ROOT/'scripts/fleet_observe.py'),'--root',str(root)],cwd=ROOT,check=True)
+    report_script = 'exploration_report.py' if series else 'fleet_observe.py'
+    subprocess.run([str(args.report_python),str(ROOT/'scripts'/report_script),'--root',str(root)],cwd=ROOT,check=True)
     records=[p for p in (root/'infrastructure/workers').glob('GPU*.json') if '-stopped-' not in p.name and read_json(p).get('status')!='stopped']
     def stop(path):
         stop_worker(argparse.Namespace(record=path));return str(path)

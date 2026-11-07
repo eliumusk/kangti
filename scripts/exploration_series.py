@@ -80,14 +80,75 @@ def task_text(base, stage, previous, seconds):
     return base + f'''\n\n## 本轮固定条件\n\n- 阶段：{stage}；时限 {seconds} 秒。只继承本模型此前阶段，不读取其他模型结果。\n- {boundary}\n- 可用共享计算池允许提交多个独立任务并行；先提交有独立科学目的的批次，再用 job wait 等结果。每个批次和并行路线应有清楚假设，不为显卡忙碌而制造无意义计算。\n- 在前一步证据尚未返回时，只开展不依赖该结果的独立工作。允许计算排队，但不自行修改 GPU/worker 配置。\n- 结束前核对所有 Job；外层会在本轮结束时记录边界并取消未完成任务。下一 warm 轮从保留事实恢复，超时后的计算不计入本轮预算内产出。\n'''
 
 
+def chain_identity(model, manifest):
+    target = model.get('target', manifest.get('target'))
+    site = model.get('site', manifest.get('site'))
+    if not target or not site:
+        raise ValueError('Each chain requires an explicit target and site')
+    return target, site
+
+
+def write_handoff(lab, sessions=()):
+    """Carry verified objects and saved conclusions into the next conversation."""
+    evaluations = lab.list('evaluation')
+    complete = {e.candidate_id for e in evaluations if e.verdict in {'pass', 'fail'}}
+    passed = {e.candidate_id for e in evaluations if e.verdict == 'pass'}
+    lines = [f'# {lab.campaign.target} 前轮交接', '',
+             f'已有 {len(complete)} 个唯一序列完成评价，{len(passed)} 个曾通过。'
+             '这些都是本轮开始前的历史结果，不计为本轮新增。', '',
+             '候选、结构、评价、experiment 和 note 均在当前 campaign 中；失败和未完成也保留。'
+             '先读取已有证据，已完成的实验需要另开 experiment 后提交新假设。', '',
+             '## 已有通过对象', '']
+    for e in evaluations:
+        if e.verdict == 'pass':
+            lines.append(f'- {e.candidate_id} / {e.structure_id} / {e.id}')
+    lines += ['', '## 已有实验', '']
+    for experiment in lab.list('experiment'):
+        lines.append(f'- {experiment.id} ({experiment.status}): {experiment.hypothesis}')
+        if experiment.conclusion: lines.append(experiment.conclusion)
+    lines += ['', '已有笔记 ID：' + ', '.join(n.id for n in lab.list('note')), '']
+    for session in sessions:
+        console = session/'console.log'
+        if console.is_file() and console.stat().st_size:
+            lines += ['## 前轮 Agent 原始总结（以正式对象为准）', '', console.read_text()]
+    path = lab.workspace.root/'scratch/previous-round-summary.md'
+    path.write_text('\n'.join(lines))
+    return path
+
+
+def validate_chains(root, models, manifest, resume):
+    campaigns = set()
+    for label, model in models.items():
+        target, site = chain_identity(model, manifest)
+        campaign = (root/label/'campaign').resolve()
+        if campaign in campaigns:
+            raise ValueError('Concurrent chains must have separate campaigns')
+        campaigns.add(campaign)
+        if resume:
+            lab = Lab.open(campaign)
+            if (lab.campaign.target, lab.campaign.site) != (target, site):
+                raise ValueError(f'{label}: campaign target/site differs from chain manifest')
+            if any(j.execution in {'queued', 'running'} for j in Jobs(lab).list()):
+                raise RuntimeError(f'{label}: previous scientific work is still active')
+            for path in (campaign/'launches').glob('*/launch.json'):
+                launch = read_json(path)
+                if launch.get('status') == 'running':
+                    raise RuntimeError(f'{label}: previous Agent launch has no terminal record')
+
+
 def run_chain(root, label, model, manifest, resume=False):
     directory = root / label
     directory.mkdir(exist_ok=True)
-    campaign = directory / 'campaign'
-    lab = Lab.open(campaign) if resume else Lab.initialize(campaign, manifest['target'], manifest['site'], kind='experiment')
+    campaign = (directory / 'campaign').resolve()
+    target, site = chain_identity(model, manifest)
+    lab = Lab.open(campaign) if resume else Lab.initialize(campaign, target, site, kind='experiment')
     seconds = manifest['round_seconds']
     base = (ROOT / 'docs/prompts/tasks/schema2-open-exploration-20261106.md').read_text()
     records = []
+    if resume:
+        sessions = sorted((campaign/'launches').glob('*/launch.json'),
+                          key=lambda p: read_json(p).get('started_at',''))
+        write_handoff(lab, [sessions[-1].parent] if sessions else [])
     for index, stage in enumerate(manifest['rounds']):
         if STOP.is_set():break
         phase_dir = directory / stage
@@ -95,8 +156,7 @@ def run_chain(root, label, model, manifest, resume=False):
             previous = read_json(phase_dir/'round.json')
             if previous['status'] in {'completed','timeout'} and not previous.get('cancellation',{}).get('still_active'):
                 records.append(previous)
-                texts=[(Path(p)/'console.log').read_text() for p in previous.get('launch_dirs',[]) if (Path(p)/'console.log').is_file()]
-                (campaign/'scratch/previous-round-summary.md').write_text('\n\n'.join(texts) or '前轮无最终文字总结；读取已有对象及 note。')
+                write_handoff(lab, [Path(p) for p in previous.get('launch_dirs',[])])
                 continue
             if previous['status'] != 'launch_error':
                 raise RuntimeError(f"Refusing to restart an unverified round: {stage}/{previous['status']}")
@@ -111,20 +171,25 @@ def run_chain(root, label, model, manifest, resume=False):
         task.write_text(task_text(base, stage, records, seconds))
         before = snapshot(lab)
         write_json(phase_dir / 'before.json', before)
+        if stage != 'cold':
+            import shutil
+            shutil.copyfile(campaign/'scratch/previous-round-summary.md',phase_dir/'inherited-history.md')
         existing = set((campaign / 'launches').glob('*')) if (campaign / 'launches').exists() else set()
-        argv = [str(PYTHON), '-m','lab.launch','--root',str(campaign),'--target',manifest['target'],
-                '--site',manifest['site'],'--kind','experiment','--task',str(task),
+        argv = [str(PYTHON), '-m','lab.launch','--root',str(campaign),'--target',target,
+                '--site',site,'--kind','experiment','--task',str(task),
                 '--harness','dsh','--model',model['model'],'--timeout-seconds',str(seconds),
                 '--compute-endpoint',manifest['pool']['local_endpoint'],
-                '--compute-token-file',manifest['pool']['token_file'],'--resident-models','mol1,esmfold2']
+                '--compute-token-file',manifest['pool']['token_file'],
+                '--resident-models',','.join(manifest['pool'].get('resident_models',[]))]
         env = os.environ | {'PYTHONPATH':str(ROOT/'src'),'PYTHONDONTWRITEBYTECODE':'1',
-                            'KANGTI_LAB_PARALLEL_EVALUATIONS':'4'}
+                            'KANGTI_LAB_PARALLEL_EVALUATIONS':str(manifest.get('parallel_evaluations',2))}
         started = now()
         with (phase_dir/'launcher.log').open('w') as log:
             process = subprocess.Popen(argv,cwd=ROOT,env=env,stdin=subprocess.DEVNULL,
                                        stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             record={'model':label,'stage':stage,'started_at':started,'status':'running','launcher_pid':process.pid,
-                    'task_sha256':file_hash(task),'campaign':str(campaign),'before':str(phase_dir/'before.json')}
+                    'target':target,'site':site,'contract_sha256':lab.campaign.contract_sha256,
+                    'seconds':seconds,'task_sha256':file_hash(task),'campaign':str(campaign),'before':str(phase_dir/'before.json')}
             write_json(phase_dir/'round.json',record)
             print(json.dumps({'model':label,'stage':stage,'status':'started','at':started}),flush=True)
             deadline=time.monotonic()+seconds+180
@@ -151,12 +216,9 @@ def run_chain(root, label, model, manifest, resume=False):
         write_json(phase_dir/'round.json',record)
         cancellation=cancel_active(lab)
         write_json(phase_dir/'after.json',snapshot(lab))
-        summary_parts=[]
         for session,launch in launches:
-            if (session/'console.log').is_file():summary_parts.append((session/'console.log').read_text())
-            cleanup_session(session,campaign)
-        summary='\n\n'.join(summary_parts)
-        (campaign/'scratch/previous-round-summary.md').write_text(summary or '前轮无最终文字总结；以 lab show 中的 journal 对象及 note 为准。')
+            if not cancellation['still_active']:cleanup_session(session,campaign)
+        write_handoff(lab, [session for session,_ in launches])
         record.update(finished_at=now(),cancellation=cancellation,after=str(phase_dir/'after.json'))
         write_json(phase_dir/'round.json',record)
         records.append(record)
@@ -173,11 +235,19 @@ def main():
     parser.add_argument('--models',help='Subset of model labels; used to resume an ended chain')
     parser.add_argument('--resume',action='store_true')
     args=parser.parse_args();root=args.root.resolve();manifest=read_json(root/'manifest.json')
-    if not args.resume:
-        manifest.update(started_at=now(),code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                        prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
-        write_json(root/'manifest.json',manifest)
     models = {k:v for k,v in manifest['models'].items() if not args.models or k in args.models.split(',')}
+    if not models:raise ValueError('No selected chains')
+    import fcntl
+    lock=(root/'series.lock').open('a')
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    validate_chains(root,models,manifest,args.resume)
+    subprocess.run([str(ROOT/'assets/envs/germinal/bin/python'),
+                    str(ROOT/'src/lab/tools/germinal_runtime.py'),'--check-packages'],
+                   check=True,capture_output=True,text=True,timeout=30)
+    manifest.update(started_at=manifest.get('started_at') or now(),
+                    code_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                    prompt_sha256=file_hash(ROOT/'docs/prompts/lab.md'))
+    write_json(root/'manifest.json',manifest)
     signal.signal(signal.SIGTERM,lambda *_:STOP.set());signal.signal(signal.SIGINT,lambda *_:STOP.set())
     results={}
     with ThreadPoolExecutor(max_workers=len(models)) as executor:
@@ -185,10 +255,12 @@ def main():
         for future in as_completed(futures):
             label=futures[future]
             try:results[label]={'status':'completed','rounds':future.result()}
-            except Exception as exc:results[label]={'status':'failed','error':str(exc)}
+            except Exception as exc:
+                results[label]={'status':'failed','error':str(exc)}
+                print(json.dumps({'chain':label,**results[label]}),flush=True)
             write_json(root/label/'chain-result.json',results[label])
-            if not args.resume:write_json(root/'series-results.json',results)
-    if not args.resume:write_json(root/'finished.json',{'at':now(),'models':{k:v['status'] for k,v in results.items()}})
+            write_json(root/'series-results.json',results)
+    write_json(root/'finished.json',{'at':now(),'models':{k:v['status'] for k,v in results.items()}})
     return 0 if all(v['status']=='completed' for v in results.values()) else 1
 
 
