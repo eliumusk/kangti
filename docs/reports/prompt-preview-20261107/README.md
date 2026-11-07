@@ -1,5 +1,7 @@
 # 当前 cold / warm 提示词预览
 
+本文件现为修改前存档；当前精简版本见 [新版提示词说明](../prompt-optimized-20261107/README.md)。
+
 这些文件由当前 `build_prompt()` 与 `task_text()` 展开，保留现行文本，没有趁预览修改搜索策略。未启动 Agent、模型推理、科学计算或 GPU worker。预览使用 CEP164-NTD、每轮 7200 秒。
 
 每轮完整输入由四部分组成：公共 Lab 提示词、当前 campaign 合同与经验事实、开放探索任务书、本轮 cold/warm 条件。另外，DSH 会提供自己的通用运行指令；这里展示的是项目实际提交给 harness 的文本，不冒充整个模型请求。

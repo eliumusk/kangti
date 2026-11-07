@@ -73,14 +73,22 @@ def cancel_active(lab):
     return {'requested': [j.id for j in active], 'still_active': [j.id for j in remaining]}
 
 
-def task_text(base, stage, previous, seconds, history_mode='shared'):
-    scope = ('只继承本模型此前阶段，不读取其他模型结果。' if history_mode == 'isolated' else
-             '使用启动器提供的同靶点既有事实池；其他 campaign 正在运行的结果不在本轮经验范围内。')
-    boundary = (('这是本模型隔离 cold 轮。没有前轮实验经验；不要读取其他 campaign。公开资料、提供的 seed 和当前轮证据允许使用。'
-                 if history_mode == 'isolated' else '这是本 campaign 的首轮；先读取已提供的同靶点事实，经验池为空时从提供的起点开始。')
-                if stage == 'cold' else
-                f'这是本模型 {stage} 轮。你是一个新的 Agent 会话，继承同一 campaign 前轮保存的候选、结构、评价、笔记和草稿。先读现有记录与 scratch/previous-round-summary.md，再提出下一假设。不得把已完成评价、已有 pass 或重复提交记为本轮新增结果。')
-    return base + f'''\n\n## 本轮固定条件\n\n- 阶段：{stage}；时限 {seconds} 秒。{scope}\n- {boundary}\n- 可用共享计算池允许提交多个独立任务并行；先提交有独立科学目的的批次，再用 job wait 等结果。每个批次和并行路线应有清楚假设，不为显卡忙碌而制造无意义计算。\n- 在前一步证据尚未返回时，只开展不依赖该结果的独立工作。允许计算排队，但不自行修改 GPU/worker 配置。\n- 结束前核对所有 Job；外层会在本轮结束时记录边界并取消未完成任务。下一 warm 轮从保留事实恢复，超时后的计算不计入本轮预算内产出。\n'''
+def task_text(base, stage, seconds, history_mode='shared'):
+    if history_mode not in {'shared', 'isolated'}:
+        raise ValueError('history mode must be shared or isolated')
+    scope = ('不要读取其他 campaign；只使用本 campaign 已有记录。' if history_mode == 'isolated' else
+             '可查询启动时提供的同靶点事实池；其他 campaign 正在运行的结果不在本轮范围内。')
+    if stage == 'cold':
+        label = '隔离 cold' if history_mode == 'isolated' else '共享经验的首轮'
+        boundary = ('没有前轮探索结果，公开资料与提供的 seed 可用；先建立有来源的基线。' if history_mode == 'isolated' else
+                    '这是新 campaign，但可能已有同靶点经验；先核对历史的适用条件。没有历史时从提供的起点开始。')
+    else:
+        label = stage
+        boundary = ('这是新 Agent 会话，保留前轮候选、结构、评价、笔记与草稿。'
+                    '先读 scratch/previous-round-summary.md 和相关正式结果，核对未完成任务。'
+                    '据已有证据决定继续一个有价值的改进目标、检验另一假设或停止；'
+                    '不要重新执行没有新理由的失败路线，前人结论需要对应证据。')
+    return base + f'''\n\n## 本轮条件\n\n- 阶段：{label}；预算 {seconds} 秒。{scope}\n- {boundary}\n- 独立任务可共享计算池并行；排队计入预算，不修改 worker/GPU 配置。\n- 外层在 Agent 退出时记录边界并取消未完成 Job；旧评价、旧 pass 和超预算返回不计本轮新增。\n'''
 
 
 def chain_identity(model, manifest):
@@ -162,7 +170,7 @@ def run_chain(root, label, model, manifest, resume=False):
             phase_dir.rename(archive/f'{stage}-{int(time.time())}')
         phase_dir.mkdir()
         task = phase_dir / 'task.md'
-        task.write_text(task_text(base, stage, records, seconds, manifest.get('history_mode', 'shared')))
+        task.write_text(task_text(base, stage, seconds, manifest.get('history_mode', 'shared')))
         before = snapshot(lab)
         write_json(phase_dir / 'before.json', before)
         if stage != 'cold':

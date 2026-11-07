@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-11-07T05:03:14.431810+00:00",
+  "note": "Current application prompt assembled by build_prompt/task_text; no model or science jobs launched. New campaign previews use temporary test IDs; warm sample uses completed CEP164 facts, not hypothetical results.",
+  "source_hashes": {
+    "docs/prompts/lab.md": "b5acb1bb44d75ad124c17dbd96bb07579757515ab0235d516e00d26b991ef4a6",
+    "docs/prompts/tasks/schema2-open-exploration-20261106.md": "e182b215dd138f4b9fe03bfedc89a92196a4e5ec643f41a262afb06a1c004b63",
+    "scripts/exploration_series.py": "c42cfcee4a9df27ca84660ede1baf8999492e305e10f73f6f3dbbd13761f6841"
+  },
+  "variants": {
+    "cold-isolated": {
+      "characters": 4653,
+      "sha256": "7d8ce1b11604a2a2a7e6e6f20bd966a35173afbb83762707c2d8ba69a83ed765",
+      "history_campaigns": 0
+    },
+    "first-round-shared": {
+      "characters": 11358,
+      "sha256": "386a66cb2b2ce1767205c00f7256fbab9cbe98b6587362087a963c15854639d1",
+      "history_campaigns": 2
+    },
+    "warm-example": {
+      "characters": 10400,
+      "sha256": "b5f6b6b1c066334f12f1ea838395e3c97c937872d317c7357fa731e91b7880f9",
+      "source_journal_sha256": "0b67010db365cbbb225dd9f126a77fb0309c3d523727cd8fb8c026e1b90c0c99",
+      "source_campaign": "/data/fenyiliu/kangti/runs/20261107-qwen10-verified-001/cep164-ntd/campaign"
+    }
+  }
+}

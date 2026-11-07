@@ -61,11 +61,15 @@ class WarmSeriesTests(unittest.TestCase):
                 validate_chains(root/'arc',{'arc':{'target':'arc-nl','site':'arc-nl-vhh-exploration'}},{},True)
 
     def test_default_round_uses_target_pool_and_isolation_is_explicit(self):
-        shared = task_text('', 'cold', [], 60)
-        isolated = task_text('', 'cold', [], 60, 'isolated')
+        shared = task_text('', 'cold', 60)
+        isolated = task_text('', 'cold', 60, 'isolated')
         self.assertIn('同靶点', shared)
         self.assertNotIn('不要读取其他 campaign', shared)
         self.assertIn('不要读取其他 campaign', isolated)
+        self.assertIn('共享经验的首轮', shared)
+        warm = task_text('', 'warm1', 60, 'isolated')
+        self.assertIn('previous-round-summary.md', warm)
+        self.assertIn('不要读取其他 campaign', warm)
 
 
 if __name__=='__main__':unittest.main()
