@@ -1,0 +1,39 @@
+{
+  "skills": [
+    {
+      "name": "vhh-curation-and-delivery",
+      "description": "从候选分子中筛选代表、界定独立结合家族、核查序列与结构合理性，或在预算接近尾声时清理在途任务并撰写结题报告时加载。",
+      "body_characters": 1440,
+      "body_starts_with_heading": true
+    },
+    {
+      "name": "vhh-diagnosis-and-strategy",
+      "description": "规划或调整 VHH 抗体设计路线、解读 reward 评价失败指标、诊断结构与序列问题，或对已知父代进行改造优化时加载。",
+      "body_characters": 1606,
+      "body_starts_with_heading": true
+    }
+  ],
+  "warnings": [],
+  "scope": "Local filesystem provider discovery/load only; no LLM call or launcher change.",
+  "dsh_version": "0.2.1-rc.2",
+  "profile_skill_plugins": [
+    {
+      "id": "skill",
+      "name": "@deepseek-ai/dsh-skill"
+    },
+    {
+      "id": "skill-filesystem",
+      "name": "@deepseek-ai/dsh-skill-filesystem"
+    },
+    {
+      "id": "tool-skill",
+      "name": "@deepseek-ai/dsh-tool-skill"
+    }
+  ],
+  "draft_sha256": "3ba71d7bce207993bdf3988c79945a51635437160237c05f07ae914d1ab94744",
+  "temporary_fixes": [
+    "Split two SKILL.md files with YAML front matter",
+    "Separate second closing front-matter delimiter from heading"
+  ],
+  "not_deployed": true
+}
