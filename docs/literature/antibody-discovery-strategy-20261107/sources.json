@@ -1,0 +1,191 @@
+{
+  "reviewed_at": "2026-11-07T05:07:31.302631+00:00",
+  "sources": [
+    {
+      "id": "virtual_lab",
+      "metadata": {
+        "title": "The Virtual Lab of AI agents designs new SARS-CoV-2 nanobodies.",
+        "doi": "10.1038/s41586-025-09442-9",
+        "authorString": "Swanson K, Wu W, Bulaong NL, Pak JE, Zou J.",
+        "firstPublicationDate": "2025-07-29",
+        "pmcid": null
+      },
+      "url": "https://www.nature.com/articles/s41586-025-09442-9",
+      "evidence_scope": "Publisher abstract and extended-data captions; earlier author preprint full text for workflow details. Published paper body was not available from publisher response.",
+      "additional_url": "https://www.biorxiv.org/content/10.1101/2024.11.11.623004.full",
+      "claim": "92 selected mutants originated from four known nanobodies; two variants improved binding profiles. This is an AI-guided optimization case, not 92 independent de novo families.",
+      "excerpts": [
+        {
+          "text": "Given these decisions, the following phases proceeded with nanobody design by modifying the four nanobodies suggested by the Virtual Lab (Ty133, H11-D434, Nb2135, and VHH-7236), which are specific to the ancestral Wuhan spike protein, to increase their affinity to the spike protein of the KP.3 variant of SARS-CoV-2. Furthermore, the Virtual Lab suggested prioritizing “enhancing interactions with the receptor-binding domain of the spike protein by altering residues that contribute to binding affinity,” so the Virtual Lab subsequently focused on developing nanobodies that bind to the receptor binding domain (RBD) of the KP.3 spike protein.",
+          "excerpt_truncated": false,
+          "source_text_sha256": "0175782747e41d5c6eda6448dbcc6110e91f9c4fdbb82707b3ace877a77c1487"
+        },
+        {
+          "text": "In particular, two new nanobodies exhibit improved binding to the recent JN.1 or KP.3 variants12,13 while maintaining strong binding to the ancestral viral spike protein, suggesting that these are suitable candidates for further investigation. This work demonstrates how the Virtual Lab can rapidly make an impactful, real-world scientific discovery.",
+          "excerpt_truncated": false,
+          "source_text_sha256": "d49ec820708bead4817f3620a8b41abb5caf59cfe7c3b69717c810a8051a8a2c"
+        }
+      ]
+    },
+    {
+      "id": "language_evolution",
+      "metadata": {
+        "title": "Efficient evolution of human antibodies from general protein language models.",
+        "doi": "10.1038/s41587-023-01763-2",
+        "authorString": "Hie BL, Shanker VR, Xu D, Bruun TUJ, Weidenbacher PA, Tang S, Wu W, Pak JE, Kim PS.",
+        "firstPublicationDate": "2023-04-24",
+        "pmcid": "PMC10869273"
+      },
+      "url": "https://doi.org/10.1038/s41587-023-01763-2",
+      "full_text_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10869273/fullTextXML",
+      "evidence_scope": "Public full article via Europe PMC",
+      "claim": "Seven starting antibodies, at most 20 tested variants per antibody over two experimental rounds; affinity improvements reported. General protein sequence prior plus experimental feedback can be useful without antigen-specific scoring.",
+      "excerpts": [
+        {
+          "text": "We performed language-model-guided affinity maturation of seven antibodies, screening 20 or fewer variants of each antibody across only two rounds of laboratory evolution, and improved the binding affinities of four clinically relevant, highly mature antibodies up to sevenfold and three unmatured antibodies up to 160-fold, with many designs also demonstrating favorable thermostability and viral neutralization activity against Ebola and severe acute respiratory syndrome coronavirus 2 (SARS-CoV-2) pseudoviruses. The same models that improve antibody binding also guide efficient evolution across diverse protein families and selection pressures, including antibiotic resistance and enzyme activit",
+          "excerpt_truncated": true,
+          "source_text_sha256": "fd0379c8842ad6cd3dcd94faeb87d76a074d306a4a6ac3a5b13808821cd34b29"
+        }
+      ]
+    },
+    {
+      "id": "rfantibody",
+      "metadata": {
+        "title": "Atomically accurate de novo design of antibodies with RFdiffusion.",
+        "doi": "10.1038/s41586-025-09721-5",
+        "authorString": "Bennett NR, Watson JL, Ragotte RJ, Borst AJ, See DL, Weidle C, Biswas R, Yu Y, Shrock EL, Ault R, Leung PJY, Huang B, Goreshnik I, Tam J, Carr KD, Singer B, Criswell C, Wicky BIM, Vafeados D, Garcia Sanchez M, Kim HM, Vázquez Torres S, Chan S, Sun SM, Spear TT, Sun Y, O'Reilly K, Maris JM, Sgourakis NG, Melnyk RA, Liu CC, Baker D.",
+        "firstPublicationDate": "2025-11-05",
+        "pmcid": "PMC12727541"
+      },
+      "url": "https://doi.org/10.1038/s41586-025-09721-5",
+      "full_text_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12727541/fullTextXML",
+      "evidence_scope": "Public full article via Europe PMC",
+      "claim": "Framework-conditioned epitope-directed design, experimental screening, competition/structure validation, then affinity maturation. Screening scale and hit rates varied by target.",
+      "excerpts": [
+        {
+          "text": "We chose a widely used humanized VHH framework (h-NbBcII10FGLA)27 as the basis of our VHH design campaigns, and designed VHHs to a range of disease-relevant targets: C. difficile TcdB, influenza H1 haemagglutinin, respiratory syncytial virus (RSV) sites I and III, SARS-CoV-2 receptor-binding domain (RBD) and IL-7Rα. Computationally filtered designs were screened either at high throughput by yeast surface display (9,000 designs per target; RSV sites I and III, RBD and influenza haemagglutinin) or at lower throughput with Escherichia coli expression and single-concentration surface plasmon resonance (SPR; 95 designs per target; TcdB, IL-7Rα and influenza haemagglutinin; the latter was screened using both methods).",
+          "excerpt_truncated": false,
+          "source_text_sha256": "a99dd04fd2c5325bdb9b92310fc3da2de47be2868fd2f409d9ebbfc892b49ca4"
+        },
+        {
+          "text": "The highest affinity binders to RSV site III, influenza haemagglutinin, RBD and TcdB are shown in Fig. 2a–c,e, respectively (see also Supplementary Fig. 2 for all the SPR traces of confirmed VHH binders identified in this study and Supplementary Methods Table 6 for success rates against each target, which range from 0% to 2%). The CDR loops are distinct from VHHs observed in nature, indicating substantial generalization beyond the training dataset (Extended Data Fig. 1). Of the haemagglutinin bin",
+          "excerpt_truncated": true,
+          "source_text_sha256": "a99dd04fd2c5325bdb9b92310fc3da2de47be2868fd2f409d9ebbfc892b49ca4"
+        }
+      ]
+    },
+    {
+      "id": "germinal",
+      "metadata": {
+        "title": "Efficient generation of epitope-targeted antibodies with Germinal.",
+        "doi": "10.1038/s41587-026-03187-0",
+        "authorString": "Mille-Fragoso LS, Driscoll CL, Wang JN, Dai H, Widatalla T, Zhang JL, Zhang X, Rao B, Feng L, Hie BL, Gao XJ.",
+        "firstPublicationDate": "2026-06-23",
+        "pmcid": "PMC13366713"
+      },
+      "url": "https://doi.org/10.1038/s41587-026-03187-0",
+      "evidence_scope": "Publisher abstract, figure titles and data/code availability; full article body unavailable in the fetched publisher page, PMC full XML failed.",
+      "claim": "Antibody-specific sequence prior and structure co-optimization on user-specified frameworks; four targets, 43–101 tested designs per antigen reported. Does not establish performance of this repository adapter.",
+      "excerpts": [
+        {
+          "text": "Our method co-optimizes antibody structure and sequence by integrating a structure predictor with an antibody-specific protein language model to perform de novo design of functional complementarity-determining regions onto a user-specified structural framework. When tested against four diverse protein targets, Germinal designed functional antibodies across all targets and binder formats, testing only 43–101 designs for each antigen. Validated designs also exhibited robust expression in mammalian cells and high sequence and structural novelty. We provide open-source code and full computational and experimental protocols to facilitate wide adop",
+          "excerpt_truncated": true,
+          "source_text_sha256": "23dcccd75bbfba9d5bad878e795c31826d8edfa54ce90e19ddad8767f3ea00a5"
+        }
+      ]
+    },
+    {
+      "id": "aws_msk",
+      "metadata": {
+        "title": "Agent-Guided De Novo Design of Nanobody Binders Against a Novel Cancer Target",
+        "doi": "10.64898/2026.04.13.717816",
+        "firstPublicationDate": "2026-04-17",
+        "status": "preprint v1"
+      },
+      "url": "https://doi.org/10.64898/2026.04.13.717816",
+      "evidence_scope": "Previously archived author paper full text re-read; title/DOI found in current Europe PMC query.",
+      "claim": "288,000 computational designs, 100,000 yeast-display library, 116 selected for SPR, 46 reliable kinetic fits. 39.7% is conditional on prior selection, not the generated-library hit rate or an isolated Agent effect.",
+      "excerpts": [
+        {
+          "text": "116 enriched candidates advanced to SPR characterization, 46/116 (39.7%) produced reliable",
+          "excerpt_truncated": false,
+          "source_text_sha256": "c5fd4130c3f502043ff0f39c32e662ae9e2111f0a3916c12565131c6a65dfec3"
+        }
+      ]
+    },
+    {
+      "id": "negative_4_1bb",
+      "metadata": {
+        "title": "An iterative strategy to design 4-1BB agonist nanobodies de novo with generative AI models",
+        "doi": "10.1038/s41598-025-10241-5",
+        "pmcid": "PMC12259950"
+      },
+      "url": "https://doi.org/10.1038/s41598-025-10241-5",
+      "full_text_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12259950/fullTextXML",
+      "evidence_scope": "Public full article via Europe PMC",
+      "claim": "Computational improvement from 18,000 designs through 749 variants led to 80 selected sequences, but no sufficiently specific high-affinity hit; expression and nonspecific binding were practical obstacles.",
+      "excerpts": [
+        {
+          "text": "ELISA results aligned with prior electrophoretic analysis, confirming that most clones had low expression levels (Fig. 3a). None showed detectable binding to 4-1BB and acceptable expression levels. All tested VHH constructs exhibited high nonspecific binding to BSA (attributed to the structural properties of albumin family proteins; Fig. 3b) and moderate binding to S100P (Fig. 3c). This cross-reactivity suggested insufficient specificity for further investigation. A single clone, VHH 11, demonstrated weak binding to 4-1BB (Fig. 3d) with the average signal higher than the base signal. However, its signal intensity was 10 times lower than the positive control’s. Based on the above, we did not select any clone for a further characterization of the dissociation constants of the antigen-nanobody complex.",
+          "excerpt_truncated": false,
+          "source_text_sha256": "95512a9ced0306dc198e96e810a2d03935dea1166355b4a26b4dbfc44d4115c6"
+        }
+      ]
+    },
+    {
+      "id": "developability",
+      "metadata": {
+        "title": "Biophysical properties of the clinical-stage antibody landscape.",
+        "doi": "10.1073/pnas.1616408114",
+        "authorString": "Jain T, Sun T, Durand S, Hall A, Houston NR, Nett JH, Sharkey B, Bobrowicz B, Caffry I, Yu Y, Cao Y, Lynaugh H, Brown M, Baruah H, Gray LT, Krauland EM, Xu Y, Vásquez M, Wittrup KD.",
+        "firstPublicationDate": "2017-01-17",
+        "pmcid": "PMC5293111"
+      },
+      "url": "https://doi.org/10.1073/pnas.1616408114",
+      "evidence_scope": "Indexed primary abstract, not a reanalysis of underlying assays",
+      "claim": "137 clinical-stage antibodies were tested in a dozen biophysical assays. Binding alone does not define developability; IgG empirical limits cannot be imported as VHH hard gates.",
+      "excerpts": [
+        {
+          "text": " desired biological properties; however, achieving drug-like properties at the same time is an additional requirement that is receiving increased attention. In this work, we attempt to quantify the historical limits of acceptability for multiple biophysical metrics of \"developability.\" Amino acid sequences from 137 antibodies in advanced clinical stages, including 48 approved for therapeutic use, were collected and used to construct isotype-matched IgG1 antibodies, which were then expressed in mammalian cells. The resulting material for each source antibody was evaluated in a dozen biophysical property assays. The distributions of the observed metrics are used to empirically define boundaries of drug-like behavior that can represent practical guidelines for future antibody drug candidates."
+        }
+      ]
+    },
+    {
+      "id": "bindcraft",
+      "metadata": {
+        "title": "One-shot design of functional protein binders with BindCraft.",
+        "doi": "10.1038/s41586-025-09429-6",
+        "authorString": "Pacesa M, Nickel L, Schellhaas C, Schmidt J, Pyatova E, Kissling L, Barendse P, Choudhury J, Kapoor S, Alcaraz-Serna A, Cho Y, Ghamary KH, Vinué L, Yachnin BJ, Wollacott AM, Buckley S, Westphal AH, Lindhoud S, Georgeon S, Goverde CA, Hatzopoulos GN, Gönczy P, Muller YD, Schwank G, Swarts DC, Vecchio AJ, Schneider BL, Ovchinnikov S, Correia BE.",
+        "firstPublicationDate": "2025-08-27",
+        "pmcid": "PMC12507698"
+      },
+      "url": "https://doi.org/10.1038/s41586-025-09429-6",
+      "evidence_scope": "Indexed primary abstract",
+      "claim": "Reported 10–100% experimental success is for protein binder campaigns in that study; not evidence that the current BindCraft2 VHH adapter has equivalent yield.",
+      "excerpts": []
+    }
+  ],
+  "retrieval_limits": [
+    {
+      "key": "virtual_lab_repo",
+      "url": "https://raw.githubusercontent.com/zou-group/virtual-lab/main/README.md",
+      "error": "The read operation timed out"
+    },
+    {
+      "key": "germinal_repo",
+      "url": "https://raw.githubusercontent.com/SantiagoMille/germinal/main/README.md",
+      "error": "The read operation timed out"
+    },
+    {
+      "key": "iggm_repo",
+      "url": "https://raw.githubusercontent.com/TencentAI4S/IgGM/main/README.md",
+      "error": "The read operation timed out"
+    },
+    {
+      "key": "germinal_xml",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13366713/fullTextXML",
+      "error": "HTTP Error 500: "
+    }
+  ],
+  "note": "Brief evidence excerpts and retrieval provenance retained; temporary downloaded article/page text removed. No new experimental assays were performed."
+}
