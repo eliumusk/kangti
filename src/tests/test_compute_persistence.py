@@ -6,6 +6,25 @@ from compute.controller import Controller, ComputeError
 
 
 class PersistenceTests(unittest.TestCase):
+    def test_queued_request_cancel_survives_dead_submitter_and_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            marker = root / 'cancel'
+            controller = Controller(root / 'events.jsonl')
+            controller.register({'worker_id': 'w1', 'host': 'host', 'gpu_index': 0,
+                                 'gpu_uuid': 'gpu-1', 'capabilities': ['process'], 'free_mb': 24000})
+            controller.submit({'id': 'job-orphan', 'environment': {'KANGTI_JOB_CANCEL_FILE': str(marker)}})
+            controller.submit({'id': 'job-next'})
+            marker.touch()  # Sender is gone: no client cancel request follows.
+            restored = Controller(root / 'events.jsonl')
+            self.assertEqual(restored.lease('w1')['id'], 'job-next')
+            cancelled = restored.job('job-orphan')
+            self.assertEqual(cancelled['status'], 'cancelled')
+            self.assertIsNone(cancelled['lease_id'])
+            self.assertTrue(cancelled['cancel_requested'])
+            again = Controller(root / 'events.jsonl')
+            self.assertEqual(again.job('job-orphan')['status'], 'cancelled')
+
     def test_worker_observes_shared_cancellation_after_supervisor_loss(self):
         import threading
         import time

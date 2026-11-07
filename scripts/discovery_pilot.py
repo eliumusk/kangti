@@ -94,6 +94,24 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def drain_pool(client, state_path, timeout=30):
+    """Drain this session's dedicated pool even if a Lab subprocess died early."""
+    deadline = time.monotonic() + timeout
+    requested = set()
+    while True:
+        state = read_json(state_path)
+        active = [j['id'] for j in state['jobs'].values() if j['status'] in {'queued', 'running'}]
+        for jid in active:
+            client.call('/v1/jobs/cancel', {'id': jid})
+            requested.add(jid)
+        status = client.status()
+        if not any(status['jobs'].get(s, 0) for s in ('queued', 'running')):
+            return {'requested': sorted(requested), 'still_active': [], 'status': status}
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Dedicated pool still has active requests after cancellation')
+        time.sleep(.2)
+
+
 def run_arm(root, pair, arm, manifest):
     directory = root / f'pair-{pair:02d}' / arm
     directory.mkdir(parents=True, exist_ok=False)
@@ -106,7 +124,7 @@ def run_arm(root, pair, arm, manifest):
     endpoint = f'http://127.0.0.1:{port}'
     environment = os.environ | {'PYTHONPATH': str(ROOT / 'src'), 'PYTHONDONTWRITEBYTECODE': '1',
                                  'KANGTI_LAB_PARALLEL_EVALUATIONS': '2'}
-    controller = launcher = None
+    controller = launcher = client = None
     worker_record = workers_dir / f'{socket.gethostname()}-gpu{gpu}.json'
     campaign = directory / 'campaign'
     record = {'pair': pair, 'arm': arm, 'gpu': gpu, 'host': socket.gethostname(), 'status': 'starting',
@@ -198,14 +216,18 @@ def run_arm(root, pair, arm, manifest):
             for session in campaign.glob('launches/*'):
                 if (session / 'launch.json').is_file():
                     cleanup_session(session, campaign)
-        if worker_record.is_file():
-            stop_worker(argparse.Namespace(record=worker_record))
-        if controller is not None:
-            controller.terminate()
-            try:
-                controller.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                controller.kill()
+        try:
+            if client is not None:
+                write_json(directory / 'pool-drain.json', drain_pool(client, pool_dir / 'events.state.json'))
+        finally:
+            if worker_record.is_file():
+                stop_worker(argparse.Namespace(record=worker_record))
+            if controller is not None:
+                controller.terminate()
+                try:
+                    controller.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    controller.kill()
 
 
 def report_arm(directory, manifest):
@@ -214,7 +236,9 @@ def report_arm(directory, manifest):
         return record
     lab = Lab.open(directory / 'campaign')
     start = epoch(record.get('launch_started_at', record.get('started_at', record['created_at'])))
-    cutoff = min(start + manifest['seconds'], epoch(record.get('agent_exited_at', now())))
+    launch_path = Path(record['launch_dir']) / 'launch.json' if record.get('launch_dir') else None
+    launch = read_json(launch_path) if launch_path and launch_path.is_file() else {}
+    cutoff = min(start + manifest['seconds'], epoch(launch.get('finished_at') or record.get('agent_exited_at') or now()))
     from datetime import datetime, timezone
     boundary = boundary_at(lab.workspace.root, datetime.fromtimestamp(cutoff, timezone.utc).isoformat())
     state = lab.store.read_at(boundary)
@@ -241,19 +265,26 @@ def report_arm(directory, manifest):
     facts = Facts(lab, state)
     for cid in sorted(new_pass, key=lambda c: first_pass[c].created_at):
         row = discovery.compare(cid, history_refs)
+        submission = state.get(first_pass[cid].job_id)
+        prior_cutoff = submission.created_at if submission else first_pass[cid].created_at
         row.update(sequence=state[cid].sequence, seconds_to_pass=epoch(first_pass[cid].created_at) - start,
-                   nearest_prior_including_current=discovery.compare(cid, discovery.references(first_pass[cid].created_at)))
+                   nearest_pass_at_submission=discovery.compare(cid, discovery.references(prior_cutoff)))
         row['origins'] = facts.origins_for(state[cid])
         details.append(row)
     transcripts = transcript(list(lab.workspace.root.glob('launches/*/dsh-home/sessions/*/*/session.v4.jsonl*')), start, cutoff)
     transcripts.pop('commands', None)
     compute = read_json(directory / 'infrastructure/controller/events.state.json')
-    costs = {'requests': 0, 'lease_seconds': 0., 'queue_seconds': 0.}
+    costs = {'requests': len(compute['jobs']), 'leased_requests': 0, 'lease_seconds': 0., 'queue_seconds': 0.,
+             'active_at_shutdown': [], 'includes_cleanup': True}
+    cost_end = epoch(record.get('finished_at') or record.get('agent_exited_at') or now())
     for job in compute['jobs'].values():
+        if job['status'] in {'queued', 'running'}:
+            costs['active_at_shutdown'].append(job['id'])
+        queue_end = epoch(job.get('started_at') or job.get('finished_at') or record.get('finished_at') or now())
+        costs['queue_seconds'] += max(0, min(queue_end, cost_end) - epoch(job['submitted_at']))
         if not job.get('started_at'):
             continue
-        costs['requests'] += 1
-        costs['queue_seconds'] += max(0, epoch(job['started_at']) - epoch(job['submitted_at']))
+        costs['leased_requests'] += 1
         costs['lease_seconds'] += max(0, epoch(job.get('finished_at') or now()) - epoch(job['started_at']))
     valid_pass_profiles = [discovery.profile(cid) for cid in new_pass]
     numbered = [p for p in valid_pass_profiles if p is not None]
@@ -276,6 +307,7 @@ def report(root):
     rows = [report_arm(p.parent, manifest) for p in sorted(root.glob('pair-*/*/session.json'))
             if read_json(p).get('status') not in {'running', 'starting'}]
     value = {'at': now(), 'manifest': manifest, 'sessions': rows,
+             'analysis_revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
              'limitation': 'Three paired runs on one target; descriptive sequence differences are not biological families or statistical proof.'}
     write_json(root / 'analysis.json', value)
     lines = ['# 同历史 warm-start 反馈对照', '',

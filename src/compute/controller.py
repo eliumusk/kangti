@@ -120,6 +120,7 @@ class Controller:
             if worker["job_id"]:
                 raise ComputeError("busy worker cannot lease another job")
             while True:
+                self._reap_locked()
                 worker["last_seen"] = time.monotonic()
                 reserved_mb = self._reserved_memory_locked(worker)
                 for job in self.jobs.values():
@@ -220,6 +221,18 @@ class Controller:
                                  if key not in ("lease_id",)} for worker in self.workers.values()]}
 
     def _reap_locked(self):
+        # The submitting subprocess can be killed before its HTTP cancellation
+        # arrives. Workers monitor this marker only after leasing; the controller
+        # must also observe it for queued work, including after a restart.
+        for job in self.jobs.values():
+            if job['status'] != 'queued':
+                continue
+            marker = (job['request'].get('environment') or {}).get('KANGTI_JOB_CANCEL_FILE')
+            if marker and Path(marker).is_file():
+                job.update(status='cancelled', cancel_requested=True, finished_at=now(),
+                           result={'status': 'cancelled', 'reason': 'owner_cancellation_marker'})
+                self._event('cancel_requested', job_id=job['id'], reason='owner_cancellation_marker')
+                self.condition.notify_all()
         timestamp = time.monotonic()
         for worker in self.workers.values():
             if worker["state"] == "offline" or timestamp - worker["last_seen"] < 45:
