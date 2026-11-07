@@ -1,0 +1,301 @@
+{
+  "run": "runs/20261107-research-guide-feedback-2h-001",
+  "reviewed_at": "2026-11-07T13:06:30.164581+00:00",
+  "revision": "d85b19743b0afb283a3104e7e92723e8eab408ff",
+  "finished": {
+    "at": "2026-11-07T12:10:21.306384+00:00",
+    "sessions": 6,
+    "code_unchanged": true
+  },
+  "sessions": [
+    {
+      "pair": 1,
+      "arm": "discovery",
+      "status": "completed",
+      "new_evaluated_sequences": 125,
+      "new_pass_sequences": 37,
+      "new_pass_rate": 0.296,
+      "incomplete_evaluations": 0,
+      "input_issue_evaluations": [],
+      "historical_fail_now_pass": 0,
+      "minutes": 83.80396606524785,
+      "gpu_lease_hours": 1.0979469446341197,
+      "first_new_pass_minutes": 32.71410394906998,
+      "cdr_distance_to_initial_passes": {
+        "median": 3,
+        "min": 1,
+        "max": 6
+      },
+      "pass_origins": {
+        "imported:modified": 37
+      },
+      "numbered_passes": 37,
+      "feedback_tool_result_events": [
+        {
+          "minutes": 9.28,
+          "markers": [
+            "new_sequence_passes"
+          ]
+        }
+      ],
+      "provider_usage": {
+        "inputTokens": 319038,
+        "outputTokens": 37639,
+        "totalTokens": 6362693,
+        "cacheReadTokens": 6006016
+      }
+    },
+    {
+      "pair": 1,
+      "arm": "standard",
+      "status": "timeout",
+      "new_evaluated_sequences": 130,
+      "new_pass_sequences": 18,
+      "new_pass_rate": 0.13846153846153847,
+      "incomplete_evaluations": 4,
+      "input_issue_evaluations": [],
+      "historical_fail_now_pass": 0,
+      "minutes": 120.0,
+      "gpu_lease_hours": 1.3587532081868914,
+      "first_new_pass_minutes": 41.713785600662234,
+      "cdr_distance_to_initial_passes": {
+        "median": 4.0,
+        "min": 1,
+        "max": 13
+      },
+      "pass_origins": {
+        "mpnn:generated": 15,
+        "iggm:generated": 3
+      },
+      "numbered_passes": 18,
+      "feedback_tool_result_events": [],
+      "provider_usage": {
+        "inputTokens": 299112,
+        "outputTokens": 38550,
+        "totalTokens": 6474494,
+        "cacheReadTokens": 6136832
+      }
+    },
+    {
+      "pair": 2,
+      "arm": "discovery",
+      "status": "completed",
+      "new_evaluated_sequences": 60,
+      "new_pass_sequences": 34,
+      "new_pass_rate": 0.5666666666666667,
+      "incomplete_evaluations": 0,
+      "input_issue_evaluations": [],
+      "historical_fail_now_pass": 0,
+      "minutes": 115.82551060120265,
+      "gpu_lease_hours": 0.99260879834493,
+      "first_new_pass_minutes": 34.35141868193944,
+      "cdr_distance_to_initial_passes": {
+        "median": 11.0,
+        "min": 4,
+        "max": 14
+      },
+      "pass_origins": {
+        "mpnn:generated": 33,
+        "iggm:generated": 1
+      },
+      "numbered_passes": 34,
+      "feedback_tool_result_events": [
+        {
+          "minutes": 81.57,
+          "markers": [
+            "此前未登记",
+            "CDR1/2/3 编辑距离"
+          ]
+        },
+        {
+          "minutes": 82.29,
+          "markers": [
+            "此前未登记",
+            "CDR1/2/3 编辑距离"
+          ]
+        },
+        {
+          "minutes": 92.29,
+          "markers": [
+            "CDR1/2/3 编辑距离"
+          ]
+        }
+      ],
+      "provider_usage": {
+        "inputTokens": 827042,
+        "outputTokens": 129005,
+        "totalTokens": 16284815,
+        "cacheReadTokens": 15328768
+      }
+    },
+    {
+      "pair": 2,
+      "arm": "standard",
+      "status": "completed",
+      "new_evaluated_sequences": 76,
+      "new_pass_sequences": 25,
+      "new_pass_rate": 0.32894736842105265,
+      "incomplete_evaluations": 0,
+      "input_issue_evaluations": [],
+      "historical_fail_now_pass": 0,
+      "minutes": 113.04226118326187,
+      "gpu_lease_hours": 0.9591499010721842,
+      "first_new_pass_minutes": 12.620732430617014,
+      "cdr_distance_to_initial_passes": {
+        "median": 13,
+        "min": 2,
+        "max": 18
+      },
+      "pass_origins": {
+        "mpnn:generated": 13,
+        "iggm:generated": 1,
+        "imported:modified": 11
+      },
+      "numbered_passes": 25,
+      "feedback_tool_result_events": [],
+      "provider_usage": {
+        "inputTokens": 498323,
+        "outputTokens": 84443,
+        "totalTokens": 14039150,
+        "cacheReadTokens": 13456384
+      }
+    },
+    {
+      "pair": 3,
+      "arm": "discovery",
+      "status": "completed",
+      "new_evaluated_sequences": 75,
+      "new_pass_sequences": 52,
+      "new_pass_rate": 0.6933333333333334,
+      "incomplete_evaluations": 10,
+      "input_issue_evaluations": [],
+      "historical_fail_now_pass": 0,
+      "minutes": 103.10454511642456,
+      "gpu_lease_hours": 1.1256931404272714,
+      "first_new_pass_minutes": 17.734924868742624,
+      "cdr_distance_to_initial_passes": {
+        "median": 11.0,
+        "min": 2,
+        "max": 14
+      },
+      "pass_origins": {
+        "mpnn:generated": 48,
+        "iggm:generated": 4
+      },
+      "numbered_passes": 52,
+      "feedback_tool_result_events": [
+        {
+          "minutes": 3.74,
+          "markers": [
+            "total_cdr_edits"
+          ]
+        },
+        {
+          "minutes": 25.17,
+          "markers": [
+            "CDR1/2/3 编辑距离"
+          ]
+        },
+        {
+          "minutes": 25.39,
+          "markers": [
+            "total_cdr_edits",
+            "cdr_edit_distances"
+          ]
+        }
+      ],
+      "provider_usage": {
+        "inputTokens": 310893,
+        "outputTokens": 38583,
+        "totalTokens": 10320164,
+        "cacheReadTokens": 9970688
+      }
+    },
+    {
+      "pair": 3,
+      "arm": "standard",
+      "status": "completed",
+      "new_evaluated_sequences": 55,
+      "new_pass_sequences": 28,
+      "new_pass_rate": 0.509090909090909,
+      "incomplete_evaluations": 0,
+      "input_issue_evaluations": [],
+      "historical_fail_now_pass": 0,
+      "minutes": 62.038735417524975,
+      "gpu_lease_hours": 0.5837993262873755,
+      "first_new_pass_minutes": 26.949285900592805,
+      "cdr_distance_to_initial_passes": {
+        "median": 10.0,
+        "min": 1,
+        "max": 13
+      },
+      "pass_origins": {
+        "mpnn:generated": 28
+      },
+      "numbered_passes": 28,
+      "feedback_tool_result_events": [],
+      "provider_usage": {
+        "inputTokens": 234032,
+        "outputTokens": 17852,
+        "totalTokens": 4901100,
+        "cacheReadTokens": 4649216
+      }
+    }
+  ],
+  "arms": {
+    "standard": {
+      "new_pass_sum": 71,
+      "new_evaluated_sum": 261,
+      "pooled_pass_rate": 0.2720306513409962,
+      "unique_pass_sequences_across_repetitions": 71,
+      "unique_exact_cdr_tuples_across_repetitions": 65,
+      "gpu_lease_hours": 2.901702435546451,
+      "passes_per_gpu_lease_hour": 24.468394529444303,
+      "incomplete_evaluation_records": 4,
+      "provider_usage": {
+        "inputTokens": 1031467,
+        "outputTokens": 140845,
+        "totalTokens": 25414744,
+        "cacheReadTokens": 24242432
+      },
+      "bash_calls": 439
+    },
+    "discovery": {
+      "new_pass_sum": 123,
+      "new_evaluated_sum": 260,
+      "pooled_pass_rate": 0.47307692307692306,
+      "unique_pass_sequences_across_repetitions": 123,
+      "unique_exact_cdr_tuples_across_repetitions": 123,
+      "gpu_lease_hours": 3.216248883406321,
+      "passes_per_gpu_lease_hour": 38.243309040726665,
+      "incomplete_evaluation_records": 10,
+      "provider_usage": {
+        "inputTokens": 1456973,
+        "outputTokens": 205227,
+        "totalTokens": 32967672,
+        "cacheReadTokens": 31305472
+      },
+      "bash_calls": 559
+    }
+  },
+  "infrastructure": {
+    "totals": {
+      "requests": 313,
+      "unique_requests": 313,
+      "workers": 6,
+      "unique_workers": 6,
+      "anomalies": 0
+    },
+    "gpu_after": "0, 0 %, 1 MiB\n1, 0 %, 1 MiB\n2, 0 %, 1 MiB\n3, 0 %, 1 MiB\n4, 0 %, 1 MiB\n5, 0 %, 1 MiB\n6, 0 %, 1 MiB\n7, 0 %, 1 MiB\n",
+    "all_pools_drained": true
+  },
+  "limitations": [
+    "Single target, three paired repetitions; sequences are not independent experimental replicates.",
+    "Two arms share the new prompt; this is not an isolated prompt-effect experiment.",
+    "Feedback treatment includes display and supplement, not just the novelty field.",
+    "CDR distances and exact CDR tuple counts are not biological family counts.",
+    "Pass rate denominator is new sequences with at least one complete pass/fail; incomplete records reported separately.",
+    "GPU lease occupancy includes setup/IO, not kernel utilization; provider usage not converted to dollar cost.",
+    "Agent scientific explanations and family claims have not been established by independent evidence."
+  ]
+}
