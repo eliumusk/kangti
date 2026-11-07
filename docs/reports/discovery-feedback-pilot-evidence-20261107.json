@@ -1,0 +1,723 @@
+{
+  "at": "2026-11-07T09:08:20.555116+00:00",
+  "run_directory": "/data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001",
+  "experimental_code_revision": "0ac21f2694fe6c37b0ec971184ac6da62d78c638",
+  "code_unchanged_during_experiment": true,
+  "analysis_revision": "649fca2829d60dce35ac3245d64cda693df3a422",
+  "source_boundary": {
+    "sequence": 3161,
+    "sha256": "ffba4a545a1b733432852f928a17a0ad77f71049fb0f83e25b599fa6538b6f87"
+  },
+  "history_scope_sha256": "a115f70d37d7766e321e62b045ca7e8052b4c4a547c7e2c3ac5bf494790994ba",
+  "sessions": [
+    {
+      "pair": 1,
+      "arm": "discovery",
+      "status": "timeout",
+      "elapsed_seconds": 1800.0,
+      "boundary": {
+        "sequence": 1165,
+        "sha256": "f309d11cd4e87d4c9c184c7df5db781f64e394f55bd15fa7c85576fb5272e945"
+      },
+      "new_evaluated_sequences": 23,
+      "new_pass_sequences": 7,
+      "new_pass_rate": 0.30434782608695654,
+      "historical_fail_now_pass": 0,
+      "input_issue_evaluations": [],
+      "incomplete_evaluations": 0,
+      "cdr_observations": {
+        "numbered_new_pass_sequences": 7,
+        "distinct_exact_cdr_tuples": 7,
+        "numbering_missing": 0,
+        "not_a_family_count": true
+      },
+      "compute": {
+        "requests": 18,
+        "leased_requests": 18,
+        "lease_seconds": 843.5721671581268,
+        "queue_seconds": 618.9044241905212,
+        "active_at_shutdown": [],
+        "includes_cleanup": true
+      },
+      "history_sha256": "a115f70d37d7766e321e62b045ca7e8052b4c4a547c7e2c3ac5bf494790994ba",
+      "prompt_sha256": "312759901a9ac3f0aa1593de7a37b25cffa6b74961348756c83599cce5c70e93",
+      "cdr_distances_to_frozen_pass": {
+        "values": [
+          4,
+          3,
+          3,
+          2,
+          1,
+          2,
+          3
+        ],
+        "median": 3,
+        "range": [
+          1,
+          4
+        ]
+      },
+      "interaction_counts": {
+        "history_queries": 4,
+        "explicit_json": 38,
+        "results_queries": 11,
+        "traceback_results": 5,
+        "feedback_deliveries": 5,
+        "raw_journal_reads": 1
+      },
+      "pass_first_origins": {
+        "iggm": 5,
+        "mpnn": 2
+      },
+      "job_errors": [
+        {
+          "id": "job-51dcc650f25643d4",
+          "operation": "structure.prepare",
+          "kind": "invalid_input",
+          "message": "model_index is outside input structure"
+        },
+        {
+          "id": "job-87544cdd3e0f4a3a",
+          "operation": "structure.prepare",
+          "kind": "invalid_input",
+          "message": "Input chain B is missing"
+        },
+        {
+          "id": "job-46c817c699864a8c",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-01/discovery/campaign/artifacts/evaluation/2d89e22938217bbeaff081c767a32bc153247e95fb61cea598eb4c973c09663d/attempt-01/logs"
+        }
+      ]
+    },
+    {
+      "pair": 1,
+      "arm": "standard",
+      "status": "timeout",
+      "elapsed_seconds": 1800.0,
+      "boundary": {
+        "sequence": 1541,
+        "sha256": "177ac3b6dd036e1b9ca88272e8730d32edd753274eac118223e0f94f8ecb21a1"
+      },
+      "new_evaluated_sequences": 15,
+      "new_pass_sequences": 6,
+      "new_pass_rate": 0.4,
+      "historical_fail_now_pass": 0,
+      "input_issue_evaluations": [],
+      "incomplete_evaluations": 0,
+      "cdr_observations": {
+        "numbered_new_pass_sequences": 6,
+        "distinct_exact_cdr_tuples": 6,
+        "numbering_missing": 0,
+        "not_a_family_count": true
+      },
+      "compute": {
+        "requests": 27,
+        "leased_requests": 27,
+        "lease_seconds": 1020.5312666893005,
+        "queue_seconds": 388.78898334503174,
+        "active_at_shutdown": [],
+        "includes_cleanup": true
+      },
+      "history_sha256": "a115f70d37d7766e321e62b045ca7e8052b4c4a547c7e2c3ac5bf494790994ba",
+      "prompt_sha256": "88c2c2cfe53cac5f248ef4dca0f42728a1e1bc70fd622244cc7ae54f3ae2fac0",
+      "cdr_distances_to_frozen_pass": {
+        "values": [
+          3,
+          2,
+          2,
+          1,
+          3,
+          1
+        ],
+        "median": 2.0,
+        "range": [
+          1,
+          3
+        ]
+      },
+      "interaction_counts": {
+        "history_queries": 3,
+        "raw_journal_reads": 3,
+        "results_queries": 13,
+        "traceback_results": 2,
+        "explicit_json": 12
+      },
+      "pass_first_origins": {
+        "mpnn": 6
+      },
+      "job_errors": [
+        {
+          "id": "job-e14757a5f6ff4396",
+          "operation": "evaluate.v4",
+          "kind": "invalid_input",
+          "message": "Candidate cand-3e0636a657dafba26f853560 has no structure; use structure repack/prepare"
+        },
+        {
+          "id": "job-ab879875bafe43f2",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-01/standard/campaign/artifacts/evaluation/dfe0f26b00716ae1a4fa44c06096f2efff5d9e9e6d804d442c52447a20e645af/attempt-01/logs"
+        },
+        {
+          "id": "job-6a856185fc584e17",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-01/standard/campaign/artifacts/evaluation/3bfad7f637c3e0b20236dbcb103ba4fcdb98f66b4680154c665016ee29ec1b65/attempt-01/logs"
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "arm": "discovery",
+      "status": "timeout",
+      "elapsed_seconds": 1800.0,
+      "boundary": {
+        "sequence": 1410,
+        "sha256": "bc47a38b142c891e30facd253c1d7df9e1ee680291a5e783845227dfcf55bc4f"
+      },
+      "new_evaluated_sequences": 21,
+      "new_pass_sequences": 11,
+      "new_pass_rate": 0.5238095238095238,
+      "historical_fail_now_pass": 0,
+      "input_issue_evaluations": [],
+      "incomplete_evaluations": 0,
+      "cdr_observations": {
+        "numbered_new_pass_sequences": 11,
+        "distinct_exact_cdr_tuples": 11,
+        "numbering_missing": 0,
+        "not_a_family_count": true
+      },
+      "compute": {
+        "requests": 18,
+        "leased_requests": 18,
+        "lease_seconds": 830.16557264328,
+        "queue_seconds": 532.6769678592682,
+        "active_at_shutdown": [],
+        "includes_cleanup": true
+      },
+      "history_sha256": "a115f70d37d7766e321e62b045ca7e8052b4c4a547c7e2c3ac5bf494790994ba",
+      "prompt_sha256": "44a56e796f8872f99fb64b6da865a3f1d84d6f1dda90e7b8536952eea639320a",
+      "cdr_distances_to_frozen_pass": {
+        "values": [
+          1,
+          1,
+          1,
+          2,
+          1,
+          2,
+          1,
+          1,
+          2,
+          2,
+          1
+        ],
+        "median": 1,
+        "range": [
+          1,
+          2
+        ]
+      },
+      "interaction_counts": {
+        "explicit_json": 12,
+        "history_queries": 5,
+        "feedback_deliveries": 3,
+        "results_queries": 4,
+        "traceback_results": 1
+      },
+      "pass_first_origins": {
+        "mpnn": 11
+      },
+      "job_errors": [
+        {
+          "id": "job-69f3e5b571c24a17",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-02/discovery/campaign/artifacts/evaluation/e380d62aecd2f0403fb0e27bab99b76066d63594524f29445d811d2fd8d2bdb0/attempt-01/logs"
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "arm": "standard",
+      "status": "completed",
+      "elapsed_seconds": 1272.9619851112366,
+      "boundary": {
+        "sequence": 913,
+        "sha256": "ba1ca19e874d614cbc0d35b212b3028205c1a0bc40a2433cfbfc36c5b8e93804"
+      },
+      "new_evaluated_sequences": 12,
+      "new_pass_sequences": 9,
+      "new_pass_rate": 0.75,
+      "historical_fail_now_pass": 0,
+      "input_issue_evaluations": [],
+      "incomplete_evaluations": 0,
+      "cdr_observations": {
+        "numbered_new_pass_sequences": 9,
+        "distinct_exact_cdr_tuples": 9,
+        "numbering_missing": 0,
+        "not_a_family_count": true
+      },
+      "compute": {
+        "requests": 8,
+        "leased_requests": 8,
+        "lease_seconds": 397.7965090274811,
+        "queue_seconds": 333.0232858657837,
+        "active_at_shutdown": [],
+        "includes_cleanup": true
+      },
+      "history_sha256": "a115f70d37d7766e321e62b045ca7e8052b4c4a547c7e2c3ac5bf494790994ba",
+      "prompt_sha256": "80a69feb0caa4c08074874cf5b14246a3d49de78d7776a4fe7a5f5d3f4f57d4e",
+      "cdr_distances_to_frozen_pass": {
+        "values": [
+          11,
+          10,
+          10,
+          11,
+          12,
+          11,
+          10,
+          10,
+          12
+        ],
+        "median": 11,
+        "range": [
+          10,
+          12
+        ]
+      },
+      "interaction_counts": {
+        "history_queries": 6,
+        "results_queries": 2,
+        "explicit_json": 26,
+        "traceback_results": 4,
+        "raw_journal_reads": 2,
+        "json_parse_error_results": 1
+      },
+      "pass_first_origins": {
+        "mpnn": 9
+      },
+      "job_errors": []
+    },
+    {
+      "pair": 3,
+      "arm": "discovery",
+      "status": "timeout",
+      "elapsed_seconds": 1800.0,
+      "boundary": {
+        "sequence": 1930,
+        "sha256": "315df0bf609b2141bcb22c2ac5dff2db0ffc668808877b149a6ddc294a1df5a3"
+      },
+      "new_evaluated_sequences": 0,
+      "new_pass_sequences": 0,
+      "new_pass_rate": null,
+      "historical_fail_now_pass": 0,
+      "input_issue_evaluations": [],
+      "incomplete_evaluations": 0,
+      "cdr_observations": {
+        "numbered_new_pass_sequences": 0,
+        "distinct_exact_cdr_tuples": 0,
+        "numbering_missing": 0,
+        "not_a_family_count": true
+      },
+      "compute": {
+        "requests": 8,
+        "leased_requests": 6,
+        "lease_seconds": 1363.5001299381256,
+        "queue_seconds": 4490.233400821686,
+        "active_at_shutdown": [
+          "job-8b279cd3b80d49e0"
+        ],
+        "includes_cleanup": true
+      },
+      "history_sha256": "a115f70d37d7766e321e62b045ca7e8052b4c4a547c7e2c3ac5bf494790994ba",
+      "prompt_sha256": "06eea63e65f0db685a534112359b96e180bbf782e2696e2e9d4357386cf22108",
+      "cdr_distances_to_frozen_pass": {
+        "values": [],
+        "median": null,
+        "range": null
+      },
+      "interaction_counts": {
+        "history_queries": 4,
+        "feedback_deliveries": 5,
+        "results_queries": 4,
+        "explicit_compact": 8,
+        "explicit_json": 2,
+        "json_parse_error_results": 1,
+        "traceback_results": 2
+      },
+      "pass_first_origins": {},
+      "job_errors": [
+        {
+          "id": "job-0a0f77fcc98046f2",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-03/discovery/campaign/artifacts/evaluation/8fb4a2b4db0bd0f69cf82aab576e5125c41699abe45dfed6d07777fcd6f7091b/attempt-01/logs"
+        },
+        {
+          "id": "job-024f8ae302634e2a",
+          "operation": "generate.germinal",
+          "kind": "cancelled",
+          "message": "Germinal ended with status cancelled"
+        },
+        {
+          "id": "job-fb164754ed4842bf",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-03/discovery/campaign/artifacts/evaluation/14a776bc665d5cd5f9380149c7d532c13afb3c6e9158ba91b8a68dee1c98a983/attempt-01/logs"
+        }
+      ]
+    },
+    {
+      "pair": 3,
+      "arm": "standard",
+      "status": "timeout",
+      "elapsed_seconds": 1800.0,
+      "boundary": {
+        "sequence": 1234,
+        "sha256": "c431109f31a694c12ccc44b7c2ae858b51f382ad595b107423e0ed6f3660d0f8"
+      },
+      "new_evaluated_sequences": 20,
+      "new_pass_sequences": 14,
+      "new_pass_rate": 0.7,
+      "historical_fail_now_pass": 0,
+      "input_issue_evaluations": [],
+      "incomplete_evaluations": 0,
+      "cdr_observations": {
+        "numbered_new_pass_sequences": 14,
+        "distinct_exact_cdr_tuples": 14,
+        "numbering_missing": 0,
+        "not_a_family_count": true
+      },
+      "compute": {
+        "requests": 18,
+        "leased_requests": 18,
+        "lease_seconds": 737.5519454479218,
+        "queue_seconds": 358.7243115901947,
+        "active_at_shutdown": [],
+        "includes_cleanup": true
+      },
+      "history_sha256": "a115f70d37d7766e321e62b045ca7e8052b4c4a547c7e2c3ac5bf494790994ba",
+      "prompt_sha256": "aff275b225d2d5c89d0390f4340bacf03d609c707195fde38d94448708de9896",
+      "cdr_distances_to_frozen_pass": {
+        "values": [
+          5,
+          10,
+          10,
+          12,
+          12,
+          11,
+          11,
+          11,
+          16,
+          13,
+          12,
+          11,
+          10,
+          11
+        ],
+        "median": 11.0,
+        "range": [
+          5,
+          16
+        ]
+      },
+      "interaction_counts": {
+        "history_queries": 2,
+        "results_queries": 8,
+        "explicit_json": 6,
+        "explicit_compact": 1
+      },
+      "pass_first_origins": {
+        "iggm": 1,
+        "mpnn": 13
+      },
+      "job_errors": [
+        {
+          "id": "job-d7b436eb10484dd7",
+          "operation": "generate.mpnn",
+          "kind": "invalid_input",
+          "message": "invalid literal for int() with base 10: 'cdr'"
+        },
+        {
+          "id": "job-f8a5f24bde0642b8",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-03/standard/campaign/artifacts/evaluation/3057f4f25a7e3b831b191fcb30693e4ed91f857ddb2021a36ba63f688b01fb2b/attempt-01/logs"
+        },
+        {
+          "id": "job-e10681b74a584c71",
+          "operation": "evaluate.v4",
+          "kind": "cancelled",
+          "message": "Tool cancelled; inspect /data/fenyiliu/kangti/runs/20261107-discovery-feedback-paired-001/pair-03/standard/campaign/artifacts/evaluation/f3750179e33131e2f689850d2440083c23ffac3da5ccb1c89bff15ccc457f954/attempt-01/logs"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "standard": {
+      "new_evaluated_per_session_sum": 47,
+      "new_pass_per_session_sum": 29,
+      "distinct_new_pass_sequences_across_repeats": 29,
+      "cdr_distance_median_across_pass_results": 11,
+      "gpu_lease_hours": 0.5988554781013065,
+      "bash_calls": 205,
+      "data_handling_regex_calls": 74
+    },
+    "discovery": {
+      "new_evaluated_per_session_sum": 44,
+      "new_pass_per_session_sum": 18,
+      "distinct_new_pass_sequences_across_repeats": 17,
+      "cdr_distance_median_across_pass_results": 2.0,
+      "gpu_lease_hours": 0.8436771860387591,
+      "bash_calls": 191,
+      "data_handling_regex_calls": 61
+    }
+  },
+  "infrastructure_audit": {
+    "scope": "Local generic-process pools only; no restart, resident-model, cross-node or saturated shared-pool probe.",
+    "sessions": [
+      {
+        "session": "pair-01/discovery",
+        "gpu": 1,
+        "worker_count": 1,
+        "request_count": 18,
+        "request_statuses": {
+          "completed": 18
+        },
+        "tool_requests": {
+          "af3": 17,
+          "iggm": 1
+        },
+        "lease_starts": 18,
+        "completion_events": 18,
+        "max_overlapping_leases": 1,
+        "duplicate_start_job_ids": [],
+        "lease_id_count": 18,
+        "worker_final_states": [
+          "offline"
+        ],
+        "worker_record_status": "stopped",
+        "heartbeat_distinct_samples": 361,
+        "observed_max_unchanged_heartbeat_seconds": 0,
+        "cancel_requested": 0,
+        "cancelled_after_lease": 0,
+        "owned_process_exists": {
+          "controller": false,
+          "worker": false,
+          "launcher": false
+        },
+        "anomalies": []
+      },
+      {
+        "session": "pair-01/standard",
+        "gpu": 0,
+        "worker_count": 1,
+        "request_count": 27,
+        "request_statuses": {
+          "completed": 26,
+          "cancelled": 1
+        },
+        "tool_requests": {
+          "af3": 27
+        },
+        "lease_starts": 27,
+        "completion_events": 27,
+        "max_overlapping_leases": 1,
+        "duplicate_start_job_ids": [],
+        "lease_id_count": 27,
+        "worker_final_states": [
+          "offline"
+        ],
+        "worker_record_status": "stopped",
+        "heartbeat_distinct_samples": 361,
+        "observed_max_unchanged_heartbeat_seconds": 0,
+        "cancel_requested": 0,
+        "cancelled_after_lease": 1,
+        "owned_process_exists": {
+          "controller": false,
+          "worker": false,
+          "launcher": false
+        },
+        "anomalies": []
+      },
+      {
+        "session": "pair-02/discovery",
+        "gpu": 2,
+        "worker_count": 1,
+        "request_count": 18,
+        "request_statuses": {
+          "completed": 18
+        },
+        "tool_requests": {
+          "af3": 18
+        },
+        "lease_starts": 18,
+        "completion_events": 18,
+        "max_overlapping_leases": 1,
+        "duplicate_start_job_ids": [],
+        "lease_id_count": 18,
+        "worker_final_states": [
+          "offline"
+        ],
+        "worker_record_status": "stopped",
+        "heartbeat_distinct_samples": 361,
+        "observed_max_unchanged_heartbeat_seconds": 0,
+        "cancel_requested": 0,
+        "cancelled_after_lease": 0,
+        "owned_process_exists": {
+          "controller": false,
+          "worker": false,
+          "launcher": false
+        },
+        "anomalies": []
+      },
+      {
+        "session": "pair-02/standard",
+        "gpu": 3,
+        "worker_count": 1,
+        "request_count": 8,
+        "request_statuses": {
+          "completed": 8
+        },
+        "tool_requests": {
+          "af3": 8
+        },
+        "lease_starts": 8,
+        "completion_events": 8,
+        "max_overlapping_leases": 1,
+        "duplicate_start_job_ids": [],
+        "lease_id_count": 8,
+        "worker_final_states": [
+          "offline"
+        ],
+        "worker_record_status": "stopped",
+        "heartbeat_distinct_samples": 255,
+        "observed_max_unchanged_heartbeat_seconds": 0,
+        "cancel_requested": 0,
+        "cancelled_after_lease": 0,
+        "owned_process_exists": {
+          "controller": false,
+          "worker": false,
+          "launcher": false
+        },
+        "anomalies": []
+      },
+      {
+        "session": "pair-03/discovery",
+        "gpu": 5,
+        "worker_count": 1,
+        "request_count": 8,
+        "request_statuses": {
+          "completed": 3,
+          "cancelled": 4,
+          "queued": 1
+        },
+        "tool_requests": {
+          "af3": 6,
+          "iggm": 1,
+          "germinal": 1
+        },
+        "lease_starts": 6,
+        "completion_events": 6,
+        "max_overlapping_leases": 1,
+        "duplicate_start_job_ids": [],
+        "lease_id_count": 6,
+        "worker_final_states": [
+          "offline"
+        ],
+        "worker_record_status": "stopped",
+        "heartbeat_distinct_samples": 361,
+        "observed_max_unchanged_heartbeat_seconds": 0,
+        "cancel_requested": 1,
+        "cancelled_after_lease": 3,
+        "owned_process_exists": {
+          "controller": false,
+          "worker": false,
+          "launcher": false
+        },
+        "anomalies": [
+          {
+            "job": "job-8b279cd3b80d49e0",
+            "issue": "never_leased",
+            "status": "queued"
+          }
+        ]
+      },
+      {
+        "session": "pair-03/standard",
+        "gpu": 4,
+        "worker_count": 1,
+        "request_count": 18,
+        "request_statuses": {
+          "completed": 17,
+          "cancelled": 1
+        },
+        "tool_requests": {
+          "af3": 17,
+          "iggm": 1
+        },
+        "lease_starts": 18,
+        "completion_events": 18,
+        "max_overlapping_leases": 1,
+        "duplicate_start_job_ids": [],
+        "lease_id_count": 18,
+        "worker_final_states": [
+          "offline"
+        ],
+        "worker_record_status": "stopped",
+        "heartbeat_distinct_samples": 361,
+        "observed_max_unchanged_heartbeat_seconds": 0,
+        "cancel_requested": 0,
+        "cancelled_after_lease": 1,
+        "owned_process_exists": {
+          "controller": false,
+          "worker": false,
+          "launcher": false
+        },
+        "anomalies": []
+      }
+    ],
+    "totals": {
+      "requests": 97,
+      "unique_requests": 97,
+      "workers": 6,
+      "unique_workers": 6,
+      "anomalies": 1
+    },
+    "gpu_after": "0, 0 %, 1 MiB\n1, 0 %, 1 MiB\n2, 0 %, 1 MiB\n3, 0 %, 1 MiB\n4, 0 %, 1 MiB\n5, 0 %, 1 MiB\n6, 0 %, 1 MiB\n7, 0 %, 1 MiB\n"
+  },
+  "queued_cancellation_fix_replay": {
+    "at": "2026-11-07T09:01:38.035247+00:00",
+    "source_state_sha256": "1c418db844a595a4ce27eb6da834f2acd8698d43c070e793773a6b67b625a3f5",
+    "original_request_id": "job-8b279cd3b80d49e0",
+    "before": "queued",
+    "after": "cancelled",
+    "lease_id": null,
+    "reason": "owner_cancellation_marker",
+    "http_status_snapshot": {
+      "completed": 3,
+      "cancelled": 5
+    },
+    "method": "Real HTTP controller loaded a temporary copy of the captured state; no worker or scientific computation started.",
+    "original_state_unchanged": true
+  },
+  "tests": {
+    "implementation_full_suite": {
+      "count": 229,
+      "seconds": 28.106
+    },
+    "post_run_cancellation_fix_full_suite": {
+      "count": 231,
+      "seconds": 29.05
+    },
+    "post_run_accounting_targeted_tests": 2
+  },
+  "limitations": [
+    "Single CEP164 target, 3 paired warm-start trials, 30 minutes max; no claim of statistical superiority.",
+    "Only local generic workers and dedicated one-GPU controllers observed; no restart/cross-node/resident-model/shared multiworker stress experiment.",
+    "Levenshtein distances on independently numbered CDRs are descriptive, not a family definition or V4 change.",
+    "Token usage not extracted; no total financial cost claim.",
+    "Original at-exit reports and controller state retained. Accounting after shutdown includes queued requests and request-time reference boundaries without changing scientific outcomes."
+  ]
+}
