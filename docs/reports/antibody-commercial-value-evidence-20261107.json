@@ -1,0 +1,81 @@
+{
+  "summary": {
+    "unique_new_pass_sequences": 182,
+    "overlap_between_arms": 12,
+    "length_distribution": {
+      "117": 182
+    },
+    "cdr_length_patterns": {
+      "(7, 7, 12)": 182
+    },
+    "full_sequence_edits_to_seed": {
+      "min": 1,
+      "median": 13.0,
+      "max": 57
+    },
+    "same_framework_as_seed": 167,
+    "contains_GRA_in_CDR3": 181,
+    "CDR3_ends_Y": 180,
+    "unique_cdr_triples": 176,
+    "seed_metrics": [
+      {
+        "binder_near_hotspot": true,
+        "cdr3_hotspot_contacts": 4,
+        "clashes": 0,
+        "external_iptm": 0.86,
+        "external_pae": 5.2027,
+        "external_plddt": 0.8819,
+        "external_ptm": 0.87,
+        "interface_hbonds": 15.0,
+        "interface_hydrophobicity": 45.45,
+        "interface_shape_comp": 0.63,
+        "ipsae": 0.7702,
+        "pdockq2": 0.4035,
+        "percent_interface_cdr": 0.6364,
+        "sc_rmsd": 2.26,
+        "surface_hydrophobicity": 0.36
+      }
+    ],
+    "metric_distributions_first_listed_pass": {
+      "external_iptm": {
+        "min": 0.78,
+        "median": 0.83,
+        "max": 0.88
+      },
+      "pdockq2": {
+        "min": 0.2301,
+        "median": 0.377,
+        "max": 0.7178
+      },
+      "ipsae": {
+        "min": 0.5233,
+        "median": 0.7235,
+        "max": 0.8
+      },
+      "interface_shape_comp": {
+        "min": 0.6,
+        "median": 0.65,
+        "max": 0.74
+      },
+      "surface_hydrophobicity": {
+        "min": 0.31,
+        "median": 0.37,
+        "max": 0.4
+      },
+      "sc_rmsd": {
+        "min": 1.41,
+        "median": 2.18,
+        "max": 5.03
+      }
+    }
+  },
+  "seed_cdrs": {
+    "cdr1": "GSSHFNS",
+    "cdr2": "ISNDGVT",
+    "cdr3": "NAVAVAGRAFSY"
+  },
+  "evaluation_selection": "First recorded pass in the ordered session analysis (pair, arm); not necessarily earliest across parallel sessions, not the best of repeat evaluations.",
+  "meaning": "Sequence and fixed-V4 evidence only. Framework identity independently verified by candidate-specific/seed-specific IMGT positions and insertion labels. No experimental binding, function, independent epitope or commercial rights inferred.",
+  "details": "runs/20261107-research-guide-feedback-2h-001/commercial-sequence-audit.json",
+  "table": "runs/20261107-research-guide-feedback-2h-001/commercial-sequence-audit.csv"
+}
