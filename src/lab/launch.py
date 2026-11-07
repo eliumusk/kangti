@@ -79,7 +79,7 @@ def build_prompt(lab, task, timeout_seconds):
         template += '\n\n' + (ROOT / 'docs/prompts/discovery-feedback.md').read_text()
     from .history import History
     experience = History(lab).brief()
-    return (template + "\n\n当前任务合同：\n```json\n" + json.dumps({
+    return (template + "\n\n本轮研究条件：\n```json\n" + json.dumps({
         "campaign": asdict(lab.campaign), "seed": "inputs/seed-complex.pdb",
         "timeout_seconds": timeout_seconds, "lab": str(lab.workspace.root / ".bin/lab"),
         "target_experience": experience,

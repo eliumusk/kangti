@@ -53,3 +53,7 @@
 已观察到一个提前结束：实验组配对 1 只读 summary/target 后输出“Contract read. Now checking job state and shared history.”，随后模型返回 stop，退出码 0；没有 Experiment、候选生成、评价或科学 Job。原始状态仍保留 completed，额外启动核查标记 `empty_completion=true`，不能当作完成了科研任务。未追加重跑或从结果中剔除。其他五条会话继续运行，已有真实科学调用。
 
 当前还没有两小时结果，不将启动成功写成科学改进。延长预算能检验更多反馈后的行动，但不能保证 Agent 持续工作、产出更独立候选或得出统计显著结论。
+
+### 后续状态：按用户要求中止
+
+北京时间 2026-11-07 18:05，用户要求放弃本次旧提示词实验，直接采用其提供的新研究指南重新做对照。监督器于 18:05:37 完成收尾，六个计算池均已排空，GPU 已释放；原日志和 `interruption.json` 保留。此运行不再作为完整两小时试验报告效果。替代试验方案见 [新研究指南下的反馈对照](../design/research-guide-feedback-pilot-20261107.md)。

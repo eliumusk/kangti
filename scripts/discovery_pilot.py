@@ -68,11 +68,11 @@ def prepare(root, source, cutoff, seconds, pairs):
 
 ## 本轮条件
 
-你是一个新的 warm-start 会话，已提供同靶点一次完整探索的冻结事实。先查询 lab show history，
-复用有依据的候选/结构/评价与失败观察，再根据当前证据选择下一步。历史不在本 campaign 的输入，
-需要时通过 import --kind history 显式导入并评价；历史已有序列不算本轮新发现。
-本轮预算 {seconds} 秒，包含查询、排队、计算和收尾。可利用公共资料，不能读取其他会话结果。
-独立任务可提交计算池。外层在退出时保存边界并取消未结束任务，超预算结果不计本轮成果。
+本轮是新的 warm-start 会话，预算 {seconds} 秒，包含查询、排队、计算和收尾。
+研究起点为提供的 seed 和同靶点一次探索的历史快照，可通过 `lab show history` 查询。
+采用历史对象时，通过 `lab import --kind history` 导入后按当前 V4 评价。
+公开资料可用；本轮共享经验以启动时提供的历史快照为范围。
+独立任务可交给计算池并行处理。会话结束时，平台保存本轮记录并取消未完成任务。
 '''
     (root / 'task.md').write_text(task)
     manifest = {'created_at': now(), 'status': 'prepared', 'target': lab.campaign.target,
