@@ -258,7 +258,7 @@ def main(argv=None):
                 result['result'] = submission['result']
         if output_format in {'brief', 'table'}:
             for message in notices(result):
-                print(message)
+                print(message, file=sys.stderr)
         if output_format == "table":
             print(table(result))
         elif output_format == 'brief':

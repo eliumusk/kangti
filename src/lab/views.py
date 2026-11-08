@@ -107,10 +107,10 @@ def table(value):
     if isinstance(value, dict):
         summary = value.get('summary') or value.get('passed_summary') or {}
         if summary.get('headline'):
-            headers.extend([summary['headline'], *summary.get('messages', [])])
+            headers.append(summary['headline'])
         if value.get('unverified_historical_notes'):
             notes = value['unverified_historical_notes']
-            headers.extend([notes['warning'], json.dumps(notes['items'], ensure_ascii=False)])
+            headers.append(f"{notes['warning']} ({len(notes['items'])} items; query JSON for the full list)")
     rows = value if isinstance(value, list) else value.get('rows', value.get('jobs', [value])) if isinstance(value, dict) else [value]
     if not rows:
         return '\n'.join(headers + ['(empty)'])
