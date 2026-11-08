@@ -1,4 +1,5 @@
 """Load the one configuration and the selected antigen/site."""
+import tomllib
 from pathlib import Path
 
 from kernel.utils import inside, read_json
@@ -7,10 +8,6 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_config():
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        from vendor import tomli as tomllib
     return tomllib.loads((ROOT / "config.toml").read_text())
 
 
