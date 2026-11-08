@@ -1,0 +1,225 @@
+{
+  "reviewed_at": "2026-11-08T01:17:26.142657+00:00",
+  "run": "runs/20261108-vhh-skills-fleet-001",
+  "completion": "2026-11-07T22:20:00.739947+00:00",
+  "runtime_unchanged": true,
+  "targets": [
+    {
+      "target": "il4ra",
+      "first_new_evaluated": 120,
+      "new_passes_by_round": [
+        10,
+        4,
+        10
+      ],
+      "new_passes": 24,
+      "incomplete_records": 12,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "completed",
+        "completed"
+      ]
+    },
+    {
+      "target": "cep164-ntd",
+      "first_new_evaluated": 266,
+      "new_passes_by_round": [
+        19,
+        55,
+        106
+      ],
+      "new_passes": 180,
+      "incomplete_records": 0,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "completed",
+        "completed"
+      ]
+    },
+    {
+      "target": "bcma",
+      "first_new_evaluated": 158,
+      "new_passes_by_round": [
+        1,
+        0,
+        0
+      ],
+      "new_passes": 1,
+      "incomplete_records": 0,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "timeout",
+        "completed"
+      ]
+    },
+    {
+      "target": "arc-nl",
+      "first_new_evaluated": 232,
+      "new_passes_by_round": [
+        28,
+        21,
+        48
+      ],
+      "new_passes": 97,
+      "incomplete_records": 3,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "completed",
+        "completed"
+      ]
+    },
+    {
+      "target": "cxcl13",
+      "first_new_evaluated": 264,
+      "new_passes_by_round": [
+        0,
+        1,
+        0
+      ],
+      "new_passes": 1,
+      "incomplete_records": 20,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "completed",
+        "timeout"
+      ]
+    },
+    {
+      "target": "isg15",
+      "first_new_evaluated": 109,
+      "new_passes_by_round": [
+        7,
+        7,
+        0
+      ],
+      "new_passes": 14,
+      "incomplete_records": 15,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "completed",
+        "completed"
+      ]
+    },
+    {
+      "target": "klrk1",
+      "first_new_evaluated": 329,
+      "new_passes_by_round": [
+        0,
+        0,
+        0
+      ],
+      "new_passes": 0,
+      "incomplete_records": 0,
+      "input_issues": 0,
+      "states": [
+        "timeout",
+        "timeout",
+        "timeout"
+      ]
+    },
+    {
+      "target": "gsn",
+      "first_new_evaluated": 141,
+      "new_passes_by_round": [
+        4,
+        8,
+        2
+      ],
+      "new_passes": 14,
+      "incomplete_records": 0,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "completed",
+        "completed"
+      ]
+    },
+    {
+      "target": "cfl1",
+      "first_new_evaluated": 199,
+      "new_passes_by_round": [
+        0,
+        0,
+        0
+      ],
+      "new_passes": 0,
+      "incomplete_records": 29,
+      "input_issues": 0,
+      "states": [
+        "timeout",
+        "failed",
+        "completed"
+      ]
+    },
+    {
+      "target": "dcx",
+      "first_new_evaluated": 192,
+      "new_passes_by_round": [
+        0,
+        4,
+        1
+      ],
+      "new_passes": 5,
+      "incomplete_records": 5,
+      "input_issues": 0,
+      "states": [
+        "completed",
+        "timeout",
+        "completed"
+      ]
+    }
+  ],
+  "round_states": {
+    "completed": 22,
+    "timeout": 7,
+    "failed": 1
+  },
+  "skills": {
+    "sessions_called_any": 30,
+    "sessions_called_both": 27,
+    "call_counts": {
+      "vhh-diagnosis-and-strategy": 40,
+      "vhh-curation-and-delivery": 37
+    }
+  },
+  "gpu": {
+    "devices": 17,
+    "mean_utilization_pct": 11.325347960534714,
+    "busy_fraction": 0.1479514475813693,
+    "device_hours": 105.14644972222223,
+    "start": 1794067592.10297,
+    "end": 1794089858.409838
+  },
+  "infrastructure": {
+    "requests": 1602,
+    "states": {
+      "completed": 1593,
+      "cancelled": 7,
+      "failed": 2
+    },
+    "leases_started": 1602,
+    "completion_events": 1602,
+    "duplicate_starts": [],
+    "lost_events": 0,
+    "worker_final_states": {
+      "offline": 17
+    },
+    "queue_seconds": {
+      "median": 0.2739524841308594,
+      "p95": 81.1764280796051,
+      "max": 144.2668900489807
+    },
+    "lease_hours": 36.85125649472078,
+    "time_weighted_running_requests": 5.96286154374604,
+    "time_fraction_with_queue": 0.09597944583433138,
+    "max_queue": 18,
+    "max_running": 17,
+    "scope": "Three-host 17-GPU shared pool; no restart or lost-worker injection in this run."
+  }
+}
