@@ -5,6 +5,8 @@ from collections import Counter
 from functools import cached_property
 import json
 from .domain import CandidateSet, Evaluation, Structure
+from .discovery import Discovery, enabled
+from .facts import Facts
 
 
 def brief_job(value):
@@ -39,12 +41,10 @@ class Views:
 
     @cached_property
     def facts(self):
-        from .facts import Facts
         return Facts(self.lab, self.state)
 
     @cached_property
     def discovery(self):
-        from .discovery import Discovery, enabled
         return Discovery(self.lab, self.state) if self.feedback and enabled(self.lab) else None
 
     def candidate(self, value):

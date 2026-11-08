@@ -8,6 +8,7 @@ import shutil
 import tempfile
 
 from kernel.utils import digest, file_hash, inside, read_json, write_json
+from .contract import read
 from .domain import Campaign, SCHEMA_VERSION
 from .store import Store
 
@@ -61,7 +62,6 @@ class Workspace:
         return Campaign(**read_json(self.config_path)["campaign"])
 
     def context(self, expected=None):
-        from .contract import read
         return read(self.root, expected or self.campaign().contract_sha256)
 
     def path(self, relative):

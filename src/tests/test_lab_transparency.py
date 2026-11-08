@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from lab import Lab
+from lab.facts import summarize
 from lab.api import dispatch
 from lab.cli import main
 from lab.jobs import Jobs
@@ -145,7 +146,7 @@ class TransparencyTests(unittest.TestCase):
         self.assertNotIn('sc_rmsd', row['model_prediction']['metrics'])
         evaluations = self.lab.list('evaluation')
         self.assertEqual([e.checks['sc_rmsd']['value'] for e in evaluations], [3., 2.])
-        self.assertEqual(self.lab.summary()['unique_pass_candidates'], 1)
+        self.assertEqual(summarize(self.lab)['unique_pass_candidates'], 1)
 
     def test_exact_replay_and_cli_idempotency_expose_cache_hit_in_all_formats(self):
         from lab.views import table

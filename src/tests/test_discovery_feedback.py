@@ -6,7 +6,8 @@ import unittest
 
 from lab import Lab
 from lab.api import dispatch
-from lab.discovery import Discovery, brief, cdr_profile, edit_distance
+from lab.catalogue import cdr_profile
+from lab.discovery import Discovery, brief, edit_distance
 from lab.domain import Evaluation
 from lab.history import configure, install_scope
 from lab.jobs import Jobs

@@ -13,7 +13,29 @@ def layer_of(module):
     return LAYERS.get(root)
 
 
+BIO_HEAVY = {"structures", "perturb"}
+
+
 class LayeringTests(unittest.TestCase):
+    def test_lab_keeps_bio_dependent_modules_lazy(self):
+        violations = []
+        for path in (SRC / "lab").rglob("*.py"):
+            if "__pycache__" in path.parts:
+                continue
+            tree = ast.parse(path.read_text())
+            for node in tree.body:
+                module = None
+                if isinstance(node, ast.Import):
+                    module = node.names[0].name
+                elif isinstance(node, ast.ImportFrom) and node.level:
+                    continue
+                elif isinstance(node, ast.ImportFrom):
+                    module = node.module
+                if module and module.startswith("biology.") and module.split(".")[1] in BIO_HEAVY:
+                    violations.append(f"{path.relative_to(SRC)}: top-level import of {module}")
+        self.assertEqual(violations, [])
+
+
     def test_imports_only_point_downward(self):
         violations = []
         for path in SRC.rglob("*.py"):

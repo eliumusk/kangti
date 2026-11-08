@@ -30,6 +30,10 @@ from kernel.utils import write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry
+from .diagnostics import germinal_execution
+from .germinal_runtime import FAILURE_PREFIX
+
+import csv
 
 
 PYTHON = ROOT / "assets/envs/germinal/bin/python"
@@ -133,7 +137,6 @@ class GerminalTool:
         if record.get("status") != "completed":
             stderr = directory / "logs/stderr.log"
             diagnostic = stderr.read_text(errors="replace") if stderr.exists() else ""
-            from .germinal_runtime import FAILURE_PREFIX
             environment_errors = [line for line in diagnostic.splitlines() if line.startswith(FAILURE_PREFIX)]
             return _failure(context, directory,
                             error=environment_errors[-1] if environment_errors else f"Germinal ended with status {record.get('status')}",
@@ -144,7 +147,6 @@ class GerminalTool:
         except Exception as exc:
             return _failure(context, directory,
                             error=f"{type(exc).__name__}: {exc}", outputs=base_outputs)
-        from .diagnostics import germinal_execution
         diagnostics = germinal_execution(directory, outputs.get("run_summary"))
         outputs = base_outputs | outputs | {"execution_evidence": diagnostics}
         if diagnostics["errors"] and not outputs["designs"]:
@@ -297,7 +299,6 @@ def _materialize(context: ToolContext, directory: Path, experiment_name: str) ->
         csv_path = results / category / "designs.csv"
         if not csv_path.is_file():
             continue
-        import csv
         with csv_path.open(newline="", encoding="utf-8") as stream:
             for row in csv.DictReader(stream):
                 name = row.get("design_name")

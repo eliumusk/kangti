@@ -1,9 +1,13 @@
 """Joined observations for scientific decisions; no ranking or search policy."""
 from collections import Counter, defaultdict
 from functools import cached_property
+from datetime import datetime
 
 from .domain import Candidate, CandidateSet, Evaluation, EvaluationUse, Measurement, Prediction, Structure
+from .catalogue import cdr3_distribution
+from .diversity import effective_sequences
 from .provenance import Provenance
+from .transparency import PREDICTION_MECHANISM, REPACK_MECHANISM, historical_notes, reuse_info
 from kernel.utils import read_json
 
 
@@ -52,7 +56,6 @@ class Facts:
         return self._measurements[output].get(evaluation.candidate_id)
 
     def evaluation(self, obj):
-        from .transparency import reuse_info
         usage = self.uses.get(obj.id, reuse_info(obj, False))
         return usage | {'id': obj.id, 'candidate_id': obj.candidate_id, 'structure_id': obj.structure_id,
                 'reuse_scope': 'latest_recorded_request; viewing results performs no calculation',
@@ -80,7 +83,6 @@ class Facts:
         result = {'structure_id': structure.id, 'source_structure_id': parent,
                   'generation_method': labels.get(method, method), 'role': structure.role}
         if method == 'structure.repack':
-            from .transparency import REPACK_MECHANISM
             result['mechanism'] = REPACK_MECHANISM
         return result
 
@@ -121,20 +123,6 @@ class Facts:
                             f'(sequences) and {len(roots)} unique parent backbones.',
                 'repeated_candidate_groups': groups, 'messages': messages}
 
-    def cdr3_distribution(self):
-        from .discovery import Catalogue
-        catalogue = Catalogue(self.lab, self.state)
-        counts = Counter()
-        unknown = 0
-        for cid in catalogue.candidates:
-            profile = catalogue.profile(cid)
-            if profile is None:
-                unknown += 1
-            else:
-                counts[str(len(profile[2]))] += 1
-        return {'unique_candidates_by_length': dict(counts), 'unknown_candidates': unknown,
-                'basis': 'observed IMGT numbering; no inferred lengths or new computation'}
-
     def origins_for(self, candidate):
         rows, seen = [], set()
         for batch, item in self.origins[candidate.id]:
@@ -155,22 +143,6 @@ class Facts:
                          'source_structure_id': item.get('source_structure_id'), 'changes_from_parents': changes,
                          'source': {k: v for k, v in (item.get('source') or batch.source).items()
                                     if k in {'category', 'url', 'citation', 'description', 'history'}}})
-        return rows
-
-    def comparisons(self, rows):
-        """Enrich explicit detail queries using the same evidence as job feedback."""
-        from .discovery import Discovery, enabled
-        if not enabled(self.lab):
-            return rows
-        from kernel.utils import now
-        discovery = Discovery(self.lab, self.state)
-        references = discovery.references(now())
-        cache = {}
-        for row in rows:
-            cid = row['candidate_id']
-            if cid not in cache:
-                cache[cid] = discovery.compare(cid, [r for r in references if r['sequence'] != row['sequence']])
-            row['comparison_to_other_passes'] = cache[cid]
         return rows
 
     def select(self, refs):
@@ -208,7 +180,6 @@ class Facts:
                 issue = self.provenance.issue(structure) if structure else None
                 pid = latest.get('prediction_id') if latest else None
                 predicted = self.state.get(pid)
-                from .transparency import PREDICTION_MECHANISM
                 model_prediction = {
                     'prediction_id': pid, 'structure_id': predicted.structure_id if predicted else None,
                     'input_type': 'sequence_only', 'model': 'af3', 'mechanism': PREDICTION_MECHANISM,
@@ -264,3 +235,38 @@ def select_rows(rows, query):
     if type(offset) is not int or offset < 0 or (limit is not None and (type(limit) is not int or limit < 1)):
         raise ValueError('offset must be nonnegative and limit must be positive')
     return rows[offset:offset + limit if limit is not None else None]
+
+
+def summarize(lab, include_notes=False):
+    state = lab.store.read()
+    evaluations = [x for x in state.values() if isinstance(x, Evaluation)]
+    jobs = [x for x in state.values() if x.kind == "job"]
+    pass_ids = {x.candidate_id for x in evaluations if x.verdict == "pass"}
+    known = {x.candidate_id for x in evaluations if x.verdict in {"pass", "fail"}}
+    incomplete = {x.candidate_id for x in evaluations if x.verdict == "incomplete"} - known
+    facts = Facts(lab, state)
+    input_issues = {e.id: issue for e in evaluations if (issue := facts.provenance.issue(state[e.structure_id]))}
+    seconds = Counter()
+    for job in jobs:
+        if job.started_at and job.finished_at:
+            seconds[job.request["operation"]] += (datetime.fromisoformat(job.finished_at) -
+                                                  datetime.fromisoformat(job.started_at)).total_seconds()
+    result = {"campaign": lab.campaign.id, "target": lab.campaign.target, "site": lab.campaign.site,
+              "passed_summary": facts.passed_statistics(evaluations),
+              "cdr3_length_distribution": cdr3_distribution(lab, state),
+              "ruleset": "v4", "contract_sha256": lab.campaign.contract_sha256, "seed": lab.seed(),
+              "objects": dict(Counter(x.kind for x in state.values())),
+              "verdicts": dict(Counter(x.verdict for x in evaluations)),
+              "unique_pass_candidates": len(pass_ids), "unique_evaluated_candidates": len(known),
+              "incomplete_candidates": len(incomplete),
+              "pass_rate": len(pass_ids) / len(known) if known else None,
+              "input_integrity": {"affected_evaluation_ids": list(input_issues),
+                                  "unaffected_unique_pass_candidates": len({e.candidate_id for e in evaluations
+                                      if e.verdict == "pass" and e.id not in input_issues})},
+              "effective_pass_sequences": effective_sequences([state[c].sequence for c in pass_ids]),
+              "job_execution": dict(Counter(job.execution for job in jobs)),
+              "failed_rules": dict(Counter(rule for e in evaluations for rule in e.failed_rules)),
+              "operation_wall_seconds": {key: round(value, 3) for key, value in seconds.items()}}
+    if include_notes:
+        result["unverified_historical_notes"] = historical_notes(state, lab.campaign.id)
+    return result

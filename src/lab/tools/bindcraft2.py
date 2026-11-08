@@ -34,7 +34,9 @@ from typing import Any, ClassVar
 import kernel.step as step
 from kernel.process import cache_environment
 from kernel.config import ROOT, load_config
-from kernel.utils import read_json, write_json
+from kernel.utils import now, read_json, write_json
+from concurrent.futures import ThreadPoolExecutor
+import time
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry
@@ -185,7 +187,6 @@ def _settings(payload, context: ToolContext) -> dict[str, Any]:
 
 def _materialize(context: ToolContext, directory: Path, project: Path,
                  base_outputs: dict[str, Any]) -> dict[str, Any]:
-    from biology.structures import cif_to_pdb, pdb_sequences
 
     def _normalized_cif(source: Path, target: Path) -> Path:
         # BindCraft2 CIFs omit _atom_site.occupancy, which Bio.PDB requires.
@@ -216,6 +217,7 @@ def _materialize(context: ToolContext, directory: Path, project: Path,
         document.write_file(str(target))
         return target
 
+    from biology.structures import cif_to_pdb, pdb_sequences
     ranked_csv = project / "3_Ranked" / "!_Ranked.csv"
     trajectories_csv = project / "1_Trajectories" / "!_Trajectories.csv"
     designs = []
@@ -296,9 +298,6 @@ def _environment(uuid_value) -> dict[str, str]:
 
 
 def _run_processes(root, directory, argv, processes, project, *, prepare, **execution):
-    from concurrent.futures import ThreadPoolExecutor
-    import time
-    from kernel.utils import now
 
     directory.mkdir(parents=True, exist_ok=False)
     prepare(directory)

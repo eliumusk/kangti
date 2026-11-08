@@ -18,6 +18,9 @@ import tempfile
 from kernel.config import ROOT, load_config
 from kernel.utils import file_hash, now, read_json, write_json
 from .harness import dsh_model_patch
+from .facts import summarize
+from .discovery import enabled
+from .history import History, configure, install_scope
 from .lab import Lab
 
 
@@ -54,7 +57,6 @@ def prepare_campaign(args):
             raise ValueError("Existing campaign identity differs from launch")
     else:
         lab = Lab.initialize(root, args.target, args.site, kind=args.kind)
-    from .history import configure, install_scope
     if args.history_scope_file:
         if args.history_root:
             raise ValueError('Use either a frozen history scope or discovery roots')
@@ -74,10 +76,8 @@ def prepare_campaign(args):
 
 def build_prompt(lab, task, timeout_seconds):
     template = (ROOT / "docs/prompts/prompt.md").read_text()
-    from .discovery import enabled
     if enabled(lab):
         template += '\n\n' + (ROOT / 'docs/prompts/discovery-feedback.md').read_text()
-    from .history import History
     experience = History(lab).brief()
     return (template + "\n\n本轮研究条件：\n```json\n" + json.dumps({
         "campaign": asdict(lab.campaign), "seed": "inputs/seed-complex.pdb",
@@ -178,7 +178,7 @@ def harness_command(lab, session, args):
 def run(args):
     lab = prepare_campaign(args)
     if args.init_only:
-        print(json.dumps(lab.summary(), ensure_ascii=False))
+        print(json.dumps(summarize(lab), ensure_ascii=False))
         return 0
     if args.task is None:
         raise ValueError("--task is required unless --init-only")

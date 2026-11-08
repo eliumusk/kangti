@@ -10,6 +10,14 @@ import urllib.request
 import urllib.error
 
 from .registry import OPS, OPERATIONS, describe
+import http.client
+import socket
+import time
+
+from .api import dispatch
+from .discovery import brief
+from .lab import Lab
+from .views import notices, table
 
 
 def parser():
@@ -175,8 +183,6 @@ def call(root, command):
             raise ValueError("Lab client credential path is missing")
         token = Path(token_path).read_text().strip()
         if endpoint.startswith("unix:"):
-            import http.client
-            import socket
             class LocalConnection(http.client.HTTPConnection):
                 def connect(self):
                     self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -201,13 +207,10 @@ def call(root, command):
         except urllib.error.HTTPError as exc:
             body = json.loads(exc.read())
             raise ValueError(body.get("error", str(exc))) from None
-    from .api import dispatch
-    from .lab import Lab
     return dispatch(Lab.open(root), command)
 
 
 def wait_many_call(root, command):
-    import time
     seconds = command["payload"].get("timeout", 60)
     if not 0 <= seconds <= 3600:
         raise ValueError("Client wait timeout must be in 0..3600")
@@ -254,14 +257,11 @@ def main(argv=None):
             if submission.get('execution') == 'succeeded' and submission.get('job_reused'):
                 result['result'] = submission['result']
         if output_format in {'brief', 'table'}:
-            from .views import notices
             for message in notices(result):
                 print(message)
         if output_format == "table":
-            from .views import table
             print(table(result))
         elif output_format == 'brief':
-            from .discovery import brief
             print(brief(result))
         else:
             print(json.dumps({"schema_version": 2, "result": result}, ensure_ascii=False, indent=2))

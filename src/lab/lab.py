@@ -4,17 +4,14 @@ from __future__ import annotations
 from dataclasses import replace
 import hashlib
 from pathlib import Path
-import uuid
 
 from kernel.utils import digest, file_hash, now
 from .domain import (Candidate, CandidateSet, Campaign, Evidence, Evaluation, Experiment,
-                     Measurement, Note, Prediction, Structure)
+                     Measurement, Note, Prediction, Structure, new_id)
+from .contract import build
+from .provenance import Provenance
 from .store import Store
 from .workspace import Workspace
-
-
-def new_id(prefix):
-    return f"{prefix}-{uuid.uuid4().hex[:16]}"
 
 
 def text(value, name):
@@ -31,7 +28,7 @@ class Lab:
 
     @classmethod
     def initialize(cls, root, target, site, *, kind="experiment"):
-        from .contract import build
+        from biology.structures import pdb_sequences
         root = Path(root).resolve()
         if root.exists() and any(root.iterdir()):
             raise ValueError("New campaign directory must be empty")
@@ -40,7 +37,6 @@ class Lab:
         campaign = Campaign(id=new_id("campaign"), target=target, site=site, kind=kind,
                             created_at=now(), contract_sha256=digest(context))
         lab = cls(Workspace.initialize(root, campaign, context))
-        from biology.structures import pdb_sequences
         frozen, sha = lab.workspace.freeze(root / "inputs/seed-complex.pdb")
         chains = pdb_sequences(lab.workspace.path(frozen))
         sequence_sha = hashlib.sha256(chains["B"].encode()).hexdigest()
@@ -141,7 +137,6 @@ class Lab:
                              parameters=dict(parameters or {}), source=source, rejected=list(rejected), job_id=job_id)
         def prepare(state):
             self._experiment(state, experiment_id)
-            from .provenance import Provenance
             provenance = Provenance(self, state)
             records = []
             known = set(state)
@@ -170,7 +165,6 @@ class Lab:
     def resolve(self, refs, *, structure_id=None, require_structure=True, allow_prediction=False):
         """Resolve explicit object/set IDs without choosing among ambiguous poses."""
         state = self.store.read()
-        from .provenance import Provenance
         provenance = Provenance(self, state)
         selected = []
         for ref in refs:
@@ -212,44 +206,3 @@ class Lab:
         structures = [s for s in self.list("structure") if s.source.get("campaign_seed")]
         return {"candidate_id": structures[0].candidate_id, "structure_id": structures[0].id} if structures else None
 
-    def summary(self, *, include_notes=False):
-        from collections import Counter
-        from datetime import datetime
-        state = self.store.read()
-        evaluations = [x for x in state.values() if isinstance(x, Evaluation)]
-        jobs = [x for x in state.values() if x.kind == "job"]
-        pass_ids = {x.candidate_id for x in evaluations if x.verdict == "pass"}
-        known = {x.candidate_id for x in evaluations if x.verdict in {"pass", "fail"}}
-        incomplete = {x.candidate_id for x in evaluations if x.verdict == "incomplete"} - known
-        from .provenance import Provenance
-        provenance = Provenance(self, state)
-        input_issues = {e.id: issue for e in evaluations if (issue := provenance.issue(state[e.structure_id]))}
-        from .diversity import effective_sequences
-        seconds = Counter()
-        for job in jobs:
-            if job.started_at and job.finished_at:
-                seconds[job.request["operation"]] += (datetime.fromisoformat(job.finished_at) -
-                                                     datetime.fromisoformat(job.started_at)).total_seconds()
-        from .facts import Facts
-        from .transparency import historical_notes
-        facts = Facts(self, state)
-        result = {"campaign": self.campaign.id, "target": self.campaign.target, "site": self.campaign.site,
-                'passed_summary': facts.passed_statistics(evaluations),
-                'cdr3_length_distribution': facts.cdr3_distribution(),
-                "ruleset": "v4", "contract_sha256": self.campaign.contract_sha256, "seed": self.seed(),
-                "objects": dict(Counter(x.kind for x in state.values())),
-                "verdicts": dict(Counter(x.verdict for x in evaluations)),
-                "unique_pass_candidates": len(pass_ids), "unique_evaluated_candidates": len(known),
-                "incomplete_candidates": len(incomplete), "pass_rate": len(pass_ids) / len(known) if known else None,
-                "input_integrity": {"affected_evaluation_ids": list(input_issues),
-                                    "unaffected_unique_pass_candidates": len({e.candidate_id for e in evaluations
-                                        if e.verdict == 'pass' and e.id not in input_issues})},
-                "effective_pass_sequences": effective_sequences([state[c].sequence for c in pass_ids]),
-                "job_execution": dict(Counter(job.execution for job in jobs)),
-                "failed_rules": dict(Counter(rule for e in evaluations for rule in e.failed_rules)),
-                "operation_wall_seconds": {key: round(value, 3) for key, value in seconds.items()}}
-        # Automatic launch/fleet handoffs remain factual. Explicit summary queries
-        # can inspect prior interpretations in a separate, visibly unverified block.
-        if include_notes:
-            result['unverified_historical_notes'] = historical_notes(state, self.campaign.id)
-        return result

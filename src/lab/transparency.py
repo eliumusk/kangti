@@ -1,4 +1,7 @@
 """Attribution shared by evaluation responses and stored-result views."""
+from kernel.utils import now
+from .domain import EvaluationUse, Experiment, Note, new_id
+
 NOTE_WARNING = ("[UNVERIFIED HISTORICAL NOTE — Prior agent's interpretation, NOT a verified system fact. "
                 "Verify against raw object metrics before relying on negative conclusions.]")
 PREDICTION_MECHANISM = (
@@ -29,9 +32,6 @@ def reuse_info(evaluation, reused):
 
 
 def evaluation_response(lab, ids, reused_ids=(), job_id=None, experiment_id=None):
-    from .domain import EvaluationUse
-    from .lab import new_id
-    from kernel.utils import now
     evaluations = [lab.get(eid) for eid in ids]
     items = [reuse_info(e, e.id in reused_ids) for e in evaluations]
     if items:
@@ -45,7 +45,6 @@ def evaluation_response(lab, ids, reused_ids=(), job_id=None, experiment_id=None
 
 
 def historical_notes(state, campaign_id):
-    from .domain import Experiment, Note
     items = []
     for obj in state.values():
         if isinstance(obj, Note):

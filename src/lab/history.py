@@ -5,10 +5,15 @@ from functools import lru_cache
 import os
 from pathlib import Path
 
+from kernel.config import ROOT
+from kernel.utils import digest, file_hash, now, read_json, write_json
+from .catalogue import cdr3_distribution
 from .domain import Candidate, Evaluation, Job, Structure, TERMINAL_STATES
 from .facts import Facts, select_rows
+from .lab import Lab
+from .provenance import Provenance
 from .store import Store
-from kernel.utils import digest, now, read_json, write_json
+from .transparency import NOTE_WARNING, historical_notes
 
 
 def scientific_identity(lab):
@@ -47,8 +52,6 @@ def discover(roots):
 
 def configure(lab, mode='shared', roots=None):
     """Owner/launcher only. The Agent cannot broaden its history scope via API."""
-    from kernel.config import ROOT
-    from .lab import Lab
     if mode not in {'shared', 'isolated'}:
         raise ValueError('history mode must be shared or isolated')
     if roots is None:
@@ -114,7 +117,6 @@ class History:
             raise ValueError('History scope differs from this campaign')
 
     def source(self, entry):
-        from .lab import Lab
         other = Lab.open(entry['path'])
         if (other.campaign.id != entry['campaign_id'] or other.campaign.target != self.lab.campaign.target
                 or other.campaign.contract_sha256 != entry['contract_sha256']):
@@ -127,7 +129,6 @@ class History:
 
     def show(self, query):
         rows, campaigns = [], []
-        from .transparency import historical_notes, NOTE_WARNING
         notes = []
         unavailable = list(self.config['unavailable'])
         identity = scientific_identity(self.lab)
@@ -145,7 +146,7 @@ class History:
                                   'compatible_with_current': compatible, 'contract_sha256': campaign.contract_sha256,
                                   'boundary': entry['boundary'] if entry else None,
                                   'passed_summary': facts.passed_statistics([x for x in state.values() if isinstance(x, Evaluation)]),
-                                  'cdr3_length_distribution': facts.cdr3_distribution(),
+                                  'cdr3_length_distribution': cdr3_distribution(other, state),
                                   'failed_rules': dict(Counter(rule for x in state.values() if isinstance(x, Evaluation)
                                                                for rule in x.failed_rules)),
                                   'unique_sequences': sum(isinstance(x, Candidate) for x in state.values()),
@@ -206,8 +207,6 @@ class History:
         item = {'sequence': candidate.sequence}
         role = 'reference'
         if isinstance(obj, Structure):
-            from .provenance import Provenance
-            from kernel.utils import file_hash
             path = other.workspace.path(obj.path)
             if file_hash(path) != obj.sha256:
                 raise ValueError('Historical structure has changed')

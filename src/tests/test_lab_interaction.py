@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from lab import Lab
+from lab.facts import summarize
 from lab.api import dispatch
 from lab.cli import main, wait_many_call
 from lab.jobs import Jobs
@@ -44,7 +45,7 @@ class InteractionTests(unittest.TestCase):
     def test_seed_is_ready_and_in_target_view(self):
         seed = dispatch(self.lab,{'action':'show','payload':{'kind':'target'}})['seed']
         self.assertEqual(len(self.lab.resolve([seed['structure_id']])),1)
-        self.assertEqual(self.lab.summary()['seed'],seed)
+        self.assertEqual(summarize(self.lab)['seed'],seed)
 
     def test_compact_jobs_retain_errors_and_outputs_without_large_provenance(self):
         j=self.job('compact')

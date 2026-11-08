@@ -2,10 +2,17 @@
 from dataclasses import asdict
 from pathlib import Path
 
+from kernel.utils import digest
+from .discovery import comparisons
 from .domain import CandidateSet, Evaluation, Structure
+from .facts import Facts, select_rows, summarize
+from .history import History
+from .interaction import observe, state_signature
 from .jobs import Jobs
 from .operations import Operations
 from .registry import OPERATIONS, describe
+from .transparency import NOTE_WARNING
+from .views import Views
 
 
 def input_path(lab, value):
@@ -28,7 +35,6 @@ def dispatch(lab, command, *, session_id=None):
     view = command.pop("view", "json")
     if view not in {"json", "compact", "table", "brief"}:
         raise ValueError("view must be json, compact, table or brief")
-    from .interaction import state_signature, observe
     before = state_signature(lab)
     try:
         value = _dispatch(lab, command)
@@ -39,7 +45,6 @@ def dispatch(lab, command, *, session_id=None):
         raise
     warning = observe(lab, command, before, session_id)
     if view != 'json':
-        from .views import Views
         value = Views(lab, feedback=command['action'] != 'job.list').project(value)
     if warning:
         value = (value | {'loop_warning': warning} if isinstance(value, dict)
@@ -66,19 +71,18 @@ def _dispatch(lab, command):
             raise ValueError("Unknown show arguments")
         kind = p.get("kind", "summary")
         if kind == "results":
-            from .facts import Facts, select_rows
             facts = Facts(lab)
             selected = select_rows(facts.rows(p.get('ids', [])), p | {'limit': None, 'offset': 0})
             evaluations = [facts.state[row['evaluation']['id']] for row in selected if row['evaluation']]
+            rows = select_rows(selected, {'offset': p.get('offset', 0), 'limit': p.get('limit')})
             return {'summary': facts.passed_statistics(evaluations), 'matching_rows': len(selected),
-                    'rows': facts.comparisons(select_rows(selected, {'offset': p.get('offset', 0), 'limit': p.get('limit')}))}
+                    'rows': comparisons(lab, facts.state, rows)}
         if kind in {"summary", "campaign"}:
-            return lab.summary(include_notes=True)
+            return summarize(lab, include_notes=True)
         if kind == "target":
             context = lab.workspace.context()
             return {"target": context["target"], "contract": context["contract"], "reward": context["reward"], "seed": lab.seed()}
         if kind == "history":
-            from .history import History
             return History(lab).show(p)
         if p.get("ids"):
             values = [lab.get(i).to_dict() for i in p["ids"]]
@@ -115,7 +119,6 @@ def _dispatch(lab, command):
         if type(offset) is not int or offset < 0:
             raise ValueError("offset must be a nonnegative integer")
         values = values[offset:offset + limit if limit is not None else None]
-        from .transparency import NOTE_WARNING
         values = [v | {'interpretation_warning': NOTE_WARNING, 'verified': False}
                   if v.get('kind') in {'experiment', 'note'} else v for v in values]
         return values
@@ -139,7 +142,6 @@ def _dispatch(lab, command):
         if p["kind"] == "history":
             if any(p.get(k) for k in ('file', 'sequence', 'parent_ids', 'source')):
                 raise ValueError('History import takes only campaign/object IDs and an experiment')
-            from .history import History
             return History(lab).import_object(p.get('campaign'), p.get('object'), p['experiment'])
         if p["kind"] == "evidence":
             return lab.import_evidence(p["title"], source, p.get("text", "")).to_dict()

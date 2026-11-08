@@ -30,6 +30,7 @@ from kernel.config import ROOT, load_config
 from kernel.utils import write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
+from .artifact_index import published_files, publishing_command
 from .registry import ToolRegistry
 
 
@@ -95,7 +96,6 @@ class RfantibodyTool:
             work.joinpath("hydra", "rf2").mkdir(parents=True)
 
         argv = ["bash", "-c", _pipeline(directory, target_pdb, hotspots, settings)]
-        from .artifact_index import publishing_command
         argv = publishing_command(ROOT, directory, argv, ['final/*.pdb'])
         record, _ = step.run(
             ROOT, directory, argv,
@@ -205,7 +205,6 @@ def _materialize(context: ToolContext, directory: Path) -> dict[str, Any]:
     target_sequence = site["chain_sequences"]["A"]
 
     final = directory / "final"
-    from .artifact_index import published_files
     pdbs = published_files(directory, directory / 'artifact-index.json')
     if not pdbs:
         raise ValueError(f"RFantibody final directory is empty: {final}")

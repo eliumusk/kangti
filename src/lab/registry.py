@@ -1,7 +1,11 @@
 """Single operation catalog: CLI parameters, server validation and method discovery."""
 from dataclasses import dataclass, field
 import math
+from datetime import datetime
+from pathlib import Path
+from statistics import median
 from .transparency import PREDICTION_MECHANISM, REPACK_MECHANISM
+from kernel.config import ROOT
 
 
 @dataclass(frozen=True)
@@ -135,10 +139,6 @@ OPERATIONS = {op.name: op for op in OPS}
 
 def describe(op, lab=None):
     """Metadata and observed costs, with availability explicitly limited to path checks."""
-    from pathlib import Path
-    from datetime import datetime
-    from statistics import median
-    from kernel.config import ROOT
     data = op.describe()
     environments = {"mpnn": "numbering", "repack": "biology", "perturb": "biology",
                     "prepare": "biology", "input": "biology", "v4": "af3", "check": "biology"}

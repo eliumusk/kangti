@@ -6,6 +6,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from lab import Lab
+from lab.facts import summarize
 from kernel.utils import write_json
 
 
@@ -14,7 +15,7 @@ def main():
     p.add_argument('roots', nargs='+', type=Path)
     p.add_argument('--output', type=Path)
     args = p.parse_args()
-    results = [Lab.open(root).summary() | {'root': str(root.resolve())} for root in args.roots]
+    results = [summarize(Lab.open(root)) | {'root': str(root.resolve())} for root in args.roots]
     if args.output:
         write_json(args.output, results)
     print(json.dumps(results, ensure_ascii=False, indent=2))

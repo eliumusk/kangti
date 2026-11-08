@@ -24,6 +24,7 @@ from kernel.config import ROOT, load_config
 from kernel.utils import write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
+from .artifact_index import published_files, publishing_command
 from .registry import ToolRegistry
 
 
@@ -96,7 +97,6 @@ class IggmTool:
             "--num_samples", str(settings["num_samples"]),
             "--temperature", str(settings["temperature"]),
         ]
-        from .artifact_index import publishing_command
         argv = publishing_command(ROOT, directory, argv, ['output/*.pdb'])
         record, _ = step.run(
             ROOT, directory, argv,
@@ -192,7 +192,6 @@ def _environment(uuid_value) -> dict[str, str]:
 
 def _materialize(context: ToolContext, directory: Path, output: Path,
                  spec: dict) -> dict[str, Any]:
-    from .artifact_index import published_files
     pdbs = published_files(directory, directory / 'artifact-index.json')
     if not pdbs:
         raise ValueError(f"IgGM output directory is empty: {output}")

@@ -10,6 +10,8 @@ import subprocess
 import uuid
 
 from kernel.utils import now, write_json
+from kernel.cancellation import Cancellation
+from kernel.process import run_process
 
 from .base import ToolContext, ToolRequest, ToolResult
 
@@ -37,8 +39,6 @@ class CommandTool:
                                                  "payload": dict(request.payload)},
                   "argv": argv, "cwd": str(context.workspace.root), "started_at": now()}
         write_json(record_path, record)
-        from kernel.process import run_process
-        from kernel.cancellation import Cancellation
         process = run_process(argv, context.workspace.root, output / "process", self.timeout,
                               cancel=Cancellation())
         stdout_path.write_text((output / "process/stdout.jsonl").read_text() if

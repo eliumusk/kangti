@@ -9,9 +9,19 @@ import uuid
 
 from kernel.utils import digest, file_hash, read_json, write_json, now
 from .domain import Candidate, Evaluation, Measurement, Prediction, Structure
-from .lab import new_id
+from .domain import new_id
 from .registry import normalize, OPERATIONS
 from .tools.base import ToolContext, ToolRequest
+from contextlib import ExitStack
+import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import fcntl
+import inspect
+import time
+from kernel.cancellation import Cancellation
+from kernel.config import ROOT
+from .tools.science import science_registry
+from .transparency import evaluation_response
 
 
 class ToolFailure(RuntimeError):
@@ -43,7 +53,6 @@ class Operations:
     def _call(self, name, params):
         self.progress(f"executing:{name}")
         if name in {"sample", "design", "perturb", "predict", "reward", "doctor", "number"}:
-            from .tools.science import science_registry
             adapter = science_registry().get(name)
             action = name
         else:
@@ -63,8 +72,6 @@ class Operations:
             native = read_json(self.lab.workspace.path(outputs["result_path"]))
         else:
             native = outputs
-        from kernel.config import ROOT
-        import inspect
         provenance = {"adapter_sha256": file_hash(inspect.getfile(type(adapter))),
                       "contract_sha256": self.lab.campaign.contract_sha256}
         manifest = ROOT / "assets/manifests" / f"{name}.json"
@@ -160,6 +167,7 @@ class Operations:
 
     def _prepare_structure(self, request, job_id):
         from Bio.PDB import PDBParser, MMCIFParser, PDBIO, Structure as BioStructure, Model
+        from biology.structures import pdb_sequences
         source = self.lab.workspace.path(request.get("file", ""))
         parser = MMCIFParser(QUIET=True) if source.suffix.lower() in {".cif", ".mmcif"} else PDBParser(QUIET=True)
         raw = parser.get_structure("input", str(source))
@@ -200,7 +208,6 @@ class Operations:
         writer = PDBIO()
         writer.set_structure(normalized)
         writer.save(str(path))
-        from biology.structures import pdb_sequences
         chains = pdb_sequences(path)
         batch = self.lab.register_batch(request["experiment"], "prepare", [
             {"sequence": chains["B"], "structure_file": str(path)}], parameters=params,
@@ -216,11 +223,11 @@ class Operations:
         for candidate, structure in selected:
             if op.method == "af3":
                 native, source = self._call("predict", {"sequence": candidate.sequence})
+                from biology.structures import cif_to_pdb
                 raw_path = Path(native["artifacts"]["structure"])
                 if not raw_path.is_absolute():
                     raw_path = self.lab.workspace.path(str(raw_path))
                 path = raw_path.with_name(raw_path.stem + "-lab.pdb")
-                from biology.structures import cif_to_pdb
                 cif_to_pdb(raw_path, path)
                 metrics = native["metrics"]
                 protocol = self.lab.workspace.context()["reward"]["measurement_protocol"]
@@ -260,10 +267,6 @@ class Operations:
         return outcome({"measurement_ids": ids, "count": len(ids)}, production="produced")
 
     def _evaluate(self, op, request, job_id):
-        from contextlib import ExitStack
-        import fcntl
-        import time
-        from kernel.cancellation import Cancellation
         selected = self.lab.resolve(request["refs"], structure_id=request.get("structure_id"))
         directory = self.lab.workspace.root / "jobs/evaluation-locks"
         directory.mkdir(parents=True, exist_ok=True)
@@ -364,8 +367,6 @@ class Operations:
 
         # Independent panels can use different GPU workers. The fixed six-item
         # AF3 panel and scientific protocol remain unchanged.
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-        import os
         parallel = int(os.environ.get("KANGTI_LAB_PARALLEL_EVALUATIONS", "4"))
         if not 1 <= parallel <= 32:
             raise ValueError("KANGTI_LAB_PARALLEL_EVALUATIONS must be in 1..32")
@@ -377,7 +378,6 @@ class Operations:
                         resolved[evaluation.source["evaluation_key"]] = evaluation.id
                     self.progress("recording", {"evaluation_ids": list(resolved.values())})
         ids = [resolved[keys[c.id, s.id]] for c, s in selected]
-        from .transparency import evaluation_response
         return outcome(evaluation_response(self.lab, ids, reused_ids, job_id, request['experiment']),
                        production="produced")
 

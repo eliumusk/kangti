@@ -22,6 +22,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from lab import Lab
+from lab.facts import summarize
 from lab.jobs import Jobs
 from kernel.utils import now, read_json, write_json, file_hash
 
@@ -46,7 +47,7 @@ class LaunchSlots:
 def snapshot(lab):
     boundary = lab.store.boundary()
     state = lab.store.read_at(boundary)
-    return {'at': now(), 'boundary': boundary, 'summary': lab.summary(),
+    return {'at': now(), 'boundary': boundary, 'summary': summarize(lab),
             'ids': {kind: sorted(x.id for x in state.values() if x.kind == kind)
                     for kind in ['candidate', 'structure', 'candidate_set', 'prediction', 'measurement', 'evaluation', 'job', 'experiment', 'note', 'evidence']}}
 
@@ -120,7 +121,7 @@ def write_handoff(lab):
     rows = Facts(lab).rows()
     examples = [r for verdict in ('pass', 'fail', 'incomplete')
                 for r in [x for x in rows if x['verdict'] == verdict][-3:]]
-    value = {'summary': lab.summary(),
+    value = {'summary': summarize(lab),
              'examples': [{k: r[k] for k in ('candidate_id', 'structure_id', 'verdict', 'failed_rules',
                                             'metrics', 'input_issue')} for r in examples],
              'experiment_ids': [e.id for e in lab.list('experiment')],
@@ -247,7 +248,7 @@ def run_chain(root, label, model, manifest, resume=False, launch_slots=None):
         write_json(phase_dir/'round.json',record)
         records.append(record)
         write_json(directory/'series.json',records)
-        print(json.dumps({'model':label,'stage':stage,'status':record['status'],'summary':lab.summary()}),flush=True)
+        print(json.dumps({'model':label,'stage':stage,'status':record['status'],'summary':summarize(lab)}),flush=True)
         if cancellation['still_active'] or record['status']=='launch_error' or (process.returncode and not launches):
             raise RuntimeError(f'{label}/{stage} cannot advance safely: {record}')
     return records

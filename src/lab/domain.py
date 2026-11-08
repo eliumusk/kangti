@@ -3,6 +3,11 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any, ClassVar
+import uuid
+
+
+def new_id(prefix):
+    return f"{prefix}-{uuid.uuid4().hex[:16]}"
 
 SCHEMA_VERSION = 2
 AMINO_ACIDS = frozenset("ACDEFGHIKLMNPQRSTVWY")

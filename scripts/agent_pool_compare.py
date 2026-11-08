@@ -8,6 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from lab import Lab
+from lab.facts import summarize
 from kernel.utils import write_json
 
 
@@ -18,7 +19,7 @@ def summarize(root):
     for job in jobs:
         if job.started_at and job.finished_at:
             seconds[job.request['operation']] += (datetime.fromisoformat(job.finished_at) - datetime.fromisoformat(job.started_at)).total_seconds()
-    return lab.summary() | {'root': str(root.resolve()),
+    return summarize(lab) | {'root': str(root.resolve()),
         'job_status': dict(Counter(job.execution for job in jobs)),
         'operation_wall_seconds': {k: round(v, 3) for k, v in seconds.items()},
         'note': 'Wall times include waiting; this is not a causal scientific-quality comparison.'}
