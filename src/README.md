@@ -10,7 +10,9 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 | `lab/workspace.py` | schema-2 工作区和内容寻址文件存储 |
 | `lab/lab.py` | 实验、导入、批次登记、对象解析、摘要；不含搜索策略 |
 | `lab/registry.py` | 统一操作目录、参数校验、JSON schema、能力说明和实测成本 |
-| `lab/operations.py` | 科研动作编排、模型产物自动登记、批量 V4 评价 |
+| `lab/operations.py` | 统一入口：规范化请求、校验实验、选择动作处理器 |
+| `lab/actions/` | 按科学动作组织的纵向工作流：generate、structure、predict、evaluate、inspect |
+| `lab/runtime/` | 动作共享的执行上下文、工具调用边界、错误和产出合同 |
 | `lab/jobs.py` | 持久 Job、幂等、独立 runner、阶段/心跳、取消与失联恢复 |
 | `lab/views.py` | 只读紧凑/表格投影，候选与结构/评价/来源关联；完整 JSON 仍可查询 |
 | `lab/facts.py` | 候选、结构、评价、预测及父代变化联表；硬门/参考属性和缺失测量根因 |
@@ -38,6 +40,8 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 Agent 的可写目录是 scratch 和 harness 自己的会话数据。项目实现、正式合同和 journal 只读；用户凭证与 compute 凭证不混用。CLI 从只读 client descriptor 取得服务地址及 token 路径，避免依赖被 harness 清理的环境变量。
 
 新事务按整笔验证后写入。Candidate 身份只取决于序列；每次结构/预测有来源与独立身份。CandidateSet 保存父代与来源，避免同一序列再次产生时覆盖旧来源。Evaluation 必须带提交 Structure 和 contract hash。正式评价按候选/结构加锁并复用完成结果；不同姿态共享序列级 AF3 Prediction，缺失预测仍最多六条合批。缓存位于 campaign 的 `artifacts/prediction-cache/`，覆盖 AF3、编号、ipSAE 和预测几何；`sc_rmsd` 按设计分别计算。预测缓存键包含实际序列/MSA、种子及 AF3 配置，预测几何键还包含靶点/hotspots、完整协议和实现哈希。
+
+`lab/operations.py` 只做路由。每个 `lab/actions/<action>.py` 负责一个科学动作的完整工作流，包括输入解析、工具调用和对象发布；`lab/runtime/` 提供 `ActionContext`、`ToolRunner` 和统一的 `ToolFailure`/`outcome`。新增动作时先放入 `actions/`，只有跨动作的执行语义才进入 `runtime/`，不要把科学分支重新堆回入口。
 
 EvaluationUse 是请求归因记录，保存本次返回的评价是否复用，不增加科学评价或候选计数。Job 幂等重放和评价命中都输出复用标记；JSON、compact、brief、table 均保留关键提示。`show results` 使用单一 `{summary, matching_rows, rows}` 合同，没有旧列表格式投影。历史记录未保存 Prediction ID 时明确标为未记录，不猜测其共享关系；旧运行不改写，不自动迁移旧预测缓存。
 

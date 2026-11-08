@@ -20,6 +20,7 @@ LAB_MODULES = {
     **{name: "core" for name in ("domain", "store", "workspace", "contract", "lab",
                                  "provenance", "transparency", "interaction", "diversity")},
     **{name: "orchestration" for name in ("registry", "jobs", "operations", "tools")},
+    **{name: "orchestration" for name in ("runtime", "actions")},
     **{name: "observation" for name in ("catalogue", "facts", "history", "discovery", "views")},
     **{name: "entry" for name in ("cli", "api", "server", "launch", "harness", "__main__", "__init__")},
 }
