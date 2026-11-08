@@ -187,11 +187,12 @@ class TransparencyTests(unittest.TestCase):
         self.lab.close_experiment(self.exp.id, 'Do not explore further')
         for kind in ('summary', 'history'):
             result = dispatch(self.lab, {'action': 'show', 'payload': {'kind': kind}})
-            notes = result.pop('unverified_historical_notes')
-            self.assertEqual(notes['warning'], NOTE_WARNING)
-            self.assertFalse(notes['verified'])
-            self.assertIn('Second binding mode is impossible', str(notes))
+            self.assertNotIn('Second binding mode is impossible', str(result))
             self.assertNotIn('Do not explore further', str(result))
+        journal = dispatch(self.lab, {'action': 'show', 'payload': {
+            'kind': 'journal', 'ids': [self.lab.campaign.id], 'limit': 10}})
+        self.assertEqual(journal['warning'], NOTE_WARNING)
+        self.assertIn('Second binding mode is impossible', str(journal))
 
     def test_loop_warning_is_session_scoped_and_resets_on_real_changes(self):
         command = {'action': 'show', 'payload': {'kind': 'target'}}

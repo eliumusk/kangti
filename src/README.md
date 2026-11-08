@@ -19,7 +19,8 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 | `lab/transparency.py` | 物理机制说明、缓存复用归因、历史解释标签 |
 | `lab/interaction.py` | 按会话记录连续重复调用；忽略心跳与缓存访问，不写科学结论 |
 | `lab/discovery.py` | 批次新增/复用反馈；验证已有 IMGT 编号，描述相对通过参考的 CDR 编辑距离，不改变 V4 |
-| `lab/history.py` | 按靶点汇集的事实经验池、启动时 journal 边界、显式历史输入导入 |
+| `lab/history.py` | 同靶点经验来源、启动时 journal 边界、授权 campaign 读取与显式输入导入 |
+| `lab/queries/` | 事实经验查询与研究日志查询；启动摘要单独选取少量事实示例 |
 | `lab/provenance.py` | 预测坐标身份与同序列派生关系检查；转换不能清除来源，新序列设计保留父代 |
 | `lab/api.py` | 受限操作 API；拒绝任意 argv、阈值覆盖和手工 verdict |
 | `lab/server.py` | campaign 专属 socket 服务，持有正式写权限 |
@@ -52,3 +53,5 @@ EvaluationUse 是请求归因记录，保存本次返回的评价是否复用，
 Store 的进程内缓存只保存可重建视图：未变日志直接复用；追加时验证旧字节前缀及新事务链，只重放新增事件；替换/截断回到完整重放。缓存没有磁盘写入口，journal 仍是唯一事实源。
 
 `Store.boundary/read_at` 为靶点经验池提供带校验链的历史前缀。启动器写入只读 `inputs/history.json` 并在 session 保存副本；Agent API 不能扩展来源目录。默认共享同靶点此前记录，受控 cold 对照显式隔离。经验查询只读取事实，原始科学记录不改写；历史输入复用通过 `import --kind history` 重新登记来源，正式评价不跨 campaign 冒领。
+
+事实与解释各有固定读取语义：`show history` 查询事实，`show journal <campaign-id>` 按记录创建时间分页读取 Experiment/Note。分页后才投影日志正文，不向事实查询附加解释。两者共用授权来源与冻结边界。启动摘要直接按每个结构的最新评价选择少量示例，不调用完整 history 查询再截取第一页。journal 查询是研究记录视图，不是原始 `journal.jsonl` 事务导出。

@@ -21,7 +21,7 @@ LAB_MODULES = {
                                  "provenance", "transparency", "interaction", "diversity")},
     **{name: "orchestration" for name in ("registry", "jobs", "operations", "tools")},
     **{name: "orchestration" for name in ("runtime", "actions")},
-    **{name: "observation" for name in ("catalogue", "facts", "history", "discovery", "views")},
+    **{name: "observation" for name in ("catalogue", "facts", "history", "discovery", "views", "queries")},
     **{name: "entry" for name in ("cli", "api", "server", "launch", "harness", "__main__", "__init__")},
 }
 

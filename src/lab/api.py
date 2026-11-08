@@ -7,6 +7,8 @@ from .discovery import comparisons
 from .domain import CandidateSet, Evaluation, Structure
 from .facts import Facts, select_rows, summarize
 from .history import History
+from .queries.history import show as show_history
+from .queries.journal import show as show_journal
 from .interaction import observe, state_signature
 from .jobs import Jobs
 from .operations import Operations
@@ -78,12 +80,14 @@ def _dispatch(lab, command):
             return {'summary': facts.passed_statistics(evaluations), 'matching_rows': len(selected),
                     'rows': comparisons(lab, facts.state, rows)}
         if kind in {"summary", "campaign"}:
-            return summarize(lab, include_notes=True)
+            return summarize(lab)
         if kind == "target":
             context = lab.workspace.context()
             return {"target": context["target"], "contract": context["contract"], "reward": context["reward"], "seed": lab.seed()}
         if kind == "history":
-            return History(lab).show(p)
+            return show_history(History(lab), p)
+        if kind == "journal":
+            return show_journal(History(lab), p)
         if p.get("ids"):
             values = [lab.get(i).to_dict() for i in p["ids"]]
             if kind != "compare" and any(v["kind"] != kind for v in values):

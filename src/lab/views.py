@@ -108,9 +108,15 @@ def table(value):
         summary = value.get('summary') or value.get('passed_summary') or {}
         if summary.get('headline'):
             headers.append(summary['headline'])
-        if value.get('unverified_historical_notes'):
-            notes = value['unverified_historical_notes']
-            headers.append(f"{notes['warning']} ({len(notes['items'])} items; query JSON for the full list)")
+        if value.get('warning'):
+            headers.append(value['warning'])
+        if value.get('journal_command'):
+            headers.append('Research log: ' + value['journal_command'])
+        for campaign in value.get('campaigns', []):
+            if campaign.get('journal_command'):
+                headers.append('Research log: ' + campaign['journal_command'])
+        if value.get('next_offset') is not None:
+            headers.append(f"Next page: --offset {value['next_offset']}")
     rows = value if isinstance(value, list) else value.get('rows', value.get('jobs', [value])) if isinstance(value, dict) else [value]
     if not rows:
         return '\n'.join(headers + ['(empty)'])
@@ -118,7 +124,8 @@ def table(value):
         return json.dumps(value, ensure_ascii=False, indent=2)
     preferred = ('id','operation','execution','phase','production','candidate_id','structure_id','verdict','failed_rules',
                  'design_input','model_prediction','design_vs_prediction_consistency',
-                 'evaluation_reused','prediction_reused','prediction_reused_from','count','method','result','error')
+                 'evaluation_reused','prediction_reused','prediction_reused_from','count','method','result','error',
+                 'kind','created_at','experiment_id','status','hypothesis','text','conclusion','evidence_ids')
     columns = [c for c in preferred if any(c in row for row in rows)]
     if not columns:
         return json.dumps(value, ensure_ascii=False, indent=2)
@@ -138,7 +145,7 @@ def notices(value):
             if node.get('loop_warning'):
                 found.append(node['loop_warning']['message'])
             for key, child in node.items():
-                if key not in {'messages', 'loop_warning', 'unverified_historical_notes'}:
+                if key not in {'messages', 'loop_warning'}:
                     visit(child)
         elif isinstance(node, list):
             for child in node:

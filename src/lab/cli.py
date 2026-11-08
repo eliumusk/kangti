@@ -30,10 +30,10 @@ def parser():
     tc.add_parser("show").add_argument("name", nargs='+', help='operation, e.g. evaluate or structure repack')
     _execution(tc.add_parser("check"))
     show = commands.add_parser("show", help="Read objects, comparisons and summaries; no hidden inference")
-    show.add_argument("kind", choices=("campaign", "target", "summary", "history", "results", "compare", "experiment",
+    show.add_argument("kind", choices=("campaign", "target", "summary", "history", "journal", "results", "compare", "experiment",
                                       "candidate", "candidate_set", "structure", "prediction", "measurement",
                                       "evaluation", "evidence", "note"))
-    show.add_argument("ids", nargs="*")
+    show.add_argument("ids", nargs="*", help="object IDs; journal requires one authorized campaign ID")
     show.add_argument("--verdict", choices=("pass", "fail", "incomplete"))
     show.add_argument("--failed-rule")
     show.add_argument("--failed-count", type=int, help="exact number of failed rules, for near-miss queries")

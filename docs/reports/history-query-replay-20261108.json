@@ -1,0 +1,52 @@
+{
+  "baseline_commit": "b576240",
+  "run": "runs/20261108-vhh-skills-fleet-001",
+  "query": {
+    "verdict": "pass",
+    "limit": 1
+  },
+  "measurement": "len(json.dumps(response, ensure_ascii=False)); characters, not tokens",
+  "tests": {
+    "targeted": 50,
+    "full_suite": 258,
+    "full_suite_seconds": 34.489,
+    "status": "passed"
+  },
+  "new_gpu_inference": false,
+  "targets": [
+    {
+      "target": "gsn",
+      "old_response_chars": 56483,
+      "new_response_chars": 11150,
+      "old_interpretation_records": 57,
+      "matching_fact_rows": 23,
+      "returned_fact_rows": 1,
+      "fact_rows_identical": true,
+      "campaign_counts_identical": true,
+      "journal_first_page_rows": 20,
+      "journal_all_pages_rows": 20,
+      "startup_examples": 6,
+      "unavailable_sources": [],
+      "scientific_journals_unchanged": true,
+      "all_authorized_journal_records_retrievable": 57,
+      "journal_texts_and_evidence_ids_preserved": true
+    },
+    {
+      "target": "cep164-ntd",
+      "old_response_chars": 65128,
+      "new_response_chars": 22974,
+      "old_interpretation_records": 48,
+      "matching_fact_rows": 293,
+      "returned_fact_rows": 1,
+      "fact_rows_identical": true,
+      "campaign_counts_identical": true,
+      "journal_first_page_rows": 16,
+      "journal_all_pages_rows": 16,
+      "startup_examples": 6,
+      "unavailable_sources": [],
+      "scientific_journals_unchanged": true,
+      "all_authorized_journal_records_retrievable": 48,
+      "journal_texts_and_evidence_ids_preserved": true
+    }
+  ]
+}

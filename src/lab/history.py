@@ -1,5 +1,4 @@
 """Per-target factual experience, projected from explicitly scoped journal prefixes."""
-from collections import Counter
 from copy import deepcopy
 from functools import lru_cache
 import os
@@ -7,13 +6,11 @@ from pathlib import Path
 
 from kernel.config import ROOT
 from kernel.utils import digest, file_hash, now, read_json, write_json
-from .catalogue import cdr3_distribution
-from .domain import Candidate, Evaluation, Job, Structure, TERMINAL_STATES
-from .facts import Facts, select_rows
+from .domain import Candidate, Job, Structure, TERMINAL_STATES
+from .facts import Facts
 from .lab import Lab
 from .provenance import Provenance
 from .store import Store
-from .transparency import NOTE_WARNING, historical_notes
 
 
 def scientific_identity(lab):
@@ -124,65 +121,14 @@ class History:
                                       (stat.st_ino, stat.st_size, stat.st_mtime_ns)))
         return other, state
 
-    def show(self, query):
-        rows, campaigns = [], []
-        notes = []
-        unavailable = list(self.config['unavailable'])
-        identity = scientific_identity(self.lab)
-        entries = [None, *self.config['sources']]
-        for entry in entries:
-            if query.get('site') and query['site'] != (entry['site'] if entry else self.lab.campaign.site):
-                continue
-            try:
-                other, state = self.source(entry) if entry else (self.lab, self.lab.store.read())
-                facts = Facts(other, state)
-                campaign = other.campaign
-                compatible = (entry['scientific_identity'] if entry else identity) == identity
-                notes.extend(historical_notes(state, campaign.id)['items'])
-                campaigns.append({'campaign_id': campaign.id, 'site': campaign.site,
-                                  'compatible_with_current': compatible, 'contract_sha256': campaign.contract_sha256,
-                                  'boundary': entry['boundary'] if entry else None,
-                                  'passed_summary': facts.passed_statistics([x for x in state.values() if isinstance(x, Evaluation)]),
-                                  'cdr3_length_distribution': cdr3_distribution(other, state),
-                                  'failed_rules': dict(Counter(rule for x in state.values() if isinstance(x, Evaluation)
-                                                               for rule in x.failed_rules)),
-                                  'unique_sequences': sum(isinstance(x, Candidate) for x in state.values()),
-                                  'evaluation_records': dict(Counter(x.verdict for x in state.values() if isinstance(x, Evaluation))),
-                                  'input_issue_evaluations': sum(bool(facts.provenance.issue(state[x.structure_id]))
-                                                                for x in state.values() if isinstance(x, Evaluation))})
-                for row in facts.rows():
-                    row.update(campaign_id=campaign.id, site=campaign.site,
-                               compatible_with_current=compatible, contract_sha256=campaign.contract_sha256,
-                               local=entry is None)
-                    if entry and row['structure_id']:
-                        row['import_command'] = (f"lab import --kind history --campaign {campaign.id} "
-                                                 f"--object {row['structure_id']} --experiment <experiment-id>")
-                    rows.append(row)
-            except (OSError, ValueError, KeyError) as exc:
-                unavailable.append({'campaign_id': entry['campaign_id'] if entry else self.lab.campaign.id, 'error': str(exc)})
-        if query.get('ids'):
-            ids = set(query['ids'])
-            rows = [r for r in rows if r['candidate_id'] in ids or r['structure_id'] in ids]
-        selected = select_rows(rows, query | {'limit': None, 'offset': 0})
-        return {'target': self.lab.campaign.target, 'mode': self.config['mode'],
-                'unverified_historical_notes': {'warning': NOTE_WARNING, 'verified': False, 'items': notes},
-                'captured_at': self.config.get('captured_at'), 'campaigns': campaigns, 'unavailable': unavailable,
-                'deferred': self.config.get('deferred', []),
-                'matching_rows': len(selected), 'rows': select_rows(selected, {'offset': query.get('offset', 0),
-                                                                           'limit': 50 if query.get('limit') is None else query['limit']}),
-                'meaning': 'Observed facts by campaign, site and submitted structure; historical verdicts are not new evaluations.'}
-
-    def brief(self):
-        view = self.show({'limit': 1000000})
-        examples = []
-        for verdict, count in [('pass', 3), ('fail', 3), ('incomplete', 2)]:
-            selected = [r for r in view['rows'] if r['verdict'] == verdict][-count:]
-            examples.extend({k: r[k] for k in ('campaign_id', 'site', 'candidate_id', 'structure_id',
-                                              'verdict', 'failed_rules', 'metrics', 'input_issue',
-                                              'compatible_with_current')} for r in selected)
-        return {k: view[k] for k in ('target', 'mode', 'captured_at', 'campaigns', 'unavailable', 'deferred')} | {
-            'examples': examples, 'query': 'lab show history --verdict pass; lab show history --verdict fail',
-            'meaning': 'Facts captured before this session, plus this campaign; no learned summaries or prescribed actions.'}
+    def campaign(self, campaign_id):
+        if campaign_id == self.lab.campaign.id:
+            return self.lab, self.lab.store.read(), None
+        entry = next((item for item in self.config['sources'] if item['campaign_id'] == campaign_id), None)
+        if entry is None:
+            raise ValueError('Campaign is outside the configured target history scope')
+        other, state = self.source(entry)
+        return other, state, entry
 
     def import_object(self, campaign_id, object_id, experiment):
         entry = next((e for e in self.config['sources'] if e['campaign_id'] == campaign_id), None)

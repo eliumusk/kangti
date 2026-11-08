@@ -21,6 +21,7 @@ from .harness import dsh_model_patch
 from .facts import summarize
 from .discovery import enabled
 from .history import History, configure, install_scope
+from .queries.history import brief as history_brief
 from .lab import Lab
 
 
@@ -78,7 +79,7 @@ def build_prompt(lab, task, timeout_seconds):
     template = (ROOT / "docs/prompts/prompt.md").read_text()
     if enabled(lab):
         template += '\n\n' + (ROOT / 'docs/prompts/discovery-feedback.md').read_text()
-    experience = History(lab).brief()
+    experience = history_brief(History(lab))
     return (template + "\n\n本轮研究条件：\n```json\n" + json.dumps({
         "campaign": asdict(lab.campaign), "seed": "inputs/seed-complex.pdb",
         "timeout_seconds": timeout_seconds, "lab": str(lab.workspace.root / ".bin/lab"),

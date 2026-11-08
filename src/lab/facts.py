@@ -7,7 +7,7 @@ from .domain import Candidate, CandidateSet, Evaluation, EvaluationUse, Measurem
 from .catalogue import cdr3_distribution
 from .diversity import effective_sequences
 from .provenance import Provenance
-from .transparency import PREDICTION_MECHANISM, REPACK_MECHANISM, historical_notes, reuse_info
+from .transparency import PREDICTION_MECHANISM, REPACK_MECHANISM, reuse_info
 from kernel.utils import read_json
 
 
@@ -237,7 +237,7 @@ def select_rows(rows, query):
     return rows[offset:offset + limit if limit is not None else None]
 
 
-def summarize(lab, include_notes=False):
+def summarize(lab):
     state = lab.store.read()
     evaluations = [x for x in state.values() if isinstance(x, Evaluation)]
     jobs = [x for x in state.values() if x.kind == "job"]
@@ -255,6 +255,7 @@ def summarize(lab, include_notes=False):
               "passed_summary": facts.passed_statistics(evaluations),
               "cdr3_length_distribution": cdr3_distribution(lab, state),
               "ruleset": "v4", "contract_sha256": lab.campaign.contract_sha256, "seed": lab.seed(),
+              "journal_command": f"lab show journal {lab.campaign.id}",
               "objects": dict(Counter(x.kind for x in state.values())),
               "verdicts": dict(Counter(x.verdict for x in evaluations)),
               "unique_pass_candidates": len(pass_ids), "unique_evaluated_candidates": len(known),
@@ -267,6 +268,4 @@ def summarize(lab, include_notes=False):
               "job_execution": dict(Counter(job.execution for job in jobs)),
               "failed_rules": dict(Counter(rule for e in evaluations for rule in e.failed_rules)),
               "operation_wall_seconds": {key: round(value, 3) for key, value in seconds.items()}}
-    if include_notes:
-        result["unverified_historical_notes"] = historical_notes(state, lab.campaign.id)
     return result

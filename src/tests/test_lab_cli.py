@@ -50,3 +50,21 @@ class CliTests(unittest.TestCase):
         rows = self.cli('show', 'results', self.lab.seed()['candidate_id'], '--limit', '1')['rows']
         self.assertEqual(rows[0]['structure_id'], self.lab.seed()['structure_id'])
         self.assertTrue(rows[0]['ready_for_evaluation'])
+
+    def test_journal_is_discoverable_and_readable_in_every_output_format(self):
+        experiment = self.lab.start_experiment('A research question')
+        note = self.lab.note(experiment.id, 'A research observation')
+        self.lab.close_experiment(experiment.id, 'A tentative conclusion')
+        summary = self.cli('show', 'summary')
+        self.assertEqual(summary['journal_command'], f'lab show journal {self.lab.campaign.id}')
+        self.assertNotIn('A research observation', json.dumps(summary))
+        for fmt in ('json', 'compact', 'brief', 'table'):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = main(['--root', str(self.root), 'show', 'journal', self.lab.campaign.id,
+                             '--offset', '1', '--limit', '1', '--format', fmt])
+            self.assertEqual(code, 0, err.getvalue())
+            self.assertIn(note.id, out.getvalue())
+            self.assertIn('A research observation', out.getvalue())
+            self.assertNotIn('A tentative conclusion', out.getvalue())
+            self.assertIn('UNVERIFIED', out.getvalue())

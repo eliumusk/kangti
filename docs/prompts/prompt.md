@@ -12,7 +12,7 @@
 
 1. **盘点基线与历史范围**
    刚进入课题或从中断恢复时，先运行 `lab show summary`、`lab show target` 和 `lab job list`，确认靶点构建体、目标结合区域（site/hotspots）、reward 评价标准、起始对象（seed）以及在途任务。
-   在当前合同约定的范围内开展研究：共享经验可通过 `lab show history` 查询；隔离模式（`cold`）下仅使用当前 campaign 的数据。
+   在当前合同约定的范围内开展研究：共享经验可通过 `lab show history` 查询；需要了解某轮为何这样尝试时，可沿返回的 `journal_command` 阅读其研究日志。隔离历史模式下仅使用当前 campaign 的数据。
 
 2. **自主规划与按需查阅手册**
    具体采用的设计方法、父代选择、改造位点、批量大小及停止时机，均由你根据实验进展自主安排：

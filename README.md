@@ -80,6 +80,7 @@ PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
 .bin/lab show candidate_set <set> --members --sort-by metrics.score --descending --limit 4
 .bin/lab show results <set> --failed-rule ipsae --sort-by metrics.ipsae --descending
 .bin/lab show history --verdict pass --limit 10
+.bin/lab show journal <campaign-id>
 .bin/lab import --kind history --campaign <campaign-id> --object <structure-id> --experiment <exp>
 ```
 
@@ -93,7 +94,7 @@ PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
 
 `show results` 返回 `{summary, matching_rows, rows}`；汇总先过滤后计数，不受分页影响。每行分为 `design_input`、`model_prediction` 和 `design_vs_prediction_consistency`，同时保留供筛选的 `metrics`。汇总区分通过评价记录、通过结构、唯一序列与来源链上的父骨架数；父骨架数不等于结合模式数。行中的 `evaluation_reused` 表示最近一次已记录请求是否复用了该评价，查询本身不执行计算。
 
-`show summary/history` 的笔记和结论放在 `unverified_historical_notes` 中，标明是前人未验证的解释。自动传给下一轮的启动材料只继承客观事实。相同会话连续至少三次执行同一命令且无实质状态变化时，返回 `[LOOP WARNING]`；心跳和缓存访问记录不算科学进展。
+`show summary/history` 返回事实摘要，并提供 `journal_command` 追溯对应研究日志。`show journal <campaign-id>` 单独读取该 campaign 的假设、笔记和结论，标明是前人的解释；默认每页 20 条，沿用 `--offset/--limit`，返回 `next_offset`。它只读取当前 campaign 或本轮授权的历史前缀。启动材料从所有授权来源提取统计与最近的成功、失败、未完成评价示例，不携带解释全文，也不把这些示例当作最佳候选或独立家族。相同会话连续至少三次执行同一命令且无实质状态变化时，返回 `[LOOP WARNING]`；心跳和缓存访问记录不算科学进展。
 
 ## 对象与状态
 
