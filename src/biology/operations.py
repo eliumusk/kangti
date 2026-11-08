@@ -1,28 +1,27 @@
 """Built-in scientific tool adapters. No campaign or agent decisions."""
 import os
 from pathlib import Path
-from kernel.utils import inside, read_json, safe_id, write_json
+import importlib.metadata
+
 from kernel.process import run_process
+from kernel.utils import inside, read_json, safe_id, write_json
+from biology import af3, measure, mpnn, numbering, perturb as perturbation, predict as af3_predict, repack, rules, structures
 
 def af3_environment(context):
-    from biology.predict import af3_environment as build
-    return build(context["root"], context["calculator"])
+    return af3_predict.af3_environment(context["root"], context["calculator"])
 
 def sample(context, args, directory):
-    from biology.mpnn import sample
-    return sample(context, args, directory)
+    return mpnn.sample(context, args, directory)
 
 
 def inspect(context, args, directory):
     workspace = Path(context["workspace"])
-    from biology.structures import pdb_sequences
-    return {"chain_sequences": pdb_sequences(inside(workspace, args["structure"]))}
+    return {"chain_sequences": structures.pdb_sequences(inside(workspace, args["structure"]))}
 
 
 def number(context, args, directory):
     root = Path(context["root"])
-    from biology.numbering import number_sequence
-    return number_sequence(root, context["toolbox"], args["sequence"], directory)
+    return numbering.number_sequence(root, context["toolbox"], args["sequence"], directory)
 
 
 def design(context, args, directory):
@@ -35,7 +34,6 @@ def design(context, args, directory):
     call, exactly as N separate single calls would.
     """
     workspace = Path(context["workspace"])
-    from biology.repack import build
     if args.get("input") is not None and args.get("sequence") is not None:
         raise ValueError("design accepts exactly one of --sequence or --input")
     if args.get("input") is not None:
@@ -55,7 +53,7 @@ def design(context, args, directory):
             source_name = item.get("source", args.get("source"))
             source = inside(workspace, source_name) if source_name else Path(context["target"]["structure_path"])
             output = directory / f"design-{index:03d}.pdb"
-            result = build(source, sequence, output, seed)
+            result = repack.build(source, sequence, output, seed)
             designs.append({
                 "sequence": sequence,
                 "seed": seed,
@@ -67,7 +65,7 @@ def design(context, args, directory):
     if args.get("sequence") is None:
         raise ValueError("design requires exactly one of --sequence or --input")
     source = inside(workspace, args["source"]) if args.get("source") else Path(context["target"]["structure_path"])
-    result = build(source, args["sequence"], directory / "design.pdb", args["seed"])
+    result = repack.build(source, args["sequence"], directory / "design.pdb", args["seed"])
     result["structure_file"] = str((directory / "design.pdb").relative_to(workspace))
     return result
 
@@ -75,10 +73,9 @@ def design(context, args, directory):
 def perturb(context, args, directory):
     """Rigid-body pose variants of a parent complex; sequences are untouched."""
     workspace = Path(context["workspace"])
-    from biology.perturb import perturb
     source = inside(workspace, args["source"])
-    result = perturb(source, directory, count=args["count"], mode=args["mode"],
-                     angle_max=args["angle_max"])
+    result = perturbation.perturb(source, directory, count=args["count"], mode=args["mode"],
+                              angle_max=args["angle_max"])
     for variant in result["variants"]:
         variant["structure_file"] = str(
             (directory / Path(variant["structure_file"]).name).relative_to(workspace))
@@ -87,8 +84,7 @@ def perturb(context, args, directory):
 
 
 def _confidence(paths):
-    from biology.af3 import confidence_metrics
-    metrics, missing = confidence_metrics(read_json(paths["full_data"]), read_json(paths["summary"]))
+    metrics, missing = af3.confidence_metrics(read_json(paths["full_data"]), read_json(paths["summary"]))
     if missing:
         raise ValueError("Fresh AF3 result lacks required native confidence values")
     return metrics
@@ -99,8 +95,7 @@ def predict(context, args, directory):
     protocol = context["reward"]["measurement_protocol"]
     sequences = args["sequence"]
     if isinstance(sequences, str):
-        from biology.predict import predict as predict_single
-        paths, process, ranking = predict_single(
+        paths, process, ranking = af3_predict.predict(
             root, context["calculator"], protocol, context["target"],
             {"sequence": sequences}, directory / "af3", execution=context.get("execution"))
         return {"sequence": sequences, "artifacts": {k: str(p) for k, p in paths.items()},
@@ -111,10 +106,9 @@ def predict(context, args, directory):
     for sequence in sequences:
         if not isinstance(sequence, str) or not sequence.strip():
             raise ValueError("predict sequences must be non-empty strings")
-    from biology.predict import predict_batch
     jobs = [(f"predict-{index:03d}", {"sequence": sequence})
             for index, sequence in enumerate(sequences, 1)]
-    results, process = predict_batch(root, context["calculator"], protocol, context["target"],
+    results, process = af3_predict.predict_batch(root, context["calculator"], protocol, context["target"],
                                      jobs, directory / "af3", execution=context.get("execution"))
     workspace = Path(context["workspace"])
     predictions = []
@@ -151,8 +145,7 @@ def validate_reward_inputs(context, args):
         source = inside(workspace, relative)
         if not source.is_file():
             raise ValueError(f"Candidate {candidate_id} structure_file is missing: {relative}")
-        from biology.measure import validate_design
-        validate_design(candidate, context["target"], source)
+            measure.validate_design(candidate, context["target"], source)
         if candidate["sequence"] in sequences:
             raise ValueError("Duplicate candidate sequences")
         sequences.add(candidate["sequence"])
@@ -160,15 +153,13 @@ def validate_reward_inputs(context, args):
 
 def reward(context, args, directory):
     root = Path(context["root"])
-    from biology.measure import run
-    from biology.rules import evaluate
     candidates = read_json(inside(context["workspace"], args["candidates"]))
     request = {k: context[k] for k in ("target", "reward", "calculator", "workspace", "toolbox")}
     request.update(candidates=candidates, expected_count=len(candidates),
                    execution=context.get("execution", {}))
     write_json(directory / "request.json", request)
-    measured = run(root, request, directory / "metrics.json", budget_seconds=args.get("budget_seconds"))
-    report = evaluate(candidates, measured, context["reward"], len(candidates), target=context["target"])
+    measured = measure.run(root, request, directory / "metrics.json", budget_seconds=args.get("budget_seconds"))
+    report = rules.evaluate(candidates, measured, context["reward"], len(candidates), target=context["target"])
     observations = {row['id']: row for row in measured['candidates']}
     for row in report['candidates']:
         observation = observations.get(row['id'], {})
@@ -191,11 +182,9 @@ def reward(context, args, directory):
 def doctor(context, args, directory):
     root = Path(context["root"])
     workspace = Path(context["workspace"])
-    import importlib.metadata
     cfg = context["calculator"]
     if context["toolbox"].get("proteinmpnn"):
-        from biology.mpnn import verify_installation
-        verify_installation(root, context["toolbox"]["proteinmpnn"])
+            mpnn.verify_installation(root, context["toolbox"]["proteinmpnn"])
     if importlib.metadata.version("pyrosetta") != cfg["pyrosetta_version"]:
         raise ValueError("Installed PyRosetta differs from the fixed calculator")
     numbering_env = os.environ.copy()

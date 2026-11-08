@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from kernel.process import run_process
 from kernel.utils import file_hash, read_json, safe_id, verified_file, write_json
+from biology.model_metrics import normalize_mol
 
 def _msa(root, job):
     entry = job["protocol"].get("target_msa")
@@ -73,8 +74,7 @@ def run_mol1(root, jobs, output, seed, runner=None):
                  "summary": base / f"{name}_summary_confidence_sample_0.json"}
         if not all(path.is_file() for path in paths.values()):
             raise ValueError(f"Mol-1 native representative is incomplete for {name}")
-        from biology.model_metrics import normalize_mol
-        normalized = normalize_mol(paths["structure"], paths["full_data"], paths["summary"], output / name / "normalized")
+            normalized = normalize_mol(paths["structure"], paths["full_data"], paths["summary"], output / name / "normalized")
         rows.append(_save_representative(output, job, "mol1", seed, normalized, read_json(paths["summary"])))
     return rows, {"diffusion_samples_per_seed": 2, "recycles": 10, "msa": "target", "templates": "none",
                   "ranking": "sample_0_native_ranking_score", "affinity": False}

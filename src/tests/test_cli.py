@@ -29,7 +29,7 @@ class BuiltinToolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             shutil.copyfile(ROOT / "targets/pdl1/seed-complex.pdb", workspace / "seed-complex.pdb")
-            result = run_cli([str(SRC / "tools.py"), "--target", "pdl1", "--workspace", str(workspace),
+            result = run_cli(["-m", "biology", "--target", "pdl1", "--workspace", str(workspace),
                               "inspect", "--output", "call-01", "--structure", "seed-complex.pdb"], cwd=ROOT)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             call = json.loads((workspace / "call-01" / "call.json").read_text())
@@ -43,7 +43,7 @@ class BuiltinToolTests(unittest.TestCase):
     def test_failure_is_reported_without_a_traceback_on_stdout(self):
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
-            result = run_cli([str(SRC / "tools.py"), "--target", "pdl1", "--workspace", str(workspace),
+            result = run_cli(["-m", "biology", "--target", "pdl1", "--workspace", str(workspace),
                               "inspect", "--output", "call-01", "--structure", "missing.pdb"], cwd=ROOT)
             self.assertEqual(result.returncode, 1)
             report = json.loads(result.stdout.strip().splitlines()[-1])
@@ -55,7 +55,7 @@ class BuiltinToolTests(unittest.TestCase):
             workspace = Path(tmp)
             batch = workspace / "batch.json"
             batch.write_text("[]")
-            result = run_cli([str(SRC / "tools.py"), "--target", "pdl1", "--workspace", str(workspace),
+            result = run_cli(["-m", "biology", "--target", "pdl1", "--workspace", str(workspace),
                               "design", "--output", "call-01", "--input", "batch.json"], cwd=ROOT)
             self.assertEqual(result.returncode, 1)
             report = json.loads(result.stdout.strip().splitlines()[-1])
@@ -67,7 +67,7 @@ class BuiltinToolTests(unittest.TestCase):
             workspace = Path(tmp)
             batch = workspace / "batch.json"
             batch.write_text(json.dumps([{"sequence": "ACDE"}]))
-            result = run_cli([str(SRC / "tools.py"), "--target", "pdl1", "--workspace", str(workspace),
+            result = run_cli(["-m", "biology", "--target", "pdl1", "--workspace", str(workspace),
                               "design", "--output", "call-01", "--sequence", "ACDE",
                               "--input", "batch.json"], cwd=ROOT)
             self.assertEqual(result.returncode, 1)

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from kernel.utils import read_json
+import importlib.metadata
 from kernel.process import run_process
 
 
@@ -41,9 +42,7 @@ def number_sequence(root, toolbox, sequence, directory):
 
 
 def main():
-    import importlib.metadata
     from anarcii import Anarcii
-    from kernel.utils import write_json
     parser = argparse.ArgumentParser()
     parser.add_argument("--sequence", required=True)
     parser.add_argument("--output", required=True)

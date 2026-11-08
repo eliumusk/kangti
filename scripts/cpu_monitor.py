@@ -31,7 +31,7 @@ for p in Path('/proc').iterdir():
   if '/data/fenyiliu/kangti' not in command and ' -m lab.' not in command and ' -m compute.' not in command:continue
   if 'cpu_monitor' in command or 'for p in Path' in command:continue
   fields=(p/'stat').read_text().rsplit(')',1)[1].split()
-  category='lab' if ' -m lab.' in command else 'compute' if ' -m compute.' in command else 'harness' if '/bin/dsh' in command else 'science' if '/assets/envs/' in command or '/src/tools.py' in command else 'other'
+  category='lab' if ' -m lab.' in command else 'compute' if ' -m compute.' in command else 'harness' if '/bin/dsh' in command else 'science' if '/assets/envs/' in command or '-m biology' in command else 'other'
   processes[p.name+':'+fields[19]]={'ticks':int(fields[11])+int(fields[12]),'category':category}
  except (OSError,ValueError,IndexError):pass
 print(json.dumps({'cpu':cpu,'logical_cpus':os.cpu_count(),'clock_ticks':os.sysconf('SC_CLK_TCK'),'processes':processes,'load':os.getloadavg(),'mem_total_kb':mem['MemTotal'],'mem_available_kb':mem['MemAvailable'],'time':time.time()}))

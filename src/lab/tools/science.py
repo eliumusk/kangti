@@ -1,8 +1,8 @@
-"""Atomic science tools, one per pinned `src/tools.py` command.
+"""Atomic science tools, one per pinned `python -m biology` command.
 
 Every command is an independent tool with its own name, so the journal records
 flat tool names (`design`, `sample`, ...) instead of a bundled pseudo-tool.
-The shared body only knows how to translate one payload into one `src/tools.py`
+The shared body only knows how to translate one payload into one `python -m biology`
 subprocess call and read its result back.
 """
 from __future__ import annotations
@@ -97,7 +97,7 @@ def _run_science(action: str, payload, context: ToolContext) -> ToolResult:
     output = _output_path(context, payload.pop("output", None), action)
     arguments = _arguments(action, payload)
     argv = [
-        sys.executable, str(ROOT / "src/tools.py"),
+        sys.executable, "-m", "biology",
         "--context", str(context.workspace.root / "inputs/science-context.json"),
         action, "--output", output,
         *arguments,

@@ -7,6 +7,7 @@ import time
 import uuid
 
 from kernel.utils import digest, file_hash, read_json, write_json
+from biology import predict
 
 
 @contextmanager
@@ -47,10 +48,9 @@ def write_entry(path, value):
 
 
 def identity(root, cfg, protocol, target, candidate):
-    from .predict import prediction_input
     # Canonical name removes candidate/structure IDs. Input embeds the verified
     # MSA contents, both sequences, seeds and templates exactly as sent to AF3.
-    return digest({'input': prediction_input(root, protocol, target, candidate),
+    return digest({'input': predict.prediction_input(root, protocol, target, candidate),
                    'predictor_config': {k: cfg[k] for k in (
                        'af3_commit', 'af3_script', 'af3_weights', 'af3_python', 'af3_environment')},
                    'protocol': {k: protocol[k] for k in (
@@ -61,7 +61,6 @@ def identity(root, cfg, protocol, target, candidate):
 
 def predict_batch(root, cfg, protocol, target, jobs, directory, cache, cancel=None, execution=None):
     """Batch only misses; overlapping processes share the same committed prediction."""
-    from .predict import predict_batch as execute
     cache = Path(cache)
     keys = {name: identity(root, cfg, protocol, target, candidate) for name, candidate in jobs}
     results = {}
@@ -75,7 +74,7 @@ def predict_batch(root, cfg, protocol, target, jobs, directory, cache, cancel=No
             if entries[keys[name]] is None:
                 missing.setdefault(keys[name], (name, candidate))
         if missing:
-            native, process = execute(root, cfg, protocol, target, list(missing.values()), directory,
+            native, process = predict.predict_batch(root, cfg, protocol, target, list(missing.values()), directory,
                                       cancel=cancel, execution=execution)
             process = process | {'prediction_executed_this_call': True}
             for key, (name, _) in missing.items():

@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from kernel.utils import file_hash, repo_path, verified_file, write_json
+from kernel.process import gpu_process
 
 # The job name used when a single candidate runs on its own (the standalone `predict`
 # tool). A batch names every job after its candidate id instead.
@@ -103,7 +104,6 @@ def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None, exe
     candidate. Each job's artifacts land in `<directory>/output/<name>/`, named after its
     `name`; `jobs` must use unique names that are already filename-safe.
     """
-    from kernel.process import gpu_process
 
     names = [name for name, _ in jobs]
     if len(set(names)) != len(names):

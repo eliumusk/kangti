@@ -16,16 +16,19 @@ continues. A candidate that raised is kept as an error and never retried, so
 every call makes progress and no finished prediction is ever thrown away.
 """
 import importlib.metadata
+import multiprocessing as mp
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
 import time
 
+from kernel.process import install_cancellation, restore_handlers
 from kernel.utils import digest, file_hash, inside, read_json, safe_id, sequence_changes, write_json
 from biology.af3 import confidence_metrics, inspect_structure
 from biology.geometry import calculate as geometry
 from biology.ipsae import calculate as ipsae
 from biology.numbering import number_sequence
-from biology.prediction_cache import predict_batch
+from biology.prediction_cache import locked, predict_batch, read_entry, write_entry
 from biology.rules import passes
 from biology.structures import cif_to_pdb, pdb_sequences
 
@@ -60,7 +63,6 @@ def validate_design(candidate, target, source):
 
 
 def cached_numbering(root, request, sequence, directory, cancel):
-    from biology.prediction_cache import locked, read_entry, write_entry
     cache = Path(request['workspace']) / 'artifacts/prediction-cache/numbering'
     key = digest({'sequence': sequence,
                   'numbering': {k: v for k, v in request['toolbox'].items() if k.startswith('numbering_')},
@@ -77,7 +79,6 @@ def cached_numbering(root, request, sequence, directory, cancel):
 
 
 def prediction_metrics(root, cfg, predicted, directory, target, candidate, cancel):
-    from biology.prediction_cache import locked, read_entry, write_entry
     paths = predicted['paths']
     base = paths['structure'].parent
     key = digest({'prediction_id': predicted['prediction_id'], 'ipsae': cfg['ipsae'],
@@ -196,7 +197,6 @@ def _geometry_pool(workers, seed):
     """The Stage G process pool, or None for the serial in-process path."""
     if workers <= 1:
         return None
-    import multiprocessing as mp
     # spawn, not fork: a forked child would inherit this process's PyRosetta state.
     return mp.get_context("spawn").Pool(processes=workers,
                                         initializer=_geometry_worker_boot, initargs=(seed,))
@@ -279,8 +279,6 @@ def run(root, request, output, budget_seconds=None):
     keeps its single writer.
     """
     import pyrosetta as pr
-    from concurrent.futures import ThreadPoolExecutor
-    from kernel.process import install_cancellation, restore_handlers
     root, output = Path(root).resolve(), Path(output).resolve()
     cfg, reward, target = request["calculator"], request["reward"], request["target"]
     protocol = reward["measurement_protocol"]

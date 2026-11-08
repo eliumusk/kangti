@@ -1,22 +1,4 @@
-"""The pinned science commands called by the lab's science adapter.
-
-Two layers, on purpose. The outer process is `dispatch`: it resolves the campaign
-context, creates the output directory, records `call.json`, dispatches execution
-and enforces the timeout by killing the process group. AF3 leases only its actual
-prediction subprocess through `runtime.gpu_process`; CPU measurement does not
-hold a GPU. The inner process is
-`invoke`: it runs under the biology interpreter, where PyRosetta, numpy and
-Biopython live, imports `biology.operations` and writes `result.json` or
-`error.json`. A single process would not give us the killable group (a hung
-generator CLI once ate ten minutes) or the environment isolation.
-
-`reward` is the one command that may reuse its output directory. Measuring a
-panel takes hours of fresh AF3, so a call does what fits in its budget and stops;
-calling again with the same `--output` continues where it left off. Each call
-keeps its own `attempt-NN/{invocation.json,call.json,logs}`, and the accumulating
-`metrics.json` plus per-candidate artifacts stay in the output root, so no call
-ever overwrites another one's record.
-"""
+"""The pinned science commands called by the lab science adapter (python -m biology)."""
 import argparse
 import contextlib
 import json
@@ -29,6 +11,8 @@ import kernel.step as step
 from kernel.process import cache_environment, install_cancellation, restore_handlers, single_writer
 from kernel.config import ROOT, load_context
 from kernel.utils import inside, read_json, write_json
+
+from biology import operations
 
 # AF3 leases only its actual prediction subprocess; CPU measurement does not hold a GPU.
 GPU_TOOLS = {"doctor"}
@@ -112,7 +96,7 @@ def dispatch(args):
             invocation = step_directory / "invocation.json"
             record, directory = step.run(
                 ROOT, step_directory,
-                [str(ROOT / context["toolbox"]["biology_python"]), str(ROOT / "src/tools.py"), "--invoke", str(invocation)],
+                [str(ROOT / context["toolbox"]["biology_python"]), "-m", "biology", "--invoke", str(invocation)],
                 environment=lambda uuid: env | {"CUDA_VISIBLE_DEVICES": uuid or ""},
                 timeout=timeout, gpus=context["gpu_ids"] if args.tool in GPU_TOOLS else [],
                 minimum_free_mb=context["minimum_free_gpu_mb"],
@@ -138,7 +122,6 @@ def dispatch(args):
 
 
 def invoke(path):
-    from biology import operations
     path = Path(path)
     request = read_json(path)
     context, arguments = request["context"], request["arguments"]
