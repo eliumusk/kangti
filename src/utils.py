@@ -66,16 +66,6 @@ def sequence_changes(original, sequence):
     return [(i, a, b) for i, (a, b) in enumerate(zip(original, sequence), 1) if a != b]
 
 
-def iter_jsonl(path):
-    """Yield (line_number, event) per line; event is None for malformed JSON."""
-    with Path(path).open("rb") as stream:
-        for number, line in enumerate(stream, 1):
-            try:
-                yield number, json.loads(line)
-            except ValueError:
-                yield number, None
-
-
 def file_hash(path):
     with Path(path).open("rb") as stream:
         if hasattr(hashlib, "file_digest"):

@@ -1,11 +1,4 @@
-"""One recorded compute step: output directory, GPU lease, timeout and record.
-
-Both agent-facing entry points (`tools.py` for the built-in science commands,
-`generate.py` for the frozen generators) run every call through here, so there
-is exactly one place that decides what a step record contains and when a GPU is
-reserved. The record is written before the work starts and again when it ends,
-so a killed or crashed step still leaves evidence behind.
-"""
+"""One recorded compute step: output directory, GPU lease, timeout and record."""
 import os
 from pathlib import Path
 import socket

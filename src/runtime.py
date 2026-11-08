@@ -8,7 +8,6 @@ import socket
 import subprocess
 import threading
 import time
-import uuid
 
 from utils import now, write_json
 
@@ -203,64 +202,3 @@ def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None, host=None)
             return
         time.sleep(0.3)
     raise TimeoutError("No GPU lease available within the budget")
-
-
-def docker_command(root, config, work, argv, shell, backend_name):
-    """A read-only project plus one writable run; credentials never enter artifacts."""
-    root, work = Path(root), Path(work)
-    options = config["docker"]
-    name = "kangti-" + uuid.uuid4().hex
-    command = ["docker", "run", "--rm", "--init", "--name", name, "-i",
-        "--user", f"{os.getuid()}:{os.getgid()}", "--cap-drop", "ALL",
-        "--security-opt", "no-new-privileges", "--read-only",
-        "--pids-limit", str(options["pids_limit"]), "--memory", options["memory"],
-        "--cpus", str(options["cpus"]), "--network", options["network"],
-        "--tmpfs", "/tmp:rw,nosuid,nodev,size=1g",
-        # PyTorch DataLoader 经 /dev/shm 共享张量，docker 默认 64MB 在批量推理时会
-        # bus error（BoltzGen inverse_folding 实测）。默认 8g，可在 config 覆盖。
-        "--shm-size", str(options.get("shm_size", "8g")),
-        "--workdir", str(work)]
-
-    def mount(source, destination=None, writable=False):
-        source = Path(source).resolve()
-        destination = str(destination or source)
-        if not source.exists() or "," in str(source) or "," in destination:
-            raise ValueError(f"Invalid mount: {source}")
-        command.extend(["--mount", f"type=bind,src={source},dst={destination}" + ("" if writable else ",readonly")])
-
-    for entry in ("src", "prompts", "targets", "assets", "config.toml"):
-        mount(root / entry)
-    if config.get("history_mode", "all") == "none":
-        # Hide siblings at the filesystem boundary; an empty prompt list alone
-        # would still allow a comparison arm to read the other arm's answers.
-        command.extend(["--tmpfs", f"{root / 'runs'}:rw,nosuid,nodev,size=1m"])
-    else:
-        mount(root / "runs")
-    mount(work, writable=True)
-    for entry in ("cache", "locks"):
-        (root / "assets" / entry).mkdir(exist_ok=True)
-        mount(root / "assets" / entry, writable=True)
-    # The run snapshot is visible but cannot be changed by an exploratory script.
-    mount(work / "context.json", "/run/kangti-context.json")
-    environment = config["environment"] | config["toolbox"].get("environment", {}) | {
-        "PYTHONPATH": str(root / "src") + ":" + str(root / "assets/envs/biology/lib/python3.12/site-packages"),
-        "PYTHONDONTWRITEBYTECODE": "1", "KANGTI_CONTEXT": "/run/kangti-context.json"}
-    cache_environment(environment, root)
-    setup = shell(command, mount, environment, work)
-    environment["KANGTI_HOST"] = socket.gethostname()
-    for key, value in environment.items():
-        command.extend(["--env", f"{key}={value.format(root=root)}"])
-    if config["gpu_ids"]:
-        command.extend(["--gpus", '"device=' + ",".join(map(str, config["gpu_ids"])) + '"'])
-    # Tools choose one leased GPU by UUID, independent of CUDA ordinal remapping.
-    command.extend(["--env", "CUDA_VISIBLE_DEVICES="])
-    command.extend(["--entrypoint", "sh", options["image"], "-c", setup, f"kangti-{backend_name}", *argv])
-    return command, name
-
-
-def remove_container(name):
-    try:
-        result = subprocess.run(["docker", "rm", "-f", name], capture_output=True, text=True, timeout=15)
-        return result.returncode == 0 or "No such container" in result.stderr
-    except (OSError, subprocess.TimeoutExpired):
-        return False
