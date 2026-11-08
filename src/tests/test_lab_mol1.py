@@ -39,7 +39,7 @@ class Mol1ContractTests(unittest.TestCase):
 
     def test_tool_is_registered_in_agent_surface(self):
         self.assertIn("predict.mol1", OPERATIONS)
-        args = parser().parse_args(["--root", str(self.root), "predict", "--model", "mol1", "--experiment", "exp-test",
+        args = parser().parse_args(["--root", str(self.root), "predict", "--method", "mol1", "--experiment", "exp-test",
                                     "--input", "struct-test", "--seed", "7"])
         self.assertEqual((args.method, args.seed), ("mol1", 7))
 
