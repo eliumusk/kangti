@@ -19,7 +19,7 @@ def parser():
     tools = commands.add_parser("tools", help="Discover methods, parameters and environment checks")
     tc = tools.add_subparsers(dest="subcommand", required=True)
     tc.add_parser("list").add_argument("--all", action="store_true", help="include methods hidden from the default menu")
-    tc.add_parser("show").add_argument("name", choices=list(OPERATIONS))
+    tc.add_parser("show").add_argument("name", nargs='+', help='operation, e.g. evaluate or structure repack')
     _execution(tc.add_parser("check"))
     show = commands.add_parser("show", help="Read objects, comparisons and summaries; no hidden inference")
     show.add_argument("kind", choices=("campaign", "target", "summary", "history", "results", "compare", "experiment",
@@ -119,14 +119,20 @@ def parser():
 def _execution(p):
     p.add_argument("--wait", type=float, default=0, help="wait up to 60 seconds, otherwise return Job ID immediately")
     p.add_argument("--key", help="idempotency key for this request")
-    p.add_argument("--new-attempt", action="store_true", help="explicitly start a distinct computation")
+    p.add_argument("--new-attempt", action="store_true", help="start a new job attempt; evaluate still reuses fixed-protocol evidence")
 
 
 def request_for(args):
     d = vars(args)
     command = args.command
     if command == "tools" and args.subcommand != "check":
-        return {"action": "tools", "payload": {"name": getattr(args, "name", None), "all": getattr(args, "all", False)}}
+        name = '.'.join(args.name) if d.get('name') else None
+        if name and name not in OPERATIONS:
+            matches = [op.name for op in OPS if op.action == name]
+            if len(matches) != 1:
+                raise ValueError(f'Unknown or ambiguous operation: {name}')
+            name = matches[0]
+        return {"action": "tools", "payload": {"name": name, "all": d.get('all', False)}}
     if command == "show":
         return {"action": "show", "payload": {k: d[k] for k in ("kind", "ids", "verdict", "failed_rule", "failed_count", "limit", "offset", "sort_by", "descending", "members", "site")}}
     if command == "import":
@@ -241,8 +247,16 @@ def main(argv=None):
             result = describe(OPERATIONS[name]) if name else [describe(op) for op in OPS if op.default_visible or command["payload"].get("all")]
         else:
             result = wait_many_call(args.root, command) if command["action"] == "job.wait_many" else call(args.root, command)
-        if command["action"] == "submit" and args.wait:
+        if command["action"] == "submit" and args.wait and result.get('execution') in {'queued', 'running'}:
+            submission = result
             result = call(args.root, {"action": "job.wait", "view": output_format, "payload": {"id": result["id"], "timeout": args.wait}})
+            result.update({k: submission[k] for k in ('job_reused', 'messages', 'loop_warning') if k in submission})
+            if submission.get('execution') == 'succeeded' and submission.get('job_reused'):
+                result['result'] = submission['result']
+        if output_format in {'brief', 'table'}:
+            from .views import notices
+            for message in notices(result):
+                print(message)
         if output_format == "table":
             from .views import table
             print(table(result))

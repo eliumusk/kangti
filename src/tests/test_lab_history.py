@@ -75,7 +75,7 @@ class HistoryTests(unittest.TestCase):
             structure_id=seed['structure_id'], experiment_id=exp.id, contract_sha256=self.current.campaign.contract_sha256,
             verdict='incomplete', checks={'ipsae': {'value': None, 'status': 'unavailable'}}, failed_rules=[],
             source={'outputs': {'output': 'artifacts/evaluation/missing'}}))
-        rows = dispatch(self.current, {'action': 'show', 'payload': {'kind': 'results', 'verdict': 'incomplete'}})
+        rows = dispatch(self.current, {'action': 'show', 'payload': {'kind': 'results', 'verdict': 'incomplete'}})['rows']
         self.assertEqual(rows[0]['evaluation']['measurement_error'], 'numbering failed')
         self.assertEqual(rows[0]['evaluation']['rule_modes']['interface_hydrophobicity'], 'advisory')
         self.assertEqual(rows[0]['evaluation']['unavailable_rules'], ['ipsae'])
@@ -118,7 +118,7 @@ class HistoryTests(unittest.TestCase):
         batch = self.current.register_batch(exp.id, 'mpnn', [{'sequence': 'A' + seed.sequence[1:],
             'parent_ids': [seed.id], 'source_structure_id': self.current.seed()['structure_id'],
             'metrics': {'score': .7}}], source={'tool': 'sample'})
-        rows = dispatch(self.current, {'action': 'show', 'payload': {'kind': 'results', 'ids': [batch.id]}})
+        rows = dispatch(self.current, {'action': 'show', 'payload': {'kind': 'results', 'ids': [batch.id]}})['rows']
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]['origins'][0]['changes_from_parents'][0]['substitutions'],
                          [{'position': 1, 'from': seed.sequence[0], 'to': 'A'}])

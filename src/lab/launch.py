@@ -109,6 +109,7 @@ def container_command(lab, session, client_endpoint, token_path, argv, *, extra_
         command += ["--mount", f"type=bind,src={source},dst={destination}" + ("" if writable else ",readonly")]
     env = {"PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1", "KANGTI_LAB_FORMAT": "compact",
            "KANGTI_LAB_ROOT": str(root), "KANGTI_LAB_ENDPOINT": client_endpoint,
+           "KANGTI_LAB_SESSION_ID": session.name,
            "KANGTI_LAB_TOKEN_FILE": str(token_path), "HOME": "/tmp", "USER": "kangti", "LOGNAME": "kangti",
            "PATH": f"{root / '.bin'}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
     env.update(extra_env or {})

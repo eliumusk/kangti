@@ -18,7 +18,7 @@ from typing import Callable
 
 from utils import digest, now
 from .domain import (SCHEMA_VERSION, TERMINAL_STATES, Candidate, CandidateSet, Evaluation,
-                     Experiment, Job, Measurement, Note, Prediction, Structure, decode)
+                     EvaluationUse, Experiment, Job, Measurement, Note, Prediction, Structure, decode)
 
 
 class StoreError(ValueError):
@@ -214,6 +214,9 @@ class Store:
             require(record.experiment_id, Experiment)
             if structure.role == "prediction":
                 raise StoreError("Prediction coordinates cannot substitute for a submitted design")
+        if isinstance(record, EvaluationUse):
+            for item in record.items:
+                require(item['evaluation_id'], Evaluation)
         if isinstance(record, Note):
             require(record.experiment_id, Experiment)
             for evidence_id in record.evidence_ids:

@@ -127,6 +127,8 @@ class History:
 
     def show(self, query):
         rows, campaigns = [], []
+        from .transparency import historical_notes, NOTE_WARNING
+        notes = []
         unavailable = list(self.config['unavailable'])
         identity = scientific_identity(self.lab)
         entries = [None, *self.config['sources']]
@@ -138,9 +140,14 @@ class History:
                 facts = Facts(other, state)
                 campaign = other.campaign
                 compatible = (entry['scientific_identity'] if entry else identity) == identity
+                notes.extend(historical_notes(state, campaign.id)['items'])
                 campaigns.append({'campaign_id': campaign.id, 'site': campaign.site,
                                   'compatible_with_current': compatible, 'contract_sha256': campaign.contract_sha256,
                                   'boundary': entry['boundary'] if entry else None,
+                                  'passed_summary': facts.passed_statistics([x for x in state.values() if isinstance(x, Evaluation)]),
+                                  'cdr3_length_distribution': facts.cdr3_distribution(),
+                                  'failed_rules': dict(Counter(rule for x in state.values() if isinstance(x, Evaluation)
+                                                               for rule in x.failed_rules)),
                                   'unique_sequences': sum(isinstance(x, Candidate) for x in state.values()),
                                   'evaluation_records': dict(Counter(x.verdict for x in state.values() if isinstance(x, Evaluation))),
                                   'input_issue_evaluations': sum(bool(facts.provenance.issue(state[x.structure_id]))
@@ -161,6 +168,7 @@ class History:
         # Counts are before pagination; callers explicitly choose filters/ranking.
         selected = select_rows(rows, query | {'limit': None, 'offset': 0})
         return {'target': self.lab.campaign.target, 'mode': self.config['mode'],
+                'unverified_historical_notes': {'warning': NOTE_WARNING, 'verified': False, 'items': notes},
                 'captured_at': self.config.get('captured_at'), 'campaigns': campaigns, 'unavailable': unavailable,
                 'deferred': self.config.get('deferred', []),
                 'matching_rows': len(selected), 'rows': select_rows(selected, {'offset': query.get('offset', 0),

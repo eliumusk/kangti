@@ -126,8 +126,32 @@ def prediction_geometry(root, prediction_pdb, target, protocol, directory):
     return values, details
 
 
-def calculate(root, design_pdb, prediction_pdb, target, protocol, directory):
-    values, details = prediction_geometry(root, prediction_pdb, target, protocol, directory)
+def calculate(root, design_pdb, prediction_pdb, target, protocol, directory, cache_directory=None):
+    if cache_directory is None:
+        values, details = prediction_geometry(root, prediction_pdb, target, protocol, directory)
+    else:
+        from utils import digest, file_hash
+        from .prediction_cache import locked, read_entry, write_entry
+        from lab.cancellation import Cancellation
+        key = digest({'prediction': file_hash(prediction_pdb), 'target': target, 'protocol': protocol,
+                      'implementation': file_hash(__file__),
+                      'upstream': file_hash(Path(root) / 'assets/sources/germinal/manifest.json')})
+        base = Path(cache_directory) / key
+        with locked(cache_directory, [key], Cancellation()):
+            entry = read_entry(base / 'geometry.json')
+            reused = entry is not None
+            if entry is None:
+                # A crash may leave uncommitted relaxation output, never a cache hit.
+                if base.exists():
+                    shutil.rmtree(base)
+                values, details = prediction_geometry(root, prediction_pdb, target, protocol, base / 'geometry')
+                relaxed = Path(details['relaxed_pdb'])
+                entry = {'values': values, 'details': details,
+                         'files': {'relaxed': {'path': str(relaxed.relative_to(base)), 'sha256': file_hash(relaxed)}}}
+                write_entry(base / 'geometry.json', entry)
+            values, details = dict(entry['values']), dict(entry['details'])
+        details['prediction_geometry_reused'] = reused
+        Path(directory).mkdir(parents=True, exist_ok=True)
     source = upstream(root)
     aligned = Path(directory) / "design_aligned_to_prediction.pdb"
     shutil.copyfile(design_pdb, aligned)

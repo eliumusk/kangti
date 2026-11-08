@@ -130,6 +130,15 @@ class Evaluation(Record):
 
 
 @dataclass(frozen=True, kw_only=True)
+class EvaluationUse(Record):
+    """A request's reuse attribution, separate from immutable scientific verdicts."""
+    kind: ClassVar[str] = "evaluation_use"
+    items: list[dict[str, Any]]
+    job_id: str | None = None
+    experiment_id: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
 class Evidence(Record):
     kind: ClassVar[str] = "evidence"
     title: str
@@ -171,7 +180,7 @@ class Job(Record):
 
 
 RECORD_TYPES = {t.kind: t for t in (Experiment, Candidate, Structure, CandidateSet,
-                                   Prediction, Measurement, Evaluation, Evidence, Note, Job)}
+                                   Prediction, Measurement, Evaluation, EvaluationUse, Evidence, Note, Job)}
 
 
 def decode(value: dict) -> Record:

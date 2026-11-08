@@ -142,7 +142,8 @@ class Operations:
             for candidate, old in selected:
                 native, source = self._call("design", params | {"sequence": candidate.sequence, "source": path})
                 rows.append({"sequence": candidate.sequence, "structure_file": native["structure_file"],
-                             "parent_structure_id": parent.id if parent else None, "source": source})
+                             "parent_structure_id": parent.id if parent else None,
+                             "source_structure_id": parent.id if parent else None, "source": source})
         else:
             selected = self.lab.resolve(request["refs"])
             if len(selected) != 1:
@@ -289,11 +290,12 @@ class Operations:
         keys = {(candidate.id, structure.id): digest({"candidate": candidate.id, "structure": structure.id,
                  "contract": self.lab.campaign.contract_sha256}) for candidate, structure in selected}
         existing = {e.source.get("evaluation_key"): e.id for e in self.lab.list("evaluation") if e.verdict != "incomplete"}
-        resolved, pending = {}, []
+        resolved, pending, reused_ids = {}, [], set()
         for candidate, structure in selected:
             key = keys[candidate.id, structure.id]
             if key in existing:
                 resolved[key] = existing[key]
+                reused_ids.add(existing[key])
             else:
                 pending.append((candidate, structure))
         # Keep AF3's native batch amortization. Different poses of the same sequence
@@ -326,16 +328,39 @@ class Operations:
             for candidate, structure in group:
                 row = by_id[candidate.id]
                 key = keys[candidate.id, structure.id]
+                predicted = row.get('prediction')
+                prediction_source = {}
+                if predicted:
+                    pid = predicted['id']
+                    path, sha = self.lab.workspace.freeze(predicted['structure_file'])
+                    origin = {'tool': 'evaluate.v4', 'input_type': 'sequence_only',
+                              'prediction_cache_key': predicted['cache_key'],
+                              'af3_files': predicted['artifact_provenance']['af3_files']}
+                    predicted_structure = Structure(id='struct-' + pid, created_at=now(),
+                        candidate_id=candidate.id, path=path, sha256=sha, role='prediction',
+                        chains=structure.chains, source=origin)
+                    prediction = Prediction(id=pid, created_at=now(), candidate_id=candidate.id,
+                        structure_id=predicted_structure.id, model='af3',
+                        protocol=self.lab.workspace.context()['reward']['measurement_protocol'],
+                        metrics={k: v for k, v in predicted['metrics'].items()
+                                 if k in {'external_plddt', 'external_iptm', 'external_ptm', 'external_pae', 'ipsae', 'pdockq2'}},
+                        source=origin, job_id=job_id)
+                    records.extend([predicted_structure, prediction])
+                    prediction_source = {'prediction_id': pid, 'prediction_reused': predicted['reused'],
+                                         'prediction_reused_from': predicted['reused_from']}
                 evaluation = Evaluation(id=new_id("eval"), created_at=now(), candidate_id=candidate.id,
                                         structure_id=structure.id, experiment_id=request["experiment"],
                                         contract_sha256=self.lab.campaign.contract_sha256,
                                         verdict=row["status"], failed_rules=row.get("failed_rules", []),
                                         checks=row.get("checks", {}), job_id=job_id,
-                                        source=source | {"evaluation_key": key, "reward_sha256": native.get("reward_sha256"),
-                                                        "ruleset": "v4"})
+                                        source=source | prediction_source | {"evaluation_key": key,
+                                                        "evaluation_reused": False,
+                                                        "reward_sha256": native.get("reward_sha256"), "ruleset": "v4"})
                 records.append(evaluation)
-            self.lab.store.put(*records)
-            return records
+            # Overlapping pose panels can finish together with the same Prediction.
+            # Publish it once atomically; each pose still gets its own Evaluation.
+            self.lab.store.transaction(lambda state: ([r for r in records if r.id not in state], None))
+            return [r for r in records if isinstance(r, Evaluation)]
 
         # Independent panels can use different GPU workers. The fixed six-item
         # AF3 panel and scientific protocol remain unchanged.
@@ -352,8 +377,9 @@ class Operations:
                         resolved[evaluation.source["evaluation_key"]] = evaluation.id
                     self.progress("recording", {"evaluation_ids": list(resolved.values())})
         ids = [resolved[keys[c.id, s.id]] for c, s in selected]
-        return outcome({"evaluation_ids": ids, "verdicts": {e: self.lab.get(e).verdict for e in ids},
-                        "count": len(ids)}, production="produced")
+        from .transparency import evaluation_response
+        return outcome(evaluation_response(self.lab, ids, reused_ids, job_id, request['experiment']),
+                       production="produced")
 
     def _inspect(self, op, request, job_id):
         from biology.structures import pdb_sequences

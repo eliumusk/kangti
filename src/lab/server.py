@@ -40,7 +40,8 @@ def serve(lab, token, host="127.0.0.1", port=0, socket_path=None):
                 command = json.loads(self.rfile.read(length))
                 # Reopen validates the frozen contract on every API call.
                 lab.workspace.context()
-                result = dispatch(lab, command)
+                from utils import digest
+                result = dispatch(lab, command, session_id=digest(token))
                 self.reply(200, {"schema_version": 2, "result": result})
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 self.reply(400, {"schema_version": 2, "error": str(exc)})

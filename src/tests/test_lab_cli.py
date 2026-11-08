@@ -47,6 +47,6 @@ class CliTests(unittest.TestCase):
         self.assertFalse(self.cli('tools', 'show', 'generate.bindcraft2')['default_visible'])
 
     def test_results_filters_joined_facts_without_json_glue(self):
-        rows = self.cli('show', 'results', self.lab.seed()['candidate_id'], '--limit', '1')
+        rows = self.cli('show', 'results', self.lab.seed()['candidate_id'], '--limit', '1')['rows']
         self.assertEqual(rows[0]['structure_id'], self.lab.seed()['structure_id'])
         self.assertTrue(rows[0]['ready_for_evaluation'])

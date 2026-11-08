@@ -212,7 +212,7 @@ class Lab:
         structures = [s for s in self.list("structure") if s.source.get("campaign_seed")]
         return {"candidate_id": structures[0].candidate_id, "structure_id": structures[0].id} if structures else None
 
-    def summary(self):
+    def summary(self, *, include_notes=False):
         from collections import Counter
         from datetime import datetime
         state = self.store.read()
@@ -230,7 +230,12 @@ class Lab:
             if job.started_at and job.finished_at:
                 seconds[job.request["operation"]] += (datetime.fromisoformat(job.finished_at) -
                                                      datetime.fromisoformat(job.started_at)).total_seconds()
-        return {"campaign": self.campaign.id, "target": self.campaign.target, "site": self.campaign.site,
+        from .facts import Facts
+        from .transparency import historical_notes
+        facts = Facts(self, state)
+        result = {"campaign": self.campaign.id, "target": self.campaign.target, "site": self.campaign.site,
+                'passed_summary': facts.passed_statistics(evaluations),
+                'cdr3_length_distribution': facts.cdr3_distribution(),
                 "ruleset": "v4", "contract_sha256": self.campaign.contract_sha256, "seed": self.seed(),
                 "objects": dict(Counter(x.kind for x in state.values())),
                 "verdicts": dict(Counter(x.verdict for x in evaluations)),
@@ -243,3 +248,8 @@ class Lab:
                 "job_execution": dict(Counter(job.execution for job in jobs)),
                 "failed_rules": dict(Counter(rule for e in evaluations for rule in e.failed_rules)),
                 "operation_wall_seconds": {key: round(value, 3) for key, value in seconds.items()}}
+        # Automatic launch/fleet handoffs remain factual. Explicit summary queries
+        # can inspect prior interpretations in a separate, visibly unverified block.
+        if include_notes:
+            result['unverified_historical_notes'] = historical_notes(state, self.campaign.id)
+        return result

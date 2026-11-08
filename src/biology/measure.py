@@ -7,8 +7,8 @@ analysis, hydrophobic layering) is then skipped and its nine gates are recorded 
 evaluated instead of being paid for. Which gates belong to which stage is declared once,
 here; `rules.evaluate` reads the funnel's record, never a second copy of the split.
 
-Measurement is a resumable queue, not one transaction. Candidates need fresh
-AF3 predictions, so a large panel can exceed one tool call's budget. Only the
+Measurement is a resumable queue, not one transaction. New sequence/condition keys
+need AF3 predictions, so a large panel can exceed one tool call's budget. Only the
 prediction subprocess holds a GPU; numbering, ipSAE and geometry do not.
 `metrics.json` is therefore rewritten after every candidate, and a
 later call with the same candidate list skips what is already recorded and
@@ -25,7 +25,7 @@ from biology.af3 import confidence_metrics, inspect_structure
 from biology.geometry import calculate as geometry
 from biology.ipsae import calculate as ipsae
 from biology.numbering import number_sequence
-from biology.predict import predict_batch
+from biology.prediction_cache import predict_batch
 from biology.rules import passes
 from biology.structures import cif_to_pdb, pdb_sequences
 
@@ -59,11 +59,60 @@ def validate_design(candidate, target, source):
             if len(original) == len(sequence) else ["different_length_from_reference"])
 
 
+def cached_numbering(root, request, sequence, directory, cancel):
+    from biology.prediction_cache import locked, read_entry, write_entry
+    cache = Path(request['workspace']) / 'artifacts/prediction-cache/numbering'
+    key = digest({'sequence': sequence,
+                  'numbering': {k: v for k, v in request['toolbox'].items() if k.startswith('numbering_')},
+                  'implementation': file_hash(Path(__file__).with_name('numbering.py'))})
+    with locked(cache, [key], cancel):
+        path = cache / key / 'numbering.json'
+        entry = read_entry(path)
+        if entry is None:
+            annotation = number_sequence(root, request['toolbox'], sequence, directory)
+            entry = {'annotation': annotation, 'files': {}}
+            write_entry(path, entry)
+        write_json(directory / 'numbering.json', entry['annotation'])
+        return entry['annotation']
+
+
+def prediction_metrics(root, cfg, predicted, directory, target, candidate, cancel):
+    from biology.prediction_cache import locked, read_entry, write_entry
+    paths = predicted['paths']
+    base = paths['structure'].parent
+    key = digest({'prediction_id': predicted['prediction_id'], 'ipsae': cfg['ipsae'],
+                  'measurement': file_hash(__file__),
+                  'confidence': file_hash(Path(__file__).with_name('af3.py')),
+                  'ipsae_adapter': file_hash(Path(__file__).with_name('ipsae.py'))})
+    with locked(base, [key], cancel):
+        manifest = base / (key + '-metrics.json')
+        entry = read_entry(manifest)
+        if entry is None:
+            full = read_json(paths['full_data'])
+            values, missing = confidence_metrics(full, read_json(paths['summary']))
+            if missing:
+                raise ValueError('AF3 result lacks required native confidence values')
+            info = inspect_structure(paths['structure'], full)
+            if info['protein_sequences'] != {'A': target['chain_sequences']['A'], 'B': candidate['sequence']}:
+                raise ValueError('AF3 output chains/sequences do not match the submitted task')
+            pair, details = ipsae(root, cfg['ipsae'], paths, directory / 'ipsae', 'A', 'B')
+            values.update(pair)
+            if set(values) != INFERENCE_RULES:
+                raise ValueError('Inference stage did not compute precisely the inference gates')
+            table = base / (key + '-ipsae.txt')
+            shutil.copyfile(details['table'], table)
+            details = details | {'table': str(table)}
+            entry = {'metrics': values, 'ipsae': details,
+                     'files': {'ipsae_table': {'path': table.name, 'sha256': file_hash(table)}}}
+            write_entry(manifest, entry)
+        return dict(entry['metrics']), entry['ipsae']
+
+
 def infer_batch(root, request, target, protocol, batch, af3_directory, cancel=None):
     """Stage I for one batch, as `[(candidate, directory, inference or error), ...]`.
 
-    Numbering and ipSAE stay per candidate; the pinned AF3 prediction is one process for
-    the whole batch, so its per-process startup is paid once instead of once per design.
+    Numbering and ipSAE are cached independently of design coordinates; AF3 batches
+    only missing sequence/condition keys. Design validation remains per submission.
     A candidate that fails before or after the shared prediction comes back as an error
     and never takes the rest of the batch down.
     """
@@ -74,7 +123,7 @@ def infer_batch(root, request, target, protocol, batch, af3_directory, cancel=No
             design = directory / "design.pdb"
             shutil.copyfile(inside(request["workspace"], candidate["structure_file"]), design)
             changes = validate_design(candidate, target, design)
-            annotation = number_sequence(root, request["toolbox"], candidate["sequence"], directory)
+            annotation = cached_numbering(root, request, candidate['sequence'], directory, cancel)
             prepared.append({"candidate": candidate, "directory": directory, "design": design,
                 "changes": changes,
                 "geometry_target": target | {key: annotation[key] for key in ("cdr_positions", "cdr3_positions")}})
@@ -84,6 +133,7 @@ def infer_batch(root, request, target, protocol, batch, af3_directory, cancel=No
         try:
             results, process = predict_batch(root, cfg, protocol, target,
                 [(safe_id(p["candidate"]["id"]), p["candidate"]) for p in prepared], af3_directory,
+                Path(request['workspace']) / 'artifacts/prediction-cache/af3',
                 cancel=cancel, execution=request.get("execution"))
             failure = None
         except Exception as exc:
@@ -94,18 +144,9 @@ def infer_batch(root, request, target, protocol, batch, af3_directory, cancel=No
                 if failure is not None:
                     raise failure
                 name = safe_id(candidate["id"])
-                paths = results[name]["paths"]
-                full = read_json(paths["full_data"])
-                values, missing = confidence_metrics(full, read_json(paths["summary"]))
-                if missing:
-                    raise ValueError("Fresh AF3 result lacks required native confidence values")
-                info = inspect_structure(paths["structure"], full)
-                if info["protein_sequences"] != {"A": target["chain_sequences"]["A"], "B": candidate["sequence"]}:
-                    raise ValueError("AF3 output chains/sequences do not match the submitted task")
-                pair, pair_details = ipsae(root, cfg["ipsae"], paths, directory / "ipsae", "A", "B")
-                values.update(pair)
-                if set(values) != INFERENCE_RULES:
-                    raise ValueError("Inference stage did not compute precisely the inference gates")
+                predicted = results[name]
+                paths = predicted["paths"]
+                values, pair_details = prediction_metrics(root, cfg, predicted, directory, target, candidate, cancel)
                 prediction = directory / "prediction.pdb"
                 cif_to_pdb(paths["structure"], prediction)
                 outcomes[candidate["id"]] = {"metrics": values,
@@ -113,17 +154,25 @@ def infer_batch(root, request, target, protocol, batch, af3_directory, cancel=No
                     "artifact_provenance": {"mutations": p["changes"], "design_sha256": file_hash(p["design"]),
                         "af3_files": {key: {"path": str(path), "sha256": file_hash(path)} for key, path in paths.items()},
                         "ranking": results[name]["ranking"],
-                        "prediction_elapsed_seconds": process["elapsed_seconds"],
-                        "af3_batch_size": len(prepared), "ipsae": pair_details},
+                        "prediction_elapsed_seconds": 0. if predicted['prediction_reused'] else process['elapsed_seconds'],
+                        "origin_prediction_elapsed_seconds": predicted['prediction_elapsed_seconds'],
+                        "prediction_id": predicted['prediction_id'],
+                        "prediction_cache_key": predicted['cache_key'],
+                        "prediction_reused": predicted['prediction_reused'],
+                        "prediction_reused_from": predicted['prediction_reused_from'],
+                        "input_type": "sequence_only",
+                        "prediction_executed_this_call": not predicted['prediction_reused'],
+                        "af3_batch_size": predicted['af3_batch_size'], "ipsae": pair_details},
                     "design": p["design"], "prediction": prediction, "geometry_target": p["geometry_target"]}
             except Exception as exc:
                 outcomes[candidate["id"]] = exc
     return [(candidate, directory, outcomes[candidate["id"]]) for candidate, directory in batch]
 
 
-def geometry_candidate(root, protocol, directory, design, prediction, geometry_target):
+def geometry_candidate(root, protocol, directory, design, prediction, geometry_target, cache_directory=None):
     """Stage G: PyRosetta relax and interface analysis, the nine geometry gate values."""
-    return geometry(root, design, prediction, geometry_target, protocol, directory / "geometry")
+    return geometry(root, design, prediction, geometry_target, protocol, directory / "geometry",
+                    cache_directory=cache_directory)
 
 
 def _geometry_worker_boot(seed):
@@ -138,9 +187,9 @@ def _geometry_worker(job):
     Determinism does not depend on the worker or the order: `geometry.calculate`
     re-seeds the RNG per candidate, so a pooled relax bit-matches the serial one.
     """
-    root, protocol, directory, design, prediction, geometry_target = job
+    root, protocol, directory, design, prediction, geometry_target, cache_directory = job
     return geometry_candidate(root, protocol, Path(directory), Path(design),
-                              Path(prediction), geometry_target)
+                              Path(prediction), geometry_target, cache_directory)
 
 
 def _geometry_pool(workers, seed):
@@ -168,7 +217,8 @@ def assemble_candidate(root, request, protocol, candidate, directory, inference)
         observation["short_circuited"] = "stage_i"
         return observation
     structural, details = geometry_candidate(root, protocol, directory, inference["design"],
-                                             inference["prediction"], inference["geometry_target"])
+                                             inference["prediction"], inference["geometry_target"],
+                                             Path(request['workspace']) / 'artifacts/prediction-cache/geometry')
     observation["metrics"].update(structural)
     observation["artifact_provenance"]["geometry"] = details
     return observation
@@ -180,6 +230,7 @@ def provenance(request):
         "candidate_sha256": digest(request["candidates"]), "target_sha256": digest(request["target"]),
         "reward_sha256": digest(reward), "protocol_sha256": digest(reward["measurement_protocol"]),
         "calculator_sha256": digest(cfg), "prediction_executed": True,
+        "prediction_executed_meaning": "AF3 evidence was computed at origin; see each candidate's prediction_reused for this call",
         "af3_commit": cfg["af3_commit"], "af3_weights_sha256": cfg["af3_weights"]["sha256"],
         "pyrosetta_version": importlib.metadata.version("pyrosetta")}
 
@@ -325,7 +376,8 @@ def run(root, request, output, budget_seconds=None):
                         else:
                             job = (str(root), protocol, str(directory),
                                    str(inference["design"]), str(inference["prediction"]),
-                                   inference["geometry_target"])
+                                   inference["geometry_target"],
+                                   str(Path(request['workspace']) / 'artifacts/prediction-cache/geometry'))
                             inflight[geometry_pool.apply_async(_geometry_worker, (job,))] = observation
                     state = measurement(request, observations, [c["id"] for c in queue])
                     write_json(output, state)

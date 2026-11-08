@@ -1,0 +1,142 @@
+{
+  "verification": "recorded AF3 artifact replay; real ANARCII, ipSAE and PyRosetta; no new GPU inference",
+  "source_campaign": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001/gsn/campaign",
+  "source_evaluation": "eval-a2dbb0c92de84d53",
+  "acceptance_campaign": "/data/fenyiliu/kangti/runs/20261108-lab-transparency-acceptance",
+  "native_prediction_calls": 1,
+  "all_first_pose_metrics_match_production": true,
+  "rmsd_by_pose": [
+    2.41,
+    2.09
+  ],
+  "first": {
+    "evaluation_ids": [
+      "eval-e247ffdaf53b4d93"
+    ],
+    "verdicts": {
+      "eval-e247ffdaf53b4d93": "pass"
+    },
+    "count": 1,
+    "evaluation_reused": false,
+    "reused_evaluation_count": 0,
+    "evaluations": [
+      {
+        "evaluation_id": "eval-e247ffdaf53b4d93",
+        "candidate_id": "cand-a4f1f363fc16d48e8b3c7aad",
+        "structure_id": "struct-c079c9d4641a4f7d",
+        "evaluation_reused": false,
+        "prediction_id": "pred-a71337ada4fa446b",
+        "prediction_reused": false,
+        "prediction_reused_from": null,
+        "messages": []
+      }
+    ],
+    "prediction_mechanism": "AF3 uses antigen and antibody amino-acid sequences and fixed prediction conditions (sequence_only). Submitted 3D design coordinates are not an initial pose or prediction input; they are used only for design-vs-prediction consistency. Translating/rotating a design without changing its sequence does not change the prediction. Reuse is not an independent replicate or evidence of zero variance.",
+    "messages": []
+  },
+  "second": {
+    "evaluation_ids": [
+      "eval-cd4e3c4dbbbc4f28"
+    ],
+    "verdicts": {
+      "eval-cd4e3c4dbbbc4f28": "pass"
+    },
+    "count": 1,
+    "evaluation_reused": false,
+    "reused_evaluation_count": 0,
+    "evaluations": [
+      {
+        "evaluation_id": "eval-cd4e3c4dbbbc4f28",
+        "candidate_id": "cand-a4f1f363fc16d48e8b3c7aad",
+        "structure_id": "struct-69c5f814b02a4535",
+        "evaluation_reused": false,
+        "prediction_id": "pred-a71337ada4fa446b",
+        "prediction_reused": true,
+        "prediction_reused_from": "pred-a71337ada4fa446b",
+        "messages": [
+          "[SHARED PREDICTION] AF3 prediction pred-a71337ada4fa446b is sequence-only and shared across all structures of candidate cand-a4f1f363fc16d48e8b3c7aad under the same prediction conditions."
+        ]
+      }
+    ],
+    "prediction_mechanism": "AF3 uses antigen and antibody amino-acid sequences and fixed prediction conditions (sequence_only). Submitted 3D design coordinates are not an initial pose or prediction input; they are used only for design-vs-prediction consistency. Translating/rotating a design without changing its sequence does not change the prediction. Reuse is not an independent replicate or evidence of zero variance.",
+    "messages": [
+      "[SHARED PREDICTION] AF3 prediction pred-a71337ada4fa446b is sequence-only and shared across all structures of candidate cand-a4f1f363fc16d48e8b3c7aad under the same prediction conditions."
+    ]
+  },
+  "replay": {
+    "evaluation_ids": [
+      "eval-cd4e3c4dbbbc4f28"
+    ],
+    "verdicts": {
+      "eval-cd4e3c4dbbbc4f28": "pass"
+    },
+    "count": 1,
+    "evaluation_reused": true,
+    "reused_evaluation_count": 1,
+    "evaluations": [
+      {
+        "evaluation_id": "eval-cd4e3c4dbbbc4f28",
+        "candidate_id": "cand-a4f1f363fc16d48e8b3c7aad",
+        "structure_id": "struct-69c5f814b02a4535",
+        "evaluation_reused": true,
+        "prediction_id": "pred-a71337ada4fa446b",
+        "prediction_reused": true,
+        "prediction_reused_from": "pred-a71337ada4fa446b",
+        "messages": [
+          "[CACHE HIT] Reused existing evaluation eval-cd4e3c4dbbbc4f28. No new calculation was performed.",
+          "[SHARED PREDICTION] AF3 prediction pred-a71337ada4fa446b is sequence-only and shared across all structures of candidate cand-a4f1f363fc16d48e8b3c7aad under the same prediction conditions."
+        ]
+      }
+    ],
+    "prediction_mechanism": "AF3 uses antigen and antibody amino-acid sequences and fixed prediction conditions (sequence_only). Submitted 3D design coordinates are not an initial pose or prediction input; they are used only for design-vs-prediction consistency. Translating/rotating a design without changing its sequence does not change the prediction. Reuse is not an independent replicate or evidence of zero variance.",
+    "messages": [
+      "[CACHE HIT] Reused existing evaluation eval-cd4e3c4dbbbc4f28. No new calculation was performed.",
+      "[SHARED PREDICTION] AF3 prediction pred-a71337ada4fa446b is sequence-only and shared across all structures of candidate cand-a4f1f363fc16d48e8b3c7aad under the same prediction conditions."
+    ]
+  },
+  "summary": {
+    "passed_evaluations": 2,
+    "passed_structures": 2,
+    "unique_pass_candidates": 1,
+    "unique_parent_backbones": 1,
+    "backbone_count_basis": "recorded source ancestry roots, deduplicated by root file hash; not binding modes",
+    "headline": "Passed Evaluations: 2 structures across 1 unique candidates (sequences) and 1 unique parent backbones.",
+    "repeated_candidate_groups": [
+      {
+        "candidate_id": "cand-a4f1f363fc16d48e8b3c7aad",
+        "passed_structure_ids": [
+          "struct-69c5f814b02a4535",
+          "struct-c079c9d4641a4f7d"
+        ],
+        "prediction_ids": [
+          "pred-a71337ada4fa446b"
+        ]
+      }
+    ],
+    "messages": [
+      "[Note: 2 passed structures belong to the same sequence cand-a4f1f363fc16d48e8b3c7aad; sharing AF3 prediction pred-a71337ada4fa446b.]"
+    ]
+  },
+  "production_journal_unchanged": true,
+  "restart_verification": {
+    "af3_calls": 0,
+    "all_metrics_unchanged": true,
+    "prediction_geometry_reused": true,
+    "artifact": "/data/fenyiliu/kangti/runs/20261108-lab-transparency-acceptance/artifacts/restart-verification/metrics.json"
+  },
+  "cli_checks": {
+    "passed": true,
+    "outputs": {
+      "evaluate-cache": "/data/fenyiliu/kangti/runs/20261108-lab-transparency-acceptance/evaluate-cache.txt",
+      "evaluate-job-replay": "/data/fenyiliu/kangti/runs/20261108-lab-transparency-acceptance/evaluate-job-replay.txt",
+      "show-results": "/data/fenyiliu/kangti/runs/20261108-lab-transparency-acceptance/show-results.txt",
+      "tools-evaluate": "/data/fenyiliu/kangti/runs/20261108-lab-transparency-acceptance/tools-evaluate.txt",
+      "tools-repack": "/data/fenyiliu/kangti/runs/20261108-lab-transparency-acceptance/tools-repack.txt"
+    }
+  },
+  "automated_tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src assets/envs/biology/bin/python -m unittest discover -s src/tests",
+    "passed": 245,
+    "result": "OK"
+  }
+}

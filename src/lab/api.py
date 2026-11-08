@@ -21,18 +21,30 @@ def input_path(lab, value):
     return path
 
 
-def dispatch(lab, command):
+def dispatch(lab, command, *, session_id=None):
     if not isinstance(command, dict):
         raise ValueError("Request must be an object")
     command = dict(command)
     view = command.pop("view", "json")
     if view not in {"json", "compact", "table", "brief"}:
         raise ValueError("view must be json, compact, table or brief")
-    value = _dispatch(lab, command)
-    if view == "json":
-        return value
-    from .views import Views
-    return Views(lab, feedback=command['action'] != 'job.list').project(value)
+    from .interaction import state_signature, observe
+    before = state_signature(lab)
+    try:
+        value = _dispatch(lab, command)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        warning = observe(lab, command, before, session_id)
+        if warning:
+            raise ValueError(f"{exc}\n{warning['message']}") from exc
+        raise
+    warning = observe(lab, command, before, session_id)
+    if view != 'json':
+        from .views import Views
+        value = Views(lab, feedback=command['action'] != 'job.list').project(value)
+    if warning:
+        value = (value | {'loop_warning': warning} if isinstance(value, dict)
+                 else {'rows': value, 'loop_warning': warning})
+    return value
 
 
 def _dispatch(lab, command):
@@ -56,9 +68,12 @@ def _dispatch(lab, command):
         if kind == "results":
             from .facts import Facts, select_rows
             facts = Facts(lab)
-            return facts.comparisons(select_rows(facts.rows(p.get("ids", [])), p))
+            selected = select_rows(facts.rows(p.get('ids', [])), p | {'limit': None, 'offset': 0})
+            evaluations = [facts.state[row['evaluation']['id']] for row in selected if row['evaluation']]
+            return {'summary': facts.passed_statistics(evaluations), 'matching_rows': len(selected),
+                    'rows': facts.comparisons(select_rows(selected, {'offset': p.get('offset', 0), 'limit': p.get('limit')}))}
         if kind in {"summary", "campaign"}:
-            return lab.summary()
+            return lab.summary(include_notes=True)
         if kind == "target":
             context = lab.workspace.context()
             return {"target": context["target"], "contract": context["contract"], "reward": context["reward"], "seed": lab.seed()}
@@ -100,6 +115,9 @@ def _dispatch(lab, command):
         if type(offset) is not int or offset < 0:
             raise ValueError("offset must be a nonnegative integer")
         values = values[offset:offset + limit if limit is not None else None]
+        from .transparency import NOTE_WARNING
+        values = [v | {'interpretation_warning': NOTE_WARNING, 'verified': False}
+                  if v.get('kind') in {'experiment', 'note'} else v for v in values]
         return values
     if action == "experiment.start":
         if set(p) != {"hypothesis"}:
@@ -144,7 +162,7 @@ def _dispatch(lab, command):
         request = p["request"]
         if request.get("file"):
             request = dict(request, file=str(input_path(lab, request["file"]).relative_to(lab.workspace.root)))
-        return jobs.submit(request, key=p.get("key"), new_attempt=p.get("new_attempt", False)).to_dict()
+        return jobs.submit_response(request, key=p.get("key"), new_attempt=p.get("new_attempt", False))
     if action == "job.wait_many":
         if set(p) - {"ids", "mode", "timeout", "cursor"}:
             raise ValueError("Unknown multi-job wait arguments")

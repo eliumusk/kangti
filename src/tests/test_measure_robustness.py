@@ -54,7 +54,7 @@ class MeasureRobustnessTests(unittest.TestCase):
                 "prediction": directory / "prediction.pdb", "geometry_target": {}}
 
     @staticmethod
-    def _geometry(root, protocol, directory, design, prediction, geometry_target):
+    def _geometry(root, protocol, directory, design, prediction, geometry_target, cache_directory=None):
         return {name: 1.0 for name in measure.GEOMETRY_RULES}, {}
 
     def _cleared(self, batch):
@@ -260,7 +260,7 @@ class MeasureRobustnessTests(unittest.TestCase):
                     results.append((candidate, directory, inference))
                 return results
 
-            def fake_geometry(root, protocol, directory, design, prediction, geometry_target):
+            def fake_geometry(root, protocol, directory, design, prediction, geometry_target, cache_directory=None):
                 geometry_calls.append(design)
                 return {name: 1.0 for name in measure.GEOMETRY_RULES}, {}
 

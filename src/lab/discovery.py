@@ -51,6 +51,9 @@ class Catalogue:
                                   key=lambda e: (e.created_at, e.id))
         self.provenance = Provenance(lab, state)
         self.profiles = {}
+        self.by_candidate = {}
+        for evaluation in self.evaluations:
+            self.by_candidate.setdefault(evaluation.candidate_id, []).append(evaluation)
 
     def valid(self, evaluation):
         return not self.provenance.issue(self.state[evaluation.structure_id])
@@ -59,7 +62,7 @@ class Catalogue:
         if candidate_id in self.profiles:
             return self.profiles[candidate_id]
         sequence = self.candidates[candidate_id].sequence
-        for evaluation in self.evaluations:
+        for evaluation in self.by_candidate.get(candidate_id, []):
             output = evaluation.source.get('outputs', {}).get('output')
             if evaluation.candidate_id != candidate_id or not output:
                 continue

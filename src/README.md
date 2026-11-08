@@ -14,6 +14,8 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 | `lab/jobs.py` | 持久 Job、幂等、独立 runner、阶段/心跳、取消与失联恢复 |
 | `lab/views.py` | 只读紧凑/表格投影，候选与结构/评价/来源关联；完整 JSON 仍可查询 |
 | `lab/facts.py` | 候选、结构、评价、预测及父代变化联表；硬门/参考属性和缺失测量根因 |
+| `lab/transparency.py` | 物理机制说明、缓存复用归因、历史解释标签 |
+| `lab/interaction.py` | 按会话记录连续重复调用；忽略心跳与缓存访问，不写科学结论 |
 | `lab/discovery.py` | 批次新增/复用反馈；验证已有 IMGT 编号，描述相对通过参考的 CDR 编辑距离，不改变 V4 |
 | `lab/history.py` | 按靶点汇集的事实经验池、启动时 journal 边界、显式历史输入导入 |
 | `lab/provenance.py` | 预测坐标身份与同序列派生关系检查；转换不能清除来源，新序列设计保留父代 |
@@ -27,6 +29,7 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 | `lab/tools/` | 现有固定模型适配器，内部调用，不是第二套 Agent CLI |
 | `tools.py` / `biology/operations.py` | 固定科学计算进程边界 |
 | `biology/measure.py` / `rules.py` | V4 测量与判定，科学算法保持原样 |
+| `biology/prediction_cache.py` | 按真实序列与预测条件缓存 AF3 原始产物，跨进程锁与内容校验 |
 | `biology/model_metrics.py` | 模型原生置信度的链映射与尺度校验 |
 | `compute/controller.py` | 计算队列、持久 lease、worker 心跳与重启恢复 |
 | `compute/client.py` | 可信进程的计算池客户端；重连、取消与阶段反馈 |
@@ -34,7 +37,9 @@ schema-2 Lab 采用单一对象合同，没有旧 journal 或 CLI 兼容层。V4
 
 Agent 的可写目录是 scratch 和 harness 自己的会话数据。项目实现、正式合同和 journal 只读；用户凭证与 compute 凭证不混用。CLI 从只读 client descriptor 取得服务地址及 token 路径，避免依赖被 harness 清理的环境变量。
 
-新事务按整笔验证后写入。Candidate 身份只取决于序列；每次结构/预测有来源与独立身份。CandidateSet 保存父代与来源，避免同一序列再次产生时覆盖旧来源。Evaluation 必须带提交 Structure 和 contract hash。正式评价按候选/结构加锁并复用完成结果；AF3 合批仍保留，最多六条不同序列进入一批。
+新事务按整笔验证后写入。Candidate 身份只取决于序列；每次结构/预测有来源与独立身份。CandidateSet 保存父代与来源，避免同一序列再次产生时覆盖旧来源。Evaluation 必须带提交 Structure 和 contract hash。正式评价按候选/结构加锁并复用完成结果；不同姿态共享序列级 AF3 Prediction，缺失预测仍最多六条合批。缓存位于 campaign 的 `artifacts/prediction-cache/`，覆盖 AF3、编号、ipSAE 和预测几何；`sc_rmsd` 按设计分别计算。预测缓存键包含实际序列/MSA、种子及 AF3 配置，预测几何键还包含靶点/hotspots、完整协议和实现哈希。
+
+EvaluationUse 是请求归因记录，保存本次返回的评价是否复用，不增加科学评价或候选计数。Job 幂等重放和评价命中都输出复用标记；JSON、compact、brief、table 均保留关键提示。`show results` 使用单一 `{summary, matching_rows, rows}` 合同，没有旧列表格式投影。历史记录未保存 Prediction ID 时明确标为未记录，不猜测其共享关系；旧运行不改写，不自动迁移旧预测缓存。
 
 控制器状态文件与事件日志只用于计算调度，不是科学结果的第二事实源。失联 Job 不自动重新生成，重试需显式 new-attempt；同输入 Reward 已保存的测量在严格哈希匹配时可继续。
 

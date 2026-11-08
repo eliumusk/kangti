@@ -21,6 +21,9 @@ class RepackTests(unittest.TestCase):
             self.assertEqual(pdb_sequences(output), chains | {'B': sequence})
             before = pr.pose_from_pdb(str(source))
             after = pr.pose_from_pdb(str(output))
+            for i in range(1, before.total_residue() + 1):
+                for atom in ('N', 'CA', 'C', 'O'):
+                    self.assertLess(before.residue(i).xyz(atom).distance(after.residue(i).xyz(atom)), .002)
             affected = {before.pdb_info().pdb2pose('B', i) for i in (33, 105)}
             bonds = pr.rosetta.utility.vector1_std_pair_unsigned_long_unsigned_long_t()
             pr.rosetta.core.conformation.disulfide_bonds(before.conformation(), bonds)

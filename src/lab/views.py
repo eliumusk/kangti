@@ -10,7 +10,8 @@ from .domain import CandidateSet, Evaluation, Structure
 def brief_job(value):
     result = value.get('result') or {}
     summary = {key: result[key] for key in ('candidate_set_id', 'count', 'unique_candidates',
-               'evaluation_ids', 'prediction_ids', 'measurement_ids', 'partial_object_ids', 'execution_evidence', 'results_command') if key in result}
+               'evaluation_ids', 'prediction_ids', 'measurement_ids', 'partial_object_ids', 'execution_evidence', 'results_command',
+               'evaluation_reused', 'reused_evaluation_count', 'evaluations', 'prediction_mechanism', 'messages') if key in result}
     if 'verdicts' in result:
         summary['verdict_counts'] = dict(Counter(result['verdicts'].values()))
     if 'items' in result and 'candidate_set_id' not in result:
@@ -18,7 +19,7 @@ def brief_job(value):
     if 'result' in result:
         summary['result'] = result['result']  # environment-check evidence, not provenance
     error = value.get('error')
-    return {'id': value['id'], 'operation': value['request']['operation'],
+    return {k: value[k] for k in ('job_reused', 'messages') if k in value} | {'id': value['id'], 'operation': value['request']['operation'],
             'execution': value['execution'], 'phase': value['phase'], 'production': value['production'],
             'revision': value['revision'], 'result': summary,
             'error': {k: error[k] for k in ('kind','stage','message','retryable') if k in error} if error else None}
@@ -102,15 +103,43 @@ class Views:
 
 def table(value):
     """A compact visual representation; IDs stay complete and copyable."""
+    headers = []
+    if isinstance(value, dict):
+        summary = value.get('summary') or value.get('passed_summary') or {}
+        if summary.get('headline'):
+            headers.extend([summary['headline'], *summary.get('messages', [])])
+        if value.get('unverified_historical_notes'):
+            notes = value['unverified_historical_notes']
+            headers.extend([notes['warning'], json.dumps(notes['items'], ensure_ascii=False)])
     rows = value if isinstance(value, list) else value.get('rows', value.get('jobs', [value])) if isinstance(value, dict) else [value]
     if not rows:
-        return '(empty)'
+        return '\n'.join(headers + ['(empty)'])
     if not all(isinstance(row,dict) for row in rows):
         return json.dumps(value, ensure_ascii=False, indent=2)
-    preferred = ('id','operation','execution','phase','production','candidate_id','structure_id','verdict','failed_rules','count','method','result','error')
+    preferred = ('id','operation','execution','phase','production','candidate_id','structure_id','verdict','failed_rules',
+                 'design_input','model_prediction','design_vs_prediction_consistency',
+                 'evaluation_reused','prediction_reused','prediction_reused_from','count','method','result','error')
     columns = [c for c in preferred if any(c in row for row in rows)]
     if not columns:
         return json.dumps(value, ensure_ascii=False, indent=2)
     def cell(v):
         return json.dumps(v,ensure_ascii=False,separators=(',',':')) if isinstance(v,(dict,list)) else str(v) if v is not None else '-'
-    return '\t'.join(columns) + '\n' + '\n'.join('\t'.join(cell(row.get(c)) for c in columns) for row in rows)
+    return '\n'.join(headers + ['\t'.join(columns), '\n'.join('\t'.join(cell(row.get(c)) for c in columns) for row in rows)])
+
+
+def notices(value):
+    """Prominent notices for text renderers; structured formats keep them in JSON."""
+    found = []
+    def visit(node):
+        if isinstance(node, dict):
+            found.extend(node.get('messages', []))
+            if node.get('loop_warning'):
+                found.append(node['loop_warning']['message'])
+            for key, child in node.items():
+                if key not in {'messages', 'loop_warning', 'unverified_historical_notes'}:
+                    visit(child)
+        elif isinstance(node, list):
+            for child in node:
+                visit(child)
+    visit(value)
+    return list(dict.fromkeys(found))

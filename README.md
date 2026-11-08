@@ -85,7 +85,15 @@ PYTHONPATH=src assets/envs/biology/bin/python -m lab.launch \
 
 `show results` 联合展示序列、来源/父代、等长序列的实际替换位置、结构、V4 指标、辅助预测和缺失测量的根因。工具只整理事实；选择父代、解释结果和设计下一步由 Agent 决定。经验池导入只复用输入与来源，必须在当前 campaign 重新评价，不复制旧 verdict。
 
-参数中 `<exp>`、`<job>`、`<set>` 替换为返回的实际 ID。长任务默认立即返回 Job；重复同请求复用任务，明确新算用 `--new-attempt`。`wait` 最长等待 60 秒并返回当前状态；session 结束不抹掉任务。
+参数中 `<exp>`、`<job>`、`<set>` 替换为返回的实际 ID。长任务默认立即返回 Job；重复同请求复用任务。`--new-attempt` 创建新 Job，但 `evaluate` 仍复用已完成的固定条件评价与预测，不能用它构造独立重复测量。`wait` 最长等待 60 秒并返回当前状态；session 结束不抹掉任务。
+
+`evaluate` 中的 AF3 只接收抗原、抗体序列和冻结的预测条件，设计坐标不作为初始姿态。相同序列的不同设计姿态共享一份 Prediction；设计坐标用于单独计算 `sc_rmsd`。`repack` 在固定源主链上构建等长序列的侧链，返回待评价的设计结构。`lab tools show evaluate` 和 `lab tools show structure repack` 可查询完整机制。
+
+评价采用两级复用：完整命中返回 `[CACHE HIT]`；同序列其他姿态返回 `[SHARED PREDICTION]` 和 `prediction_reused_from`。缓存按实际序列/MSA、种子、模型权重及预测配置校验，并对并发请求加锁。编号、ipSAE 和预测几何也复用，各设计仍分别计算自洽性。复用不代表新的独立重复实验，也不能用于估计预测方差。
+
+`show results` 返回 `{summary, matching_rows, rows}`；汇总先过滤后计数，不受分页影响。每行分为 `design_input`、`model_prediction` 和 `design_vs_prediction_consistency`，同时保留供筛选的 `metrics`。汇总区分通过评价记录、通过结构、唯一序列与来源链上的父骨架数；父骨架数不等于结合模式数。行中的 `evaluation_reused` 表示最近一次已记录请求是否复用了该评价，查询本身不执行计算。
+
+`show summary/history` 的笔记和结论放在 `unverified_historical_notes` 中，标明是前人未验证的解释。自动传给下一轮的启动材料只继承客观事实。相同会话连续至少三次执行同一命令且无实质状态变化时，返回 `[LOOP WARNING]`；心跳和缓存访问记录不算科学进展。
 
 ## 对象与状态
 

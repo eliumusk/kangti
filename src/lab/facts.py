@@ -1,8 +1,8 @@
 """Joined observations for scientific decisions; no ranking or search policy."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from functools import cached_property
 
-from .domain import Candidate, CandidateSet, Evaluation, Measurement, Prediction, Structure
+from .domain import Candidate, CandidateSet, Evaluation, EvaluationUse, Measurement, Prediction, Structure
 from .provenance import Provenance
 from utils import read_json
 
@@ -18,6 +18,7 @@ class Facts:
         self.measurements = defaultdict(list)
         self.origins = defaultdict(list)
         self._measurements = {}
+        self.uses = {}
         for obj in self.state.values():
             if isinstance(obj, Structure):
                 self.structures[obj.candidate_id].append(obj)
@@ -30,6 +31,9 @@ class Facts:
             elif isinstance(obj, CandidateSet):
                 for item in obj.items:
                     self.origins[item['candidate_id']].append((obj, item))
+            elif isinstance(obj, EvaluationUse):
+                for item in obj.items:
+                    self.uses[item['evaluation_id']] = item
 
     @cached_property
     def rules(self):
@@ -48,13 +52,88 @@ class Facts:
         return self._measurements[output].get(evaluation.candidate_id)
 
     def evaluation(self, obj):
-        return {'id': obj.id, 'candidate_id': obj.candidate_id, 'structure_id': obj.structure_id,
+        from .transparency import reuse_info
+        usage = self.uses.get(obj.id, reuse_info(obj, False))
+        return usage | {'id': obj.id, 'candidate_id': obj.candidate_id, 'structure_id': obj.structure_id,
+                'reuse_scope': 'latest_recorded_request; viewing results performs no calculation',
                 'verdict': obj.verdict, 'failed_rules': obj.failed_rules,
                 'metrics': {name: check.get('value') for name, check in obj.checks.items()},
                 'rule_modes': {name: 'advisory' if rule.get('advisory') else 'hard' for name, rule in self.rules.items()},
                 'unavailable_rules': [name for name, check in obj.checks.items() if check.get('status') == 'unavailable'],
                 'measurement_error': self.measurement_error(obj),
                 'input_issue': self.provenance.issue(self.state[obj.structure_id])}
+
+    def design_input(self, structure):
+        if structure is None or structure.role == 'prediction':
+            return None
+        method, parent = 'unknown', structure.parent_id
+        for batch, item in self.origins[structure.candidate_id]:
+            if item.get('structure_id') == structure.id:
+                method = batch.method
+                parent = parent or item.get('source_structure_id')
+                break
+        if structure.source.get('campaign_seed'):
+            method = 'campaign seed'
+        labels = {'structure.repack': 'repack (fixed backbone)',
+                  'boltzgen': 'boltzgen (de novo backbone)',
+                  'structure.perturb': 'perturb (rigid body pose; unchanged sequence)'}
+        result = {'structure_id': structure.id, 'source_structure_id': parent,
+                  'generation_method': labels.get(method, method), 'role': structure.role}
+        if method == 'structure.repack':
+            from .transparency import REPACK_MECHANISM
+            result['mechanism'] = REPACK_MECHANISM
+        return result
+
+    def backbone_root(self, structure_id):
+        seen = set()
+        while structure_id and structure_id not in seen:
+            seen.add(structure_id)
+            structure = self.state[structure_id]
+            design = self.design_input(structure)
+            parent = design.get('source_structure_id') if design else structure.parent_id
+            if not parent:
+                # Duplicate imports of the same root file are one known backbone.
+                return structure.sha256
+            structure_id = parent
+        return None
+
+    def passed_statistics(self, evaluations):
+        passed = [e for e in evaluations if e.verdict == 'pass']
+        grouped = defaultdict(list)
+        for e in passed:
+            grouped[e.candidate_id].append(e)
+        structures = {e.structure_id for e in passed}
+        roots = {self.backbone_root(sid) for sid in structures} - {None}
+        groups, messages = [], []
+        for cid, entries in grouped.items():
+            sids = sorted({e.structure_id for e in entries})
+            pids = sorted({e.source['prediction_id'] for e in entries if e.source.get('prediction_id')})
+            if len(sids) > 1:
+                groups.append({'candidate_id': cid, 'passed_structure_ids': sids, 'prediction_ids': pids})
+                share = (f"sharing AF3 prediction {pids[0]}" if len(pids) == 1 and
+                         all(e.source.get('prediction_id') == pids[0] for e in entries)
+                         else 'prediction sharing is not established for every historical record')
+                messages.append(f'[Note: {len(sids)} passed structures belong to the same sequence {cid}; {share}.]')
+        return {'passed_evaluations': len(passed), 'passed_structures': len(structures),
+                'unique_pass_candidates': len(grouped), 'unique_parent_backbones': len(roots),
+                'backbone_count_basis': 'recorded source ancestry roots, deduplicated by root file hash; not binding modes',
+                'headline': f'Passed Evaluations: {len(structures)} structures across {len(grouped)} unique candidates '
+                            f'(sequences) and {len(roots)} unique parent backbones.',
+                'repeated_candidate_groups': groups, 'messages': messages}
+
+    def cdr3_distribution(self):
+        from .discovery import Catalogue
+        catalogue = Catalogue(self.lab, self.state)
+        counts = Counter()
+        unknown = 0
+        for cid in catalogue.candidates:
+            profile = catalogue.profile(cid)
+            if profile is None:
+                unknown += 1
+            else:
+                counts[str(len(profile[2]))] += 1
+        return {'unique_candidates_by_length': dict(counts), 'unknown_candidates': unknown,
+                'basis': 'observed IMGT numbering; no inferred lengths or new computation'}
 
     def origins_for(self, candidate):
         rows, seen = [], set()
@@ -127,7 +206,25 @@ class Facts:
                 evaluations = sorted(self.evaluations[structure.id], key=lambda e: (e.created_at, e.id)) if structure else []
                 latest = self.evaluation(evaluations[-1]) if evaluations else None
                 issue = self.provenance.issue(structure) if structure else None
+                pid = latest.get('prediction_id') if latest else None
+                predicted = self.state.get(pid)
+                from .transparency import PREDICTION_MECHANISM
+                model_prediction = {
+                    'prediction_id': pid, 'structure_id': predicted.structure_id if predicted else None,
+                    'input_type': 'sequence_only', 'model': 'af3', 'mechanism': PREDICTION_MECHANISM,
+                    'metric_coordinates': {'confidence_and_ipsae': 'selected unrelaxed AF3 prediction',
+                                           'geometry': 'relaxed AF3 prediction'},
+                    'metrics': {k: v for k, v in (latest['metrics'] if latest else {}).items() if k != 'sc_rmsd'},
+                    'identity_status': 'recorded' if pid else 'not_recorded'}
                 rows.append({'candidate_id': candidate.id, 'sequence': candidate.sequence, 'length': len(candidate.sequence),
+                             'design_input': self.design_input(structure), 'model_prediction': model_prediction,
+                             'design_vs_prediction_consistency': {'metrics': {'sc_rmsd': latest['metrics'].get('sc_rmsd')}
+                                                                  if latest else {},
+                                'meaning': 'binder RMSD after aligning design antigen to unrelaxed AF3 prediction'},
+                             'evaluation_reused': latest['evaluation_reused'] if latest else False,
+                             'prediction_reused': latest['prediction_reused'] if latest else False,
+                             'prediction_reused_from': latest['prediction_reused_from'] if latest else None,
+                             'messages': latest['messages'] if latest else [],
                              'structure_id': structure.id if structure else None, 'role': structure.role if structure else None,
                              'parent_structure_id': structure.parent_id if structure else None,
                              'ready_for_evaluation': structure is not None and issue is None, 'input_issue': issue,

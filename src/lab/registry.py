@@ -1,6 +1,7 @@
 """Single operation catalog: CLI parameters, server validation and method discovery."""
 from dataclasses import dataclass, field
 import math
+from .transparency import PREDICTION_MECHANISM, REPACK_MECHANISM
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,7 @@ OPS = [
               {"positions": P(str, "all"), "count": P(int, 8, 1, 64),
                "temperature": P(float, .2, .000001, 1.), "seed": P(int, 20260929, 1)},
               "one structure ID or campaign seed", "sequence-only candidate set; CPU", 1200),
-    Operation("structure", "repack", "Apply equal-length sequences to a backbone", "design",
+    Operation("structure", "repack", REPACK_MECHANISM, "design",
               {"seed": P(int, 20260929, 1)}, "candidate/set IDs plus source structure or seed",
               "candidate set with new design structures", 3600),
     Operation("structure", "perturb", "Rigid body twist/tilt; sequence unchanged", "perturb",
@@ -120,8 +121,10 @@ OPS = [
               {"seed": P(int, 0, 0)}, "candidate/structure/set IDs", "prediction IDs, ipSAE/pDockQ2 and source hashes", 1800),
     Operation("measure", "esmfold2", "ESMFold2-base300M distogram-derived contacts/distances", "esmfold2", {},
               "candidate/structure/set IDs", "measurement IDs; no structure, native ipTM/pLDDT/PAE or verdict", 1800),
-    Operation("evaluate", "v4", "Fixed owner-published V4 evaluation", "reward", {},
-              "candidate/structure/set IDs with original submitted structures", "evaluation IDs and pass/fail/incomplete", 14400),
+    Operation("evaluate", "v4", "Fixed owner-published V4 evaluation. " + PREDICTION_MECHANISM, "reward", {},
+              "candidate/structure/set IDs with original submitted design structures",
+              "evaluation IDs, pass/fail/incomplete, evaluation_reused and prediction_reused_from; "
+              "exact evaluation replay performs no calculation; different poses share sequence prediction", 14400),
     Operation("inspect", "input", "Validate stored sequence/structure; optional ANARCII numbering", None,
               {"number": P(bool, False)}, "candidate/structure/set IDs", "validation and optional numbering", 600),
     Operation("tools", "check", "Check V4 evaluator dependencies: AF3 CUDA, numbering, ProteinMPNN and PyRosetta", "doctor", {},

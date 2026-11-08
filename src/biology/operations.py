@@ -169,6 +169,18 @@ def reward(context, args, directory):
     write_json(directory / "request.json", request)
     measured = run(root, request, directory / "metrics.json", budget_seconds=args.get("budget_seconds"))
     report = evaluate(candidates, measured, context["reward"], len(candidates), target=context["target"])
+    observations = {row['id']: row for row in measured['candidates']}
+    for row in report['candidates']:
+        observation = observations.get(row['id'], {})
+        origin = observation.get('artifact_provenance', {})
+        if origin.get('prediction_id'):
+            row['prediction'] = {
+                'id': origin['prediction_id'], 'cache_key': origin['prediction_cache_key'],
+                'input_type': 'sequence_only', 'reused': origin['prediction_reused'],
+                'reused_from': origin['prediction_reused_from'],
+                'structure_file': str(directory / 'candidates' / row['id'] / 'prediction.pdb'),
+                'metrics': {k: v for k, v in observation['metrics'].items() if k != 'sc_rmsd'},
+                'artifact_provenance': origin}
     # 一次调用只跑得完预算内的候选；未跑完的列出来，用同一份候选文件再调一次即可续跑。
     report["pending_candidates"] = measured["pending_candidates"]
     report["measurement_complete"] = not measured["pending_candidates"]

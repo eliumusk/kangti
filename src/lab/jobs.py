@@ -46,7 +46,7 @@ class Jobs:
             return [new], new
         return self.lab.store.transaction(update)
 
-    def submit(self, request, *, key=None, new_attempt=False, launch=True):
+    def submit(self, request, *, key=None, new_attempt=False, launch=True, _with_reuse=False):
         request = normalize(request)
         fingerprint = digest({"request": request, "contract": self.lab.campaign.contract_sha256})
         key = key or fingerprint
@@ -57,14 +57,26 @@ class Jobs:
             if existing:
                 if existing.request_sha256 != fingerprint:
                     raise ValueError("Idempotency key already refers to a different request")
-                return [], existing
+                return [], (existing, True)
             job = Job(id=new_id("job"), created_at=now(), request=request,
                       request_sha256=fingerprint, idempotency_key=key)
-            return [job], job
-        job = self.lab.store.transaction(create)
+            return [job], (job, False)
+        job, reused = self.lab.store.transaction(create)
         if launch and job.execution == "queued":
             self.start(job.id)
-        return self.get(job.id)
+        job = self.get(job.id)
+        return (job, reused) if _with_reuse else job
+
+    def submit_response(self, request, **options):
+        job, reused = self.submit(request, _with_reuse=True, **options)
+        result = job.to_dict() | {'job_reused': reused}
+        if reused:
+            result['messages'] = [f'[JOB REUSED] Existing job {job.id} returned; no new task was launched.']
+            if job.execution == 'succeeded' and job.request['operation'] == 'evaluate.v4':
+                from .transparency import evaluation_response
+                ids = job.result.get('evaluation_ids', [])
+                result['result'] = evaluation_response(self.lab, ids, ids, job.id, job.request.get('experiment'))
+        return result
 
     def start(self, job_id):
         directory = self.directory / job_id
