@@ -24,7 +24,7 @@ REWARD_TEARDOWN_SECONDS = 120
 
 
 def parser():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(prog="python -m biology", description=__doc__)
     p.add_argument("--context", default=os.environ.get("KANGTI_CONTEXT"), help="Run context (automatically set inside run)")
     p.add_argument("--target", default="pdl1", help="For standalone calls without --context")
     p.add_argument("--site")
