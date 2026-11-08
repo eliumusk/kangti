@@ -11,7 +11,7 @@ from lab.domain import Evaluation
 from lab.history import configure, install_scope
 from lab.jobs import Jobs
 from lab.launch import parser, prepare_campaign, build_prompt
-from utils import now, write_json
+from kernel.utils import now, write_json
 
 
 def annotation(sequence):

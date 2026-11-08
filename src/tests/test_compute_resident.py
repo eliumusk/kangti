@@ -50,9 +50,9 @@ class ResidentWorkerTests(unittest.TestCase):
                 worker.predictor.close()
 
     def test_esm_builder_loads_once_and_reuses_the_predict_function(self):
-        with patch("lab.tools.esmfold2._environment", return_value={}), \
+        with patch("compute.esmfold2_resident.environment", return_value={}), \
              patch("compute.esmfold2_resident.load_model", return_value=object()) as load, \
-             patch("utils.read_json", side_effect=lambda value: value), \
+             patch("kernel.utils.read_json", side_effect=lambda value: value), \
              patch("compute.esmfold2_resident.predict") as predict:
             predictor = build_resident("esmfold2", "GPU-test")
             predictor({"request": "one.json", "result": "one-result.json"})

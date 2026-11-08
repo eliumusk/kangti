@@ -1,6 +1,23 @@
 """Mol-1 tool contract with an optional preloaded upstream InferenceRunner."""
 import json
+import os
 from pathlib import Path
+
+from kernel.config import ROOT
+from kernel.process import cache_environment
+
+
+def environment(uuid_value):
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CUDA_VISIBLE_DEVICES")}
+    env.update({
+        "CUDA_VISIBLE_DEVICES": uuid_value or "", "MOL_ROOT_DIR": str(ROOT / "assets/models/mol1"),
+        "PYTHONPATH": str(ROOT / "src"), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+        "OMP_NUM_THREADS": "4", "OPENBLAS_NUM_THREADS": "4", "PYTHONDONTWRITEBYTECODE": "1",
+    })
+    cache_environment(env, ROOT)
+    env["TORCH_EXTENSIONS_DIR"] = str(ROOT / "assets/cache/torch/extensions")
+    return env
 
 
 def predict(payload, runner=None):
@@ -8,7 +25,7 @@ def predict(payload, runner=None):
     from biology.ipsae import calculate as calculate_ipsae
     from biology.structures import cif_to_pdb, pdb_sequences
     from biology.mol1 import run_mol1
-    from utils import file_hash, read_json, verified_file, write_json
+    from kernel.utils import file_hash, read_json, verified_file, write_json
 
     request = read_json(payload["request"])
     result_path = Path(payload["result"])

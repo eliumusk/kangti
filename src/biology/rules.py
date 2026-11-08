@@ -2,7 +2,7 @@
 import math
 import operator
 
-from utils import digest
+from kernel.utils import digest
 
 OPS = {"gt": operator.gt, "ge": operator.ge, "lt": operator.lt,
        "le": operator.le, "eq": operator.eq}

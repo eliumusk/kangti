@@ -31,7 +31,7 @@ def reuse_info(evaluation, reused):
 def evaluation_response(lab, ids, reused_ids=(), job_id=None, experiment_id=None):
     from .domain import EvaluationUse
     from .lab import new_id
-    from utils import now
+    from kernel.utils import now
     evaluations = [lab.get(eid) for eid in ids]
     items = [reuse_info(e, e.id in reused_ids) for e in evaluations]
     if items:

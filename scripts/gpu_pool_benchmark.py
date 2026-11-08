@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from lab import Lab
 from lab.jobs import Jobs
-from utils import file_hash, read_json, write_json
+from kernel.utils import file_hash, read_json, write_json
 
 
 def now():

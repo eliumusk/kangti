@@ -14,7 +14,7 @@ import sys
 from typing import Any
 import uuid
 
-from settings import ROOT
+from kernel.config import ROOT
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .command import CommandTool
@@ -91,7 +91,7 @@ def science_registry() -> ToolRegistry:
 
 
 def _run_science(action: str, payload, context: ToolContext) -> ToolResult:
-    from utils import write_json
+    from kernel.utils import write_json
     write_json(context.workspace.root / "inputs/science-context.json", context.workspace.context())
     payload = dict(payload or {})
     output = _output_path(context, payload.pop("output", None), action)

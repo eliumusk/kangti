@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 
 from biology.af3 import confidence_metrics, inspect_structure
-from utils import file_hash, read_json, write_json
+from kernel.utils import file_hash, read_json, write_json
 
 
 def cif_atom_confidence(cif):

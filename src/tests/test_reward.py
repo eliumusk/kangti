@@ -2,7 +2,7 @@ import copy
 import unittest
 
 from biology.rules import evaluate
-from utils import digest
+from kernel.utils import digest
 
 
 class RewardTests(unittest.TestCase):

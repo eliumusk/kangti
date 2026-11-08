@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 
-from utils import now, read_json, write_json
+from kernel.utils import now, read_json, write_json
 
 TERMINAL = {"completed", "failed", "cancelled", "timeout", "lost"}
 

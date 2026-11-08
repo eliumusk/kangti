@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .domain import Evaluation, Prediction, Structure
-from utils import file_hash
+from kernel.utils import file_hash
 
 
 @lru_cache(maxsize=1024)

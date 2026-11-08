@@ -20,7 +20,7 @@ sys.path.insert(0,str(ROOT/'src'));sys.path.insert(0,str(ROOT/'scripts'))
 from lab import Lab
 from lab.domain import Candidate, CandidateSet, Evaluation, Job, Prediction, Measurement
 from lab.diversity import effective_sequences
-from utils import read_json, write_json, now
+from kernel.utils import read_json, write_json, now
 from exploration_report import timestamp, utilization, load_jsonl, transcript
 
 

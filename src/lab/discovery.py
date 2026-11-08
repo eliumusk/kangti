@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .domain import Candidate, CandidateSet, Evaluation, Job
 from .provenance import Provenance
-from utils import read_json
+from kernel.utils import read_json
 
 
 def enabled(lab):

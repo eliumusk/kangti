@@ -6,9 +6,9 @@ from pathlib import Path
 import re
 import shutil
 
-from utils import file_hash, inside, read_json, repo_path, sequence_changes, write_json
+from kernel.utils import file_hash, inside, read_json, repo_path, sequence_changes, write_json
 from biology.structures import pdb_sequences
-from runtime import run_process
+from kernel.process import run_process
 
 
 def design_positions(text, length):

@@ -1,6 +1,30 @@
 """Chai-1 tool prediction with optional cached exported modules."""
 import json
+import os
 from pathlib import Path
+
+from kernel.config import ROOT
+from kernel.process import cache_environment
+
+CHAI_DOWNLOADS = ROOT / "assets/models/germinal/chai/downloads"
+
+
+def environment(uuid_value):
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CUDA_VISIBLE_DEVICES")}
+    env.update({
+        "CUDA_VISIBLE_DEVICES": uuid_value or "",
+        "PYTHONPATH": str(ROOT / "src"),
+        "CHAI_DOWNLOADS_DIR": str(CHAI_DOWNLOADS),
+        "HF_HOME": str(ROOT / "assets/cache/huggingface"),
+        "TORCH_HOME": str(ROOT / "assets/cache/torch"),
+        "MPLBACKEND": "Agg",
+        "OMP_NUM_THREADS": "4",
+        "OPENBLAS_NUM_THREADS": "4",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    })
+    cache_environment(env, ROOT)
+    return env
 
 
 def predict(request, result_path, cache=None):

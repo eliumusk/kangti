@@ -25,10 +25,10 @@ from pathlib import Path
 import sys
 import time
 
-import step
-from runtime import cache_environment, install_cancellation, restore_handlers, single_writer
-from settings import ROOT, load_context
-from utils import inside, read_json, write_json
+import kernel.step as step
+from kernel.process import cache_environment, install_cancellation, restore_handlers, single_writer
+from kernel.config import ROOT, load_context
+from kernel.utils import inside, read_json, write_json
 
 # AF3 leases only its actual prediction subprocess; CPU measurement does not hold a GPU.
 GPU_TOOLS = {"doctor"}

@@ -11,10 +11,10 @@ import subprocess
 import threading
 import time
 
-from runtime import run_process
-from utils import now
+from kernel.process import run_process
+from kernel.utils import now
 
-from .client import ComputeClient
+from kernel.pool import ComputeClient
 from .resident import ResidentProcess
 
 
@@ -131,7 +131,7 @@ class GpuWorker:
     def _execute_resident(self, request, cancel):
         if self.predictor is None or not self.predictor.ready:
             raise RuntimeError("resident model process is not ready")
-        from utils import write_json
+        from kernel.utils import write_json
         started = time.monotonic()
         process = {"argv": [f"resident:{self.resident_model}"], "cwd": request["cwd"],
                    "started_at": now(), "status": "running"}

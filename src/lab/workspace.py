@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from utils import digest, file_hash, inside, read_json, write_json
+from kernel.utils import digest, file_hash, inside, read_json, write_json
 from .domain import Campaign, SCHEMA_VERSION
 from .store import Store
 

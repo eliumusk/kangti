@@ -1,8 +1,8 @@
 """Pinned Mol-1 inference, usable directly or with a resident runner."""
 import os
 from pathlib import Path
-from runtime import run_process
-from utils import file_hash, read_json, safe_id, verified_file, write_json
+from kernel.process import run_process
+from kernel.utils import file_hash, read_json, safe_id, verified_file, write_json
 
 def _msa(root, job):
     entry = job["protocol"].get("target_msa")

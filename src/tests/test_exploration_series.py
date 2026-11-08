@@ -10,7 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from exploration_series import run_chain, validate_chains, task_text, STOP, LaunchSlots
 from lab import Lab
-from utils import write_json, now
+from kernel.utils import write_json, now
 
 
 class WarmSeriesTests(unittest.TestCase):

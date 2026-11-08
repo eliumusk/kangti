@@ -9,7 +9,7 @@ from lab.domain import Evaluation
 from lab.history import History, configure
 from lab.launch import build_prompt
 from lab.store import StoreError
-from utils import now, write_json
+from kernel.utils import now, write_json
 
 
 class HistoryTests(unittest.TestCase):

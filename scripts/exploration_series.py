@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from lab import Lab
 from lab.jobs import Jobs
-from utils import now, read_json, write_json, file_hash
+from kernel.utils import now, read_json, write_json, file_hash
 
 PYTHON = ROOT / 'assets/envs/biology/bin/python'
 STOP = threading.Event()

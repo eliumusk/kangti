@@ -1,9 +1,9 @@
 """Load the one configuration and the selected antigen/site."""
 from pathlib import Path
 
-from utils import inside, read_json
+from kernel.utils import inside, read_json
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_config():

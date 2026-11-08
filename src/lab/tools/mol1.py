@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any, ClassVar
 import uuid
 
-import step
-from runtime import cache_environment
-from settings import ROOT, load_config
-from utils import read_json, write_json
+import kernel.step as step
+from compute.mol1_resident import environment
+from kernel.config import ROOT, load_config
+from kernel.utils import read_json, write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry
@@ -73,7 +73,7 @@ class Mol1Tool:
         config = load_config()
         record, _ = step.run(
             ROOT, directory, argv,
-            environment=_environment, timeout=self.timeout, gpus=list(config.get("gpu_ids") or ()),
+            environment=environment, timeout=self.timeout, gpus=list(config.get("gpu_ids") or ()),
             minimum_free_mb=min(config["minimum_free_gpu_mb"], 8192), host=host, cwd=directory,
             record={"tool": "mol1", "structure": structure.strip(), "seed": seed,
                     "resident_model": "mol1" if "mol1" in os.environ.get("KANGTI_RESIDENT_MODELS", "").split(",") else None,
@@ -103,20 +103,6 @@ def mol1_registry() -> ToolRegistry:
     registry = ToolRegistry()
     registry.register(Mol1Tool())
     return registry
-
-
-def _environment(uuid_value) -> dict[str, str]:
-    environment = {key: value for key, value in os.environ.items()
-                   if key not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CUDA_VISIBLE_DEVICES")}
-    environment.update({
-        "CUDA_VISIBLE_DEVICES": uuid_value or "", "MOL_ROOT_DIR": str(ROOT / "assets/models/mol1"),
-        "PYTHONPATH": str(ROOT / "src"), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
-        "OMP_NUM_THREADS": "4", "OPENBLAS_NUM_THREADS": "4", "PYTHONDONTWRITEBYTECODE": "1",
-    })
-    cache_environment(environment, ROOT)
-    environment["TORCH_EXTENSIONS_DIR"] = str(ROOT / "assets/cache/torch/extensions")
-    return environment
-
 
 def _relative(context: ToolContext, path: Path) -> str:
     return path.relative_to(context.workspace.root).as_posix()

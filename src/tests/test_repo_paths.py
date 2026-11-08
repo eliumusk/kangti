@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from utils import inside, repo_path, verified_file
+from kernel.utils import inside, repo_path, verified_file
 
 
 class RepoPathTests(unittest.TestCase):

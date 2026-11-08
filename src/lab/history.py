@@ -8,7 +8,7 @@ from pathlib import Path
 from .domain import Candidate, Evaluation, Job, Structure, TERMINAL_STATES
 from .facts import Facts, select_rows
 from .store import Store
-from utils import digest, now, read_json, write_json
+from kernel.utils import digest, now, read_json, write_json
 
 
 def scientific_identity(lab):
@@ -47,7 +47,7 @@ def discover(roots):
 
 def configure(lab, mode='shared', roots=None):
     """Owner/launcher only. The Agent cannot broaden its history scope via API."""
-    from settings import ROOT
+    from kernel.config import ROOT
     from .lab import Lab
     if mode not in {'shared', 'isolated'}:
         raise ValueError('history mode must be shared or isolated')
@@ -207,7 +207,7 @@ class History:
         role = 'reference'
         if isinstance(obj, Structure):
             from .provenance import Provenance
-            from utils import file_hash
+            from kernel.utils import file_hash
             path = other.workspace.path(obj.path)
             if file_hash(path) != obj.sha256:
                 raise ValueError('Historical structure has changed')

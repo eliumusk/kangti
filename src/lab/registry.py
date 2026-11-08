@@ -138,7 +138,7 @@ def describe(op, lab=None):
     from pathlib import Path
     from datetime import datetime
     from statistics import median
-    from settings import ROOT
+    from kernel.config import ROOT
     data = op.describe()
     environments = {"mpnn": "numbering", "repack": "biology", "perturb": "biology",
                     "prepare": "biology", "input": "biology", "v4": "af3", "check": "biology"}

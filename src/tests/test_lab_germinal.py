@@ -68,7 +68,7 @@ class GerminalContractTests(unittest.TestCase):
                 check_packages()
 
     def test_mixed_cuda_wheels_are_rejected_even_when_cu12_metadata_matches(self):
-        from utils import read_json
+        from kernel.utils import read_json
         pins = read_json(ROOT / 'assets/manifests/germinal.json')['runtime_packages']
         pins.update(line.split('==',1) for line in (ROOT/'assets/manifests/germinal-runtime.txt').read_text().splitlines()
                     if line.strip() and not line.startswith('#'))

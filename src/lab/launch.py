@@ -15,8 +15,8 @@ import sys
 import time
 import tempfile
 
-from settings import ROOT, load_config
-from utils import file_hash, now, read_json, write_json
+from kernel.config import ROOT, load_config
+from kernel.utils import file_hash, now, read_json, write_json
 from .harness import dsh_model_patch
 from .lab import Lab
 

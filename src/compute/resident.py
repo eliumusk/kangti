@@ -107,18 +107,17 @@ class ResidentProcess:
 
 def build_resident(model, gpu_uuid):
     if model == "esmfold2":
-        from lab.tools.esmfold2 import ESM_CCD, ESM_WEIGHTS, _environment
-        os.environ.update(_environment(gpu_uuid))
+        from .esmfold2_resident import ESM_CCD, ESM_WEIGHTS, environment, load_model, predict
+        os.environ.update(environment(gpu_uuid))
         os.environ["ESMCFOLD_CCD_PATH"] = str(ESM_CCD)
-        from .esmfold2_resident import load_model, predict
-        from utils import read_json
+        from kernel.utils import read_json
         instance = load_model(str(ESM_WEIGHTS))
         return lambda payload: predict(read_json(payload["request"]), payload["result"], model=instance)
     if model == "mol1":
-        from lab.tools.mol1 import _environment
-        os.environ.update(_environment(gpu_uuid))
-        from settings import ROOT
-        from utils import read_json, verified_file
+        from .mol1_resident import environment, predict
+        os.environ.update(environment(gpu_uuid))
+        from kernel.config import ROOT
+        from kernel.utils import read_json, verified_file
         from mol.runner.batch_inference import get_default_runner, inference_configs
         manifest = read_json(ROOT / "assets/manifests/mol1.json")
         weights = verified_file(ROOT, manifest["models"][0])
@@ -127,13 +126,11 @@ def build_resident(model, gpu_uuid):
             seeds=[0], n_cycle=10, n_step=200, n_sample=2, dtype="bf16", device="cuda",
             model_name="mol-1-base", use_msa=True, use_template=False,
             need_atom_confidence=True, load_checkpoint_path=str(weights))
-        from .mol1_resident import predict
         return lambda payload: predict(payload, runner=runner)
     if model == "chai":
-        from lab.tools.chai import _environment
-        os.environ.update(_environment(gpu_uuid))
-        from .chai_resident import predict
-        from utils import read_json
+        from .chai_resident import environment, predict
+        os.environ.update(environment(gpu_uuid))
+        from kernel.utils import read_json
         cache = {}
         return lambda payload: predict(read_json(payload["request"]), payload["result"], cache=cache)
     raise ValueError(f"unsupported resident model: {model}")

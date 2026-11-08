@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from lab import Lab
 from lab.domain import Evaluation
-from utils import now, write_json
+from kernel.utils import now, write_json
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('discovery_pilot', ROOT / 'scripts/discovery_pilot.py')

@@ -7,7 +7,7 @@ from Bio.PDB import PDBParser
 
 from biology.perturb import perturb, _samples
 from biology.structures import pdb_sequences
-from settings import ROOT
+from kernel.config import ROOT
 
 SEED = ROOT / "targets/cfl1/seed-complex.pdb"
 

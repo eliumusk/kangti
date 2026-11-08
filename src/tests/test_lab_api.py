@@ -15,7 +15,7 @@ from lab.jobs import Jobs
 from lab.operations import Operations, ToolFailure
 from lab.registry import normalize
 from lab.domain import Evaluation
-from utils import now
+from kernel.utils import now
 
 
 class ApiTests(unittest.TestCase):
@@ -171,7 +171,7 @@ class ApiTests(unittest.TestCase):
     def test_batch_evaluation_amortizes_distinct_sequences_and_keeps_poses_separate(self):
         other_sequence = ('A' if self.sequence[0] != 'A' else 'V') + self.sequence[1:]
         from lab.domain import Candidate, Structure
-        from utils import digest
+        from kernel.utils import digest
         other = Candidate(id='cand-other', created_at=now(), sequence=other_sequence, sequence_sha256=digest(other_sequence))
         # The runner is mocked; these records test panel selection, not molecular validity.
         structure = replace(self.structure, id='struct-other', candidate_id=other.id,
@@ -179,7 +179,7 @@ class ApiTests(unittest.TestCase):
         self.lab.store.put(other, structure)
         ops = Operations(self.lab)
         def measure(name, params):
-            from utils import read_json
+            from kernel.utils import read_json
             rows = read_json(self.lab.workspace.path(params['candidates']))
             return {'candidates': [{'id': row['id'], 'status': 'fail', 'checks': {}, 'failed_rules': []} for row in rows]}, {'tool': 'reward'}
         with patch.object(ops, '_call', side_effect=measure) as call:
@@ -194,7 +194,7 @@ class ApiTests(unittest.TestCase):
 
     def test_independent_reward_panels_run_concurrently(self):
         from lab.domain import Candidate, Structure
-        from utils import digest, read_json
+        from kernel.utils import digest, read_json
         import threading
         refs = [self.structure.id]
         for i, aa in enumerate('ACDEFG'):

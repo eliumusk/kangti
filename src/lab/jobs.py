@@ -13,8 +13,8 @@ import sys
 import threading
 import time
 
-from settings import ROOT
-from utils import digest, now
+from kernel.config import ROOT
+from kernel.utils import digest, now
 from .domain import Job, TERMINAL_STATES
 from .lab import Lab, new_id
 from .registry import normalize, OPERATIONS
@@ -207,7 +207,7 @@ def execute(root, job_id):
                 changes = {"heartbeat_at": now()}
                 progress_path = directory / "progress.json"
                 if progress_path.exists():
-                    from utils import read_json
+                    from kernel.utils import read_json
                     changes["phase"] = read_json(progress_path)["phase"]
                 jobs.update(job_id, **changes)
         def cancelled(signum, frame):
@@ -220,7 +220,7 @@ def execute(root, job_id):
             if cancel_file.exists():
                 raise InterruptedError("Job cancellation requested")
             changes = {"phase": phase, "heartbeat_at": now()}
-            from utils import write_json
+            from kernel.utils import write_json
             write_json(directory / "progress.json", {"phase": phase})
             if result is not None:
                 changes.update(result=result, production="partial")

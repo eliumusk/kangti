@@ -13,7 +13,7 @@ import sys
 import tempfile
 import unittest
 
-from settings import ROOT
+from kernel.config import ROOT
 
 SRC = ROOT / "src"
 

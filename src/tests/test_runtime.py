@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from runtime import gpu_lease, run_process, single_writer
+from kernel.process import gpu_lease, run_process, single_writer
 
 
 class StopTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class StopTests(unittest.TestCase):
 
     def test_unlimited_gpu_wait_acquires_released_lock_and_can_cancel(self):
         import socket
-        with tempfile.TemporaryDirectory() as tmp, patch("runtime.gpu_free_memory", return_value=24000):
+        with tempfile.TemporaryDirectory() as tmp, patch("kernel.process.gpu_free_memory", return_value=24000):
             path = Path(tmp) / f"assets/locks/gpu-{socket.gethostname()}-0.lock"
             path.parent.mkdir(parents=True)
             with path.open("a+") as held:
@@ -70,7 +70,7 @@ class StopTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = Path(__file__).resolve().parents[1]
-            code = ('from runtime import run_process; import sys; '
+            code = ('from kernel.process import run_process; import sys; '
                     'run_process([sys.executable,"-c",'
                     '"import time,pathlib; time.sleep(2); pathlib.Path(\\\"leaked\\\").write_text(\\\"bad\\\")"],'
                     '".","inner",60)')

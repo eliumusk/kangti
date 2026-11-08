@@ -1,7 +1,7 @@
 """Optional Rosetta tool, without prescribing the agent's search strategy."""
 from pathlib import Path
 
-from utils import sequence_changes, write_json
+from kernel.utils import sequence_changes, write_json
 from biology.structures import pdb_sequences
 
 

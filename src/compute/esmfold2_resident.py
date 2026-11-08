@@ -2,6 +2,32 @@
 import os
 from pathlib import Path
 
+from kernel.config import ROOT
+from kernel.process import cache_environment
+
+ESM_WEIGHTS = ROOT / "assets/models/esmfold2/ESMFold2-base300M"
+ESM_CCD = ROOT / "assets/models/esmfold2/ccd/ccd.pkl"
+
+
+def environment(uuid_value):
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CUDA_VISIBLE_DEVICES")}
+    env.update({
+        "CUDA_VISIBLE_DEVICES": uuid_value or "",
+        "PYTHONPATH": str(ROOT / "src"),
+        "HF_HOME": str(ROOT / "assets/cache/huggingface"),
+        "TORCH_HOME": str(ROOT / "assets/cache/torch"),
+        "MPLBACKEND": "Agg",
+        "OMP_NUM_THREADS": "4",
+        "OPENBLAS_NUM_THREADS": "4",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    })
+    cuda13 = str(ROOT / "assets/envs/esmfold2/lib/python3.12/site-packages/nvidia/cu13/lib")
+    env["LD_LIBRARY_PATH"] = (cuda13 + (os.pathsep + env["LD_LIBRARY_PATH"]
+                                        if env.get("LD_LIBRARY_PATH") else ""))
+    cache_environment(env, ROOT)
+    return env
+
 
 def load_model(weights):
     import torch

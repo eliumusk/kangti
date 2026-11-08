@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from biology import rules  # noqa: E402
 from biology.predict import prediction_input  # noqa: E402
-from utils import digest, write_json  # noqa: E402
+from kernel.utils import digest, write_json  # noqa: E402
 
 TARGET_SEQ = "MKTVRQERLKSIVRILERSKEPVSGAQLAEHLSK"
 BINDER_SEQ = "EVQLVESGGGLVQPGGSLRLSCAASGRTFSSFAMGWFRQAPGKEREGVSCSISGSGNTHYADSVKGRFTISRDNAKNTVYLQMNSLRAEDTAVYYCAADLHRPYGPGSQRTDDYDTWGQGTQVTVSS"
@@ -167,7 +167,7 @@ class AnchoredCardTests(unittest.TestCase):
         return spec
 
     def _load(self, ruleset=None):
-        from settings import load_context
+        from kernel.config import load_context
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
             return load_context("isg15", raw), self._spec(ruleset)
@@ -175,7 +175,7 @@ class AnchoredCardTests(unittest.TestCase):
     def test_v2_ignores_anchor_cards(self):
         # lyz is not v4-activated; its context must stay V2 even though
         # anchor cards exist for other targets
-        from settings import load_context
+        from kernel.config import load_context
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
             context = load_context("lyz", raw)
@@ -184,7 +184,7 @@ class AnchoredCardTests(unittest.TestCase):
         self.assertNotIn("anchored", iptm)
 
     def test_v4_applies_separating_anchor(self):
-        from settings import _apply_anchor_card
+        from kernel.config import _apply_anchor_card
         spec = self._spec()
         reward = json.load(open(ROOT / "src/biology/reward_v4.json"))
         reward.update(version="test-v4", measurement_protocol=spec["measurement_protocol"])
@@ -203,7 +203,7 @@ class AnchoredCardTests(unittest.TestCase):
     def test_no_card_target_keeps_v4_globals(self):
         # a v4 target WITHOUT an anchor card keeps the global V4 thresholds;
         # use lyz (v2, no card) to prove absence of card = absence of override
-        from settings import load_context
+        from kernel.config import load_context
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
             context = load_context("lyz", raw)
@@ -219,7 +219,7 @@ class AnchoredCardTests(unittest.TestCase):
                 self.assertIsInstance(derived["threshold"], float)
                 self.assertLessEqual(derived["threshold"], derived["anchor"])
     def test_v4_ruleset_loads_iphob_advisory(self):
-        from settings import load_context
+        from kernel.config import load_context
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
             context = load_context("gsn", raw)

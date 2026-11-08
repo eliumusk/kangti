@@ -16,7 +16,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from settings import load_config
+from kernel.config import load_config
 
 PROBE = r'''
 import json,os,time

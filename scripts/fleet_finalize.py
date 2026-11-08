@@ -17,8 +17,8 @@ sys.path.insert(0,str(ROOT/'src'));sys.path.insert(0,str(ROOT/'scripts'))
 from lab import Lab
 from lab.jobs import Jobs
 from gpu_pool import stop_worker
-from compute.client import ComputeClient
-from utils import read_json,write_json,now
+from kernel.pool import ComputeClient
+from kernel.utils import read_json,write_json,now
 
 
 def owned_process_stop(pid, marker, root):

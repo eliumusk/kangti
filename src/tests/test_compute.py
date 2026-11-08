@@ -8,10 +8,10 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from compute.client import ComputeClient
+from kernel.pool import ComputeClient
 from compute.controller import ComputeError, Controller, serve
 from compute.worker import GpuWorker
-import step
+import kernel.step as step
 
 
 class ControllerTests(unittest.TestCase):
@@ -125,7 +125,7 @@ class HttpWorkerTests(unittest.TestCase):
 
 class StepComputeTests(unittest.TestCase):
     def test_pool_file_alias_is_supported(self):
-        from compute.client import ComputeClient
+        from kernel.pool import ComputeClient
         with tempfile.TemporaryDirectory() as raw:
             token = Path(raw) / "token"
             token.write_text("test-token")
@@ -145,8 +145,8 @@ class StepComputeTests(unittest.TestCase):
 
         client = FakeClient()
         with tempfile.TemporaryDirectory() as raw:
-            with patch("compute.client.ComputeClient.from_env", return_value=client), \
-                 patch("step.gpu_lease", side_effect=AssertionError("must not use local lease")):
+            with patch("kernel.pool.ComputeClient.from_env", return_value=client), \
+                 patch("kernel.step.gpu_lease", side_effect=AssertionError("must not use local lease")):
                 record, _ = step.run(raw, Path(raw) / "output", ["/bin/true"],
                                      lambda _: {"PATH": "/bin", "DAWNFM_API_KEY": "no",
                                                 "SSH_AUTH_SOCK": "no", "HF_TOKEN": "no"},

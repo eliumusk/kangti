@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 import uuid
 
-from utils import digest, file_hash, now
+from kernel.utils import digest, file_hash, now
 from .domain import (Candidate, CandidateSet, Campaign, Evidence, Evaluation, Experiment,
                      Measurement, Note, Prediction, Structure)
 from .store import Store

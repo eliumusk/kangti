@@ -8,7 +8,7 @@ from unittest.mock import patch
 from lab import Lab
 from lab.tools import bindcraft2 as module
 from lab.tools.base import ToolContext, ToolRequest
-from utils import write_json
+from kernel.utils import write_json
 
 
 class Bindcraft2ParallelTests(unittest.TestCase):

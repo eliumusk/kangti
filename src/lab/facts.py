@@ -4,7 +4,7 @@ from functools import cached_property
 
 from .domain import Candidate, CandidateSet, Evaluation, EvaluationUse, Measurement, Prediction, Structure
 from .provenance import Provenance
-from utils import read_json
+from kernel.utils import read_json
 
 
 class Facts:
@@ -162,7 +162,7 @@ class Facts:
         from .discovery import Discovery, enabled
         if not enabled(self.lab):
             return rows
-        from utils import now
+        from kernel.utils import now
         discovery = Discovery(self.lab, self.state)
         references = discovery.references(now())
         cache = {}

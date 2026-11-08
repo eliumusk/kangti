@@ -17,11 +17,11 @@ from lab import Lab
 from lab.discovery import Catalogue, Discovery
 from lab.domain import CandidateSet, Evaluation
 from lab.history import scientific_identity
-from compute.client import ComputeClient
+from kernel.pool import ComputeClient
 from exploration_series import cancel_active, cleanup_session, snapshot
 from exploration_report import transcript
 from gpu_pool import start_worker, stop_worker
-from utils import file_hash, now, read_json, write_json
+from kernel.utils import file_hash, now, read_json, write_json
 
 PYTHON = ROOT / 'assets/envs/biology/bin/python'
 STOP = __import__('threading').Event()
@@ -46,7 +46,7 @@ def boundary_at(source, cutoff):
 
 def tree_identity():
     """Pin code and scientific environment manifests, including files absent from HEAD."""
-    from utils import digest
+    from kernel.utils import digest
     paths = subprocess.check_output(['git', 'ls-files', 'src', 'scripts', 'docs/prompts', 'assets/manifests',
                                      'config.toml', 'containers'], cwd=ROOT, text=True).splitlines()
     hashes = {p: file_hash(ROOT / p) for p in paths if (ROOT / p).is_file()}

@@ -40,7 +40,7 @@ def serve(lab, token, host="127.0.0.1", port=0, socket_path=None):
                 command = json.loads(self.rfile.read(length))
                 # Reopen validates the frozen contract on every API call.
                 lab.workspace.context()
-                from utils import digest
+                from kernel.utils import digest
                 result = dispatch(lab, command, session_id=digest(token))
                 self.reply(200, {"schema_version": 2, "result": result})
             except (ValueError, KeyError, TypeError, OSError) as exc:
@@ -90,7 +90,7 @@ def main():
     p.add_argument("--address-file", type=Path, required=True)
     args = p.parse_args()
     server = serve(Lab.open(args.root), args.token_file.read_text().strip(), args.host, args.port, args.socket)
-    from utils import write_json
+    from kernel.utils import write_json
     write_json(args.address_file, {"endpoint": f"unix:{args.socket}" if args.socket else
                                   f"http://{args.host}:{server.server_port}"})
     def stop(*_):

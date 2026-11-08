@@ -23,10 +23,10 @@ import subprocess
 from typing import Any, ClassVar
 import uuid
 
-import step
-from runtime import cache_environment
-from settings import ROOT, load_config
-from utils import write_json
+import kernel.step as step
+from kernel.process import cache_environment
+from kernel.config import ROOT, load_config
+from kernel.utils import write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry

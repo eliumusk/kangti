@@ -31,10 +31,10 @@ import sys
 import uuid
 from typing import Any, ClassVar
 
-import step
-from runtime import cache_environment
-from settings import ROOT, load_config
-from utils import read_json, write_json
+import kernel.step as step
+from kernel.process import cache_environment
+from kernel.config import ROOT, load_config
+from kernel.utils import read_json, write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry
@@ -298,7 +298,7 @@ def _environment(uuid_value) -> dict[str, str]:
 def _run_processes(root, directory, argv, processes, project, *, prepare, **execution):
     from concurrent.futures import ThreadPoolExecutor
     import time
-    from utils import now
+    from kernel.utils import now
 
     directory.mkdir(parents=True, exist_ok=False)
     prepare(directory)

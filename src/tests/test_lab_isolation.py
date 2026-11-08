@@ -11,7 +11,7 @@ import unittest
 from lab import Lab
 from lab.launch import container_command
 from lab.server import serve
-from settings import ROOT
+from kernel.config import ROOT
 
 
 @unittest.skipUnless(shutil.which('docker'), 'Docker unavailable')

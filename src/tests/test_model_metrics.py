@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from biology.af3 import confidence_metrics
 from biology.model_metrics import normalize, normalize_boltz, normalize_mol
-from utils import read_json, write_json
+from kernel.utils import read_json, write_json
 
 
 CIF_HEADER = """data_test

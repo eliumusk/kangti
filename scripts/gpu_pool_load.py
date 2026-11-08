@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from gpu_pool_benchmark import GpuMonitor, now, prepare, benchmark_request
 from lab.jobs import Jobs
-from utils import read_json, write_json
+from kernel.utils import read_json, write_json
 
 
 def main(argv=None):

@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT/'scripts'))
 from lab import Lab
 from lab.jobs import Jobs
 from exploration_series import cancel_active, cleanup_session, snapshot
-from utils import now, read_json, write_json, file_hash
+from kernel.utils import now, read_json, write_json, file_hash
 
 STOP = threading.Event()
 

@@ -10,8 +10,8 @@ from lab import Lab
 from lab.domain import Candidate, Evaluation, Prediction, Structure
 from lab.store import StoreError
 from lab.workspace import WorkspaceError
-from settings import ROOT
-from utils import file_hash
+from kernel.config import ROOT
+from kernel.utils import file_hash
 
 
 class ObjectTests(unittest.TestCase):

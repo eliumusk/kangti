@@ -6,7 +6,7 @@ import shutil
 import time
 import uuid
 
-from utils import digest, file_hash, read_json, write_json
+from kernel.utils import digest, file_hash, read_json, write_json
 
 
 @contextmanager

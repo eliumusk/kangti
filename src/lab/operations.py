@@ -7,7 +7,7 @@ import importlib
 from pathlib import Path
 import uuid
 
-from utils import digest, file_hash, read_json, write_json, now
+from kernel.utils import digest, file_hash, read_json, write_json, now
 from .domain import Candidate, Evaluation, Measurement, Prediction, Structure
 from .lab import new_id
 from .registry import normalize, OPERATIONS
@@ -63,7 +63,7 @@ class Operations:
             native = read_json(self.lab.workspace.path(outputs["result_path"]))
         else:
             native = outputs
-        from settings import ROOT
+        from kernel.config import ROOT
         import inspect
         provenance = {"adapter_sha256": file_hash(inspect.getfile(type(adapter))),
                       "contract_sha256": self.lab.campaign.contract_sha256}
@@ -263,7 +263,7 @@ class Operations:
         from contextlib import ExitStack
         import fcntl
         import time
-        from .cancellation import Cancellation
+        from kernel.cancellation import Cancellation
         selected = self.lab.resolve(request["refs"], structure_id=request.get("structure_id"))
         directory = self.lab.workspace.root / "jobs/evaluation-locks"
         directory.mkdir(parents=True, exist_ok=True)

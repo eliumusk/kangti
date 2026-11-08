@@ -17,7 +17,7 @@ from lab.views import Views
 from lab.tools.diagnostics import germinal_execution
 from lab.tools.base import ToolContext, ToolRequest
 from lab.tools.germinal import GerminalTool
-from utils import write_json
+from kernel.utils import write_json
 
 
 class InteractionTests(unittest.TestCase):

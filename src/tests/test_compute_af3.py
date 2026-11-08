@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from runtime import gpu_process
+from kernel.process import gpu_process
 
 
 class GpuProcessTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class GpuProcessTests(unittest.TestCase):
                                    "process": {"status": "completed", "elapsed_seconds": 31.2}}}
 
         client = FakeClient()
-        with patch("compute.client.ComputeClient.from_env", return_value=client):
+        with patch("kernel.pool.ComputeClient.from_env", return_value=client):
             process = gpu_process("/data/fenyiliu/kangti", ["/bin/true"], ".", "logs", 30,
                                   lambda uuid: {"CUDA_VISIBLE_DEVICES": uuid or "",
                                                 "HF_TOKEN": "not-for-worker"},
@@ -44,9 +44,9 @@ class GpuProcessTests(unittest.TestCase):
             return {"status": "completed", "elapsed_seconds": 12.0}
 
         with tempfile.TemporaryDirectory() as raw, \
-             patch("runtime.gpu_lease", side_effect=lease), \
-             patch("runtime.run_process", side_effect=process), \
-             patch("runtime.subprocess.check_output", return_value="GPU-test"):
+             patch("kernel.process.gpu_lease", side_effect=lease), \
+             patch("kernel.process.run_process", side_effect=process), \
+             patch("kernel.process.subprocess.check_output", return_value="GPU-test"):
             result = gpu_process(raw, ["/bin/true"], raw, Path(raw) / "logs", 20,
                                  lambda uuid: {"CUDA_VISIBLE_DEVICES": uuid}, gpus=[2])
         self.assertEqual(result["status"], "completed")

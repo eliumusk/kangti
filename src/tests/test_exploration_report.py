@@ -19,7 +19,7 @@ class ReportTests(unittest.TestCase):
         from lab.history import configure
         from lab.domain import Evaluation
         from exploration_series import snapshot
-        from utils import now,write_json
+        from kernel.utils import now,write_json
         with TemporaryDirectory() as temp:
             root=Path(temp)
             previous=Lab.initialize(root/'prior','arc-nl','arc-nl-vhh-exploration',kind='experiment')

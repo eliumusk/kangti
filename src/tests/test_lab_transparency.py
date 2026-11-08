@@ -17,7 +17,7 @@ from lab.cli import main
 from lab.jobs import Jobs
 from lab.operations import Operations
 from lab.transparency import NOTE_WARNING
-from utils import read_json, write_json
+from kernel.utils import read_json, write_json
 
 
 def shift_binder(source, output, distance):
@@ -69,8 +69,8 @@ class TransparencyTests(unittest.TestCase):
             align_pdbs=lambda *args: None, unaligned_rmsd=self.rmsd)))
         self.stack.enter_context(patch('biology.measure._geometry_pool', return_value=None))
         self.stack.enter_context(patch('pyrosetta.init'))
-        self.stack.enter_context(patch('runtime.install_cancellation', return_value=(threading.Event(), {})))
-        self.stack.enter_context(patch('runtime.restore_handlers'))
+        self.stack.enter_context(patch('kernel.process.install_cancellation', return_value=(threading.Event(), {})))
+        self.stack.enter_context(patch('kernel.process.restore_handlers'))
         def call(ops, name, params):
             self.assertEqual(name, 'reward')
             from biology.operations import reward

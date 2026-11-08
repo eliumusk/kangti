@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from utils import file_hash, verified_file
+from kernel.utils import file_hash, verified_file
 from biology.af3 import confidence_metrics
 from biology.ipsae import select_pair
 

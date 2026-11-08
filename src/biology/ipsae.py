@@ -3,8 +3,8 @@ import math
 import shutil
 import sys
 
-from runtime import run_process
-from utils import verified_file
+from kernel.process import run_process
+from kernel.utils import verified_file
 
 
 def read_table(path):

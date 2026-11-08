@@ -15,17 +15,16 @@ from pathlib import Path
 from typing import Any, ClassVar
 import uuid
 
-import step
-from runtime import cache_environment
-from settings import ROOT, load_config
-from utils import write_json
+import kernel.step as step
+from compute.chai_resident import environment
+from kernel.config import ROOT, load_config
+from kernel.utils import write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry
 
 
 PYTHON = ROOT / "assets/envs/chai/bin/python"
-CHAI_DOWNLOADS = ROOT / "assets/models/germinal/chai/downloads"
 
 ACTIONS: dict[str, dict[str, Any]] = {
     "predict": {
@@ -82,7 +81,7 @@ class ChaiTool:
         argv = [str(PYTHON), "-c", _PREDICT_PROGRAM, str(request_path), str(result_path)]
         record, _ = step.run(
             ROOT, directory, argv,
-            environment=lambda uuid_value: _environment(uuid_value),
+            environment=environment,
             timeout=self.timeout, gpus=gpus,
             minimum_free_mb=config["minimum_free_gpu_mb"], host=host, cwd=directory,
             record={"tool": "chai", "structure": structure.strip(), "seed": seed,
@@ -110,28 +109,6 @@ def chai_registry() -> ToolRegistry:
     registry = ToolRegistry()
     registry.register(ChaiTool())
     return registry
-
-
-def _environment(uuid_value) -> dict[str, str]:
-    environment = {
-        key: value for key, value in os.environ.items()
-        if key not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV",
-                       "CUDA_VISIBLE_DEVICES")
-    }
-    environment.update({
-        "CUDA_VISIBLE_DEVICES": uuid_value or "",
-        "PYTHONPATH": str(ROOT / "src"),
-        "CHAI_DOWNLOADS_DIR": str(CHAI_DOWNLOADS),
-        "HF_HOME": str(ROOT / "assets/cache/huggingface"),
-        "TORCH_HOME": str(ROOT / "assets/cache/torch"),
-        "MPLBACKEND": "Agg",
-        "OMP_NUM_THREADS": "4",
-        "OPENBLAS_NUM_THREADS": "4",
-        "PYTHONDONTWRITEBYTECODE": "1",
-    })
-    cache_environment(environment, ROOT)
-    return environment
-
 
 # Runs under the Germinal interpreter (chai-lab + Bio + numpy + torch).
 _PREDICT_PROGRAM = r'''

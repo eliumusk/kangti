@@ -22,11 +22,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'src'),str(ROOT/'scripts')]
 from lab import Lab
 from lab.history import configure
-from compute.client import ComputeClient
+from kernel.pool import ComputeClient
 from gpu_pool import start_worker, stop_worker, host_spec, remote, COMPUTE_IMAGE
 from discovery_pilot import drain_pool, tree_identity
 from exploration_series import cancel_active
-from utils import now, read_json, write_json, file_hash
+from kernel.utils import now, read_json, write_json, file_hash
 
 PYTHON = ROOT/'assets/envs/biology/bin/python'
 STOP = threading.Event()

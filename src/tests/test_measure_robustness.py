@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from biology import measure, operations
 from biology.rules import evaluate
-from utils import digest
+from kernel.utils import digest
 
 
 class FakeClock:
@@ -391,8 +391,8 @@ class MeasureRobustnessTests(unittest.TestCase):
                 cancel.set()  # the interrupt lands while the first batch is in flight
                 return self._cleared(batch)
 
-            with patch("runtime.install_cancellation", return_value=(cancel, {})), \
-                 patch("runtime.restore_handlers") as restore, \
+            with patch("kernel.process.install_cancellation", return_value=(cancel, {})), \
+                 patch("kernel.process.restore_handlers") as restore, \
                  patch("biology.measure.infer_batch", side_effect=fake_batch), \
                  patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
                  patch("biology.measure.time.monotonic", clock), \

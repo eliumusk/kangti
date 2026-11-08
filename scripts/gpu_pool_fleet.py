@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from gpu_pool import COMPUTE_IMAGE, host_spec, remote, start_worker
-from settings import load_config
+from kernel.config import load_config
 
 
 def cuda_probe(host, index):

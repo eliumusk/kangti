@@ -5,8 +5,8 @@ from copy import deepcopy
 from pathlib import Path
 import shutil
 
-from settings import ROOT, _apply_anchor_card, load_config
-from utils import digest, file_hash, inside, read_json, write_json
+from kernel.config import ROOT, _apply_anchor_card, load_config
+from kernel.utils import digest, file_hash, inside, read_json, write_json
 
 
 def build(target: str, site: str, workspace: Path) -> dict:

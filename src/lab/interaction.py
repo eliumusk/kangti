@@ -2,7 +2,7 @@
 import os
 import socket
 
-from utils import digest, read_json, write_json
+from kernel.utils import digest, read_json, write_json
 from biology.prediction_cache import locked
 
 

@@ -20,7 +20,7 @@ from pathlib import Path
 import shutil
 import time
 
-from utils import digest, file_hash, inside, read_json, safe_id, sequence_changes, write_json
+from kernel.utils import digest, file_hash, inside, read_json, safe_id, sequence_changes, write_json
 from biology.af3 import confidence_metrics, inspect_structure
 from biology.geometry import calculate as geometry
 from biology.ipsae import calculate as ipsae
@@ -280,7 +280,7 @@ def run(root, request, output, budget_seconds=None):
     """
     import pyrosetta as pr
     from concurrent.futures import ThreadPoolExecutor
-    from runtime import install_cancellation, restore_handlers
+    from kernel.process import install_cancellation, restore_handlers
     root, output = Path(root).resolve(), Path(output).resolve()
     cfg, reward, target = request["calculator"], request["reward"], request["target"]
     protocol = reward["measurement_protocol"]

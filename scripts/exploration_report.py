@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 from lab import Lab
 from lab.diversity import effective_sequences
 from lab.domain import CandidateSet
-from utils import read_json, write_json
+from kernel.utils import read_json, write_json
 
 
 def timestamp(value):

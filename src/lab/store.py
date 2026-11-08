@@ -16,7 +16,7 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Callable
 
-from utils import digest, now
+from kernel.utils import digest, now
 from .domain import (SCHEMA_VERSION, TERMINAL_STATES, Candidate, CandidateSet, Evaluation,
                      EvaluationUse, Experiment, Job, Measurement, Note, Prediction, Structure, decode)
 

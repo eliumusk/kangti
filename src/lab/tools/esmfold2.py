@@ -13,18 +13,16 @@ import sys
 from typing import Any, ClassVar
 import uuid
 
-import step
-from runtime import cache_environment
-from settings import ROOT, load_config
-from utils import write_json
+import kernel.step as step
+from compute.esmfold2_resident import ESM_CCD, ESM_WEIGHTS, environment
+from kernel.config import ROOT, load_config
+from kernel.utils import write_json
 
 from .base import ToolContext, ToolRequest, ToolResult
 from .registry import ToolRegistry
 
 
 PYTHON = ROOT / "assets/envs/esmfold2/bin/python"
-ESM_WEIGHTS = ROOT / "assets/models/esmfold2/ESMFold2-base300M"
-ESM_CCD = ROOT / "assets/models/esmfold2/ccd/ccd.pkl"
 
 ACTIONS: dict[str, dict[str, Any]] = {
     "predict": {
@@ -87,7 +85,7 @@ class EsmFold2Tool:
                 str(request_path), str(result_path)]
         record, _ = step.run(
             ROOT, directory, argv,
-            environment=lambda uuid_value: _environment(uuid_value),
+            environment=environment,
             timeout=self.timeout, gpus=gpus,
             minimum_free_mb=config["minimum_free_gpu_mb"], host=host, cwd=directory,
             record={"tool": "esmfold2", "structure": structure.strip(),
@@ -115,30 +113,6 @@ def esmfold2_registry() -> ToolRegistry:
     registry = ToolRegistry()
     registry.register(EsmFold2Tool())
     return registry
-
-
-def _environment(uuid_value) -> dict[str, str]:
-    environment = {
-        key: value for key, value in os.environ.items()
-        if key not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV",
-                       "CUDA_VISIBLE_DEVICES")
-    }
-    environment.update({
-        "CUDA_VISIBLE_DEVICES": uuid_value or "",
-        "PYTHONPATH": str(ROOT / "src"),
-        "HF_HOME": str(ROOT / "assets/cache/huggingface"),
-        "TORCH_HOME": str(ROOT / "assets/cache/torch"),
-        "MPLBACKEND": "Agg",
-        "OMP_NUM_THREADS": "4",
-        "OPENBLAS_NUM_THREADS": "4",
-        "PYTHONDONTWRITEBYTECODE": "1",
-    })
-    cuda13 = str(ROOT / "assets/envs/esmfold2/lib/python3.12/site-packages/nvidia/cu13/lib")
-    environment["LD_LIBRARY_PATH"] = (cuda13 + (os.pathsep + environment["LD_LIBRARY_PATH"]
-                                               if environment.get("LD_LIBRARY_PATH") else ""))
-    cache_environment(environment, ROOT)
-    return environment
-
 
 # Runs under the dedicated esmfold2 venv (esm 3.4.1 + torch cu128, fp32 —
 # the 4090 fits base300M in full precision; the 6B Fast variant needs a

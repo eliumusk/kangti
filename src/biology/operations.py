@@ -1,8 +1,8 @@
 """Built-in scientific tool adapters. No campaign or agent decisions."""
 import os
 from pathlib import Path
-from utils import inside, read_json, safe_id, write_json
-from runtime import run_process
+from kernel.utils import inside, read_json, safe_id, write_json
+from kernel.process import run_process
 
 def af3_environment(context):
     from biology.predict import af3_environment as build

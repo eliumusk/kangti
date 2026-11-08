@@ -9,6 +9,8 @@ import urllib.error
 import urllib.request
 import uuid
 
+from kernel.utils import write_json
+
 
 class ComputeClient:
     def __init__(self, endpoint, token):
@@ -70,7 +72,6 @@ class ComputeClient:
             if job["status"] not in ("queued", "running"):
                 return job
             if os.environ.get("KANGTI_JOB_PROGRESS_FILE"):
-                from utils import write_json
                 write_json(os.environ["KANGTI_JOB_PROGRESS_FILE"], {
                     "phase": "waiting:compute_pool" if job["status"] == "queued" else "executing:compute_pool",
                     "compute_job_id": job_id})

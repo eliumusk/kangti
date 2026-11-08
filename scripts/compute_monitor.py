@@ -7,8 +7,8 @@ import threading
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from compute.client import ComputeClient
-from utils import read_json, now
+from kernel.pool import ComputeClient
+from kernel.utils import read_json, now
 import json
 
 

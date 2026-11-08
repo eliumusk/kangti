@@ -10,7 +10,7 @@ from lab import Lab
 from lab.api import dispatch
 from lab.domain import Evaluation, Prediction
 from lab.operations import Operations
-from utils import now
+from kernel.utils import now
 
 
 class ProvenanceTests(unittest.TestCase):

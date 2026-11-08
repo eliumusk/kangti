@@ -9,7 +9,7 @@ from lab.cli import parser
 from lab.registry import OPERATIONS
 from lab.tools.base import ToolContext, ToolRequest
 from lab.tools.mol1 import Mol1Tool, mol1_registry
-from utils import write_json
+from kernel.utils import write_json
 
 
 class Mol1ContractTests(unittest.TestCase):

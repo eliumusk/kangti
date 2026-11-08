@@ -9,11 +9,13 @@ import subprocess
 import threading
 import time
 
-from utils import now, write_json
+from kernel.cancellation import Cancellation
+from kernel.config import load_config
+from kernel.pool import ComputeClient
+from kernel.utils import now, write_json
 
 
 def run_process(argv, cwd, log_dir, timeout, stdin=None, env=None, cancel=None, stdout_name="stdout.jsonl"):
-    from lab.cancellation import Cancellation
     cancel = Cancellation(cancel)
     log_dir = Path(log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -89,10 +91,7 @@ def cache_environment(env, root):
 
 def gpu_process(root, argv, cwd, log_dir, timeout, environment, *, gpus=None,
                 minimum_free_mb=None, host=None, queue_timeout=None, cancel=None):
-    from lab.cancellation import Cancellation
     cancel = Cancellation(cancel)
-    from compute.client import ComputeClient
-    from settings import load_config
     config = load_config()
     gpus = list(config["gpu_ids"] if gpus is None else gpus)
     minimum_free_mb = config["minimum_free_gpu_mb"] if minimum_free_mb is None else minimum_free_mb

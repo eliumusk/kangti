@@ -12,8 +12,8 @@ from types import SimpleNamespace
 import os
 import shutil
 
-from utils import read_json
-from utils import verified_file
+from kernel.cancellation import Cancellation
+from kernel.utils import read_json, verified_file
 
 PINNED_FUNCTIONS = {
     "germinal/utils/utils.py": {"clean_pdb", "idx_from_ranges", "hotspot_residues", "calculate_clash_score", "interface_cdrs"},
@@ -130,9 +130,8 @@ def calculate(root, design_pdb, prediction_pdb, target, protocol, directory, cac
     if cache_directory is None:
         values, details = prediction_geometry(root, prediction_pdb, target, protocol, directory)
     else:
-        from utils import digest, file_hash
+        from kernel.utils import digest, file_hash
         from .prediction_cache import locked, read_entry, write_entry
-        from lab.cancellation import Cancellation
         key = digest({'prediction': file_hash(prediction_pdb), 'target': target, 'protocol': protocol,
                       'implementation': file_hash(__file__),
                       'upstream': file_hash(Path(root) / 'assets/sources/germinal/manifest.json')})

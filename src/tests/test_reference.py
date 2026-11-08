@@ -5,8 +5,8 @@ import unittest
 
 from biology.af3 import confidence_metrics
 from biology.ipsae import calculate
-from settings import ROOT, load_context
-from utils import read_json
+from kernel.config import ROOT, load_context
+from kernel.utils import read_json
 
 
 class PublicReferenceTests(unittest.TestCase):

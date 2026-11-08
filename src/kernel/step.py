@@ -4,8 +4,10 @@ from pathlib import Path
 import socket
 import subprocess
 
-from runtime import gpu_lease, run_process
-from utils import now, write_json
+from kernel.cancellation import Cancellation
+from kernel.pool import ComputeClient
+from kernel.process import gpu_lease, run_process
+from kernel.utils import now, write_json
 
 
 def gpu_uuid(index):
@@ -21,7 +23,6 @@ def run(root, directory, argv, environment, timeout, gpus=(), minimum_free_mb=12
     `environment(uuid)` builds the child environment once the leased GPU is known.
     `prepare(directory)` writes anything the command needs to read on startup.
     """
-    from lab.cancellation import Cancellation
     cancel = Cancellation(cancel)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False)
@@ -37,7 +38,6 @@ def run(root, directory, argv, environment, timeout, gpus=(), minimum_free_mb=12
     if progress_file and gpus:
         write_json(progress_file, {"phase": "waiting:gpu"})
     try:
-        from compute.client import ComputeClient
         client = ComputeClient.from_env()
         if client is not None and gpus:
             child_environment = {key: str(value) for key, value in environment(None).items()

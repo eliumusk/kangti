@@ -15,9 +15,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from compute.client import ComputeClient
-from settings import load_config
-from utils import now, read_json, write_json
+from kernel.pool import ComputeClient
+from kernel.config import load_config
+from kernel.utils import now, read_json, write_json
 
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8"]
 COMPUTE_IMAGE = "kangti-compute:20261107-r6"

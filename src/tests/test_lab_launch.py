@@ -6,8 +6,8 @@ import json
 from unittest.mock import patch
 from lab.launch import parser, prepare_campaign, build_prompt, container_command, harness_command
 from lab.harness import dsh_model_patch
-from settings import load_config, ROOT
-from utils import file_hash
+from kernel.config import load_config, ROOT
+from kernel.utils import file_hash
 
 
 class LaunchTests(unittest.TestCase):
