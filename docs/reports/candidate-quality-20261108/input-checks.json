@@ -1,0 +1,71 @@
+{
+  "target": "cxcl13",
+  "candidate_id": "cand-a77904c07844d80fd4192bbc",
+  "structure_id": "struct-0a8b130c1ac048d9",
+  "formal_origins": [
+    {
+      "set_id": "set-146283498579474c",
+      "method": "prepare",
+      "parent_ids": [],
+      "source_structure_id": null,
+      "changes_from_parents": [],
+      "source": {}
+    },
+    {
+      "set_id": "set-dde66035be594948",
+      "method": "structure.perturb",
+      "parent_ids": [],
+      "source_structure_id": null,
+      "changes_from_parents": [],
+      "source": {}
+    },
+    {
+      "set_id": "set-c0a31eab10444940",
+      "method": "structure.perturb",
+      "parent_ids": [],
+      "source_structure_id": null,
+      "changes_from_parents": [],
+      "source": {}
+    }
+  ],
+  "logged_parent_candidate_id": "cand-96f07fa51ca1eb090845ef00",
+  "sequence_changes_from_logged_parent": [
+    {
+      "position": 55,
+      "from": "G",
+      "to": "F"
+    }
+  ],
+  "design_Phe55_atoms": [
+    "N",
+    "CA",
+    "C",
+    "O",
+    "H",
+    "1HA",
+    "2HA"
+  ],
+  "af3_Phe55_atoms": [
+    "N",
+    "CA",
+    "C",
+    "O",
+    "CB",
+    "CG",
+    "CD1",
+    "CD2",
+    "CE1",
+    "CE2",
+    "CZ"
+  ],
+  "missing_design_sidechain_atoms": [
+    "CB",
+    "CG",
+    "CD1",
+    "CD2",
+    "CE1",
+    "CE2",
+    "CZ"
+  ],
+  "interpretation": "Formal V4 verdict retained; normalize/rebuild submitted design before treating it as a mature structure input. Parent reconstructed from logged construction, not a repaired formal lineage."
+}

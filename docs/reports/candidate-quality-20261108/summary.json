@@ -1,0 +1,1465 @@
+{
+  "source_run": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001",
+  "source_analysis_sha256": "6be74a4423212c2dc60d1ad818fc7ea4291f5d69a70e4f996eaa3b86775d8f2d",
+  "definition": "Review the 336 new passing sequences using saved, within-round evidence only.\n\nNo model calls, reward reruns, family thresholds or scientific rule changes.\nRepresentative measurements are always from the earliest valid within-round pass.\nExisting alternate AF3 samples are inspected for confidence and pose consistency;\ntheir full V4 geometry is not recomputed, so this is not a second pass verdict.\n",
+  "targets": {
+    "il4ra": {
+      "count": 24,
+      "seed_sequence": "EVQLQESGGGLVQPGGSLRLSCAASGSTSYRYCMAWFRQAPGKGLEAVASIRPRSGRAYYADSVKGRFTISRDNSKNTLYLQMNSLRAEDTAMYYCAASDNDGNCQDYWGKGTLVTVS",
+      "seed_id": "cand-e08a43f55043814848761b65",
+      "seed_numbering_source": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001/il4ra/campaign/artifacts/evaluation/022f95b59c5e67db5ccbd759583777e10c82e4d486b6eaeba0685b08f92658bf/candidates/cand-e08a43f55043814848761b65/numbering.json",
+      "seed_cdrs": {
+        "cdr1": "GSTSYRYC",
+        "cdr2": "IRPRSGRA",
+        "cdr3": "AASDNDGNCQDY"
+      },
+      "seed_evaluations": [
+        {
+          "id": "eval-d892139721b64e52",
+          "verdict": "fail",
+          "failed_rules": [
+            "pdockq2",
+            "external_plddt",
+            "external_iptm",
+            "external_ptm",
+            "external_pae",
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.23,
+            "external_pae": 14.997,
+            "external_plddt": 0.6738,
+            "external_ptm": 0.63,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.0122,
+            "pdockq2": 0.0123,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        }
+      ],
+      "source_pdb": "8K4Q",
+      "target_name": "Human IL4Ralpha extracellular domain / HuNb103",
+      "antigen_length": 198,
+      "lengths": {
+        "118": 24
+      },
+      "cdr_lengths": {
+        "8/8/12": 24
+      },
+      "methods": {
+        "mpnn": 24
+      },
+      "framework_changed": 24,
+      "extra_cys": 14,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 7,
+      "exact_gate_counts": {
+        "percent_interface_cdr": 16,
+        "external_ptm": 1
+      },
+      "alternate_sample_iptm_below_gate": 0,
+      "pass_and_fail_structures": 5,
+      "unique_cdr_tuples": 24,
+      "nearest_other_cdr_distance": {
+        "n": 24,
+        "min": 1.0,
+        "median": 2.0,
+        "max": 5.0,
+        "q25": 1.75,
+        "q75": 3.0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 24,
+          "min": 0.83,
+          "median": 0.86,
+          "max": 0.88,
+          "q25": 0.84,
+          "q75": 0.87
+        },
+        "ipsae": {
+          "n": 24,
+          "min": 0.6143,
+          "median": 0.67885,
+          "max": 0.7284,
+          "q25": 0.642,
+          "q75": 0.70585
+        },
+        "pdockq2": {
+          "n": 24,
+          "min": 0.3931,
+          "median": 0.6662999999999999,
+          "max": 0.7301,
+          "q25": 0.633925,
+          "q75": 0.694675
+        },
+        "sc_rmsd": {
+          "n": 24,
+          "min": 1.91,
+          "median": 2.4800000000000004,
+          "max": 4.91,
+          "q25": 2.2775,
+          "q75": 2.7975
+        },
+        "surface_hydrophobicity": {
+          "n": 24,
+          "min": 0.3,
+          "median": 0.34,
+          "max": 0.38,
+          "q25": 0.33,
+          "q75": 0.35
+        },
+        "interface_shape_comp": {
+          "n": 24,
+          "min": 0.69,
+          "median": 0.775,
+          "max": 0.82,
+          "q25": 0.7575000000000001,
+          "q75": 0.8
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 24,
+        "min": 1.5363397236349008,
+        "median": 2.136155793849977,
+        "max": 4.5625783303911245,
+        "q25": 1.9207807780345048,
+        "q75": 2.3839584902836473
+      },
+      "seed_epitope_jaccard": {
+        "n": 24,
+        "min": 0.8235294117647058,
+        "median": 0.9333333333333333,
+        "max": 0.9333333333333333,
+        "q25": 0.875,
+        "q75": 0.9333333333333333
+      },
+      "sample_pose_rmsd": {
+        "n": 24,
+        "min": 2.695072371062053,
+        "median": 3.3260065890312482,
+        "max": 3.8945470097112804,
+        "q25": 3.115737721574648,
+        "q75": 3.405565269129185
+      },
+      "history_errors": []
+    },
+    "cep164-ntd": {
+      "count": 180,
+      "seed_sequence": "QVQLQESGGGLVQAGGSLNLSCVASGSSHFNSMGWYRQAPGKQRDLVADISNDGVTNYADSVKDRFTISTNNAKNAVYLQMNNLKPEDTAVYYCNAVAVAGRAFSYWGQGTQVTVSS",
+      "seed_id": "cand-a41278208098164ec230abf6",
+      "seed_numbering_source": "/data/fenyiliu/kangti/runs/20261106-qwen20-open-001/cep164-ntd/campaign/artifacts/evaluation/3dd3d6fb34c200e3a3172ed1e99b0d615ad937afd2c6127b4a17b62074d28a59/candidates/cand-a41278208098164ec230abf6/numbering.json",
+      "seed_cdrs": {
+        "cdr1": "GSSHFNS",
+        "cdr2": "ISNDGVT",
+        "cdr3": "NAVAVAGRAFSY"
+      },
+      "seed_evaluations": [],
+      "source_pdb": "7O0S",
+      "target_name": "CEP164 N-terminal domain / nanobody 36Z",
+      "antigen_length": 103,
+      "lengths": {
+        "117": 180
+      },
+      "cdr_lengths": {
+        "7/7/12": 180
+      },
+      "methods": {
+        "mpnn": 165,
+        "prepare": 15
+      },
+      "framework_changed": 132,
+      "extra_cys": 0,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 3,
+      "exact_gate_counts": {
+        "interface_shape_comp": 2,
+        "surface_hydrophobicity": 7
+      },
+      "alternate_sample_iptm_below_gate": 2,
+      "pass_and_fail_structures": 0,
+      "unique_cdr_tuples": 168,
+      "nearest_other_cdr_distance": {
+        "n": 180,
+        "min": 0.0,
+        "median": 2.0,
+        "max": 5.0,
+        "q25": 1.0,
+        "q75": 3.0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 180,
+          "min": 0.76,
+          "median": 0.84,
+          "max": 0.88,
+          "q25": 0.82,
+          "q75": 0.85
+        },
+        "ipsae": {
+          "n": 180,
+          "min": 0.4949,
+          "median": 0.7131000000000001,
+          "max": 0.8082,
+          "q25": 0.684925,
+          "q75": 0.74905
+        },
+        "pdockq2": {
+          "n": 180,
+          "min": 0.2313,
+          "median": 0.44010000000000005,
+          "max": 0.6683,
+          "q25": 0.38065000000000004,
+          "q75": 0.505225
+        },
+        "sc_rmsd": {
+          "n": 180,
+          "min": 1.39,
+          "median": 2.3449999999999998,
+          "max": 3.8,
+          "q25": 1.9575,
+          "q75": 2.65
+        },
+        "surface_hydrophobicity": {
+          "n": 180,
+          "min": 0.26,
+          "median": 0.36,
+          "max": 0.4,
+          "q25": 0.34,
+          "q75": 0.38
+        },
+        "interface_shape_comp": {
+          "n": 180,
+          "min": 0.6,
+          "median": 0.67,
+          "max": 0.75,
+          "q25": 0.64,
+          "q75": 0.7
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 180,
+        "min": 0.8305891571079419,
+        "median": 1.9640074407566526,
+        "max": 3.583499491533373,
+        "q25": 1.4897577990692974,
+        "q75": 2.2967135137359618
+      },
+      "seed_epitope_jaccard": {
+        "n": 180,
+        "min": 0.6410256410256411,
+        "median": 0.8245421245421245,
+        "max": 0.9142857142857143,
+        "q25": 0.7948717948717948,
+        "q75": 0.8648648648648649
+      },
+      "sample_pose_rmsd": {
+        "n": 180,
+        "min": 0.3648414405796079,
+        "median": 1.1685867854217442,
+        "max": 2.7832227750161374,
+        "q25": 0.8751244830999771,
+        "q75": 1.5152053398645742
+      },
+      "history_errors": []
+    },
+    "bcma": {
+      "count": 1,
+      "seed_sequence": "QVKLEESGGGLVQAGRSLRLSCAASEHTFSSHVMGWFRQAPGKERESVAVIGWRDISTSYADSVKGRFTISRDNAKKTLYLQMNSLKPEDTAVYYCAARRIDAADFDSWGQGTQVTVSS",
+      "seed_id": "cand-3ef6fb38e6eaac216f44ed93",
+      "seed_numbering_source": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001/bcma/campaign/artifacts/evaluation/ef72e774bef89ca143434e4fcaa1e3a922fd33d48a49ab9c96ddce23bdcbda3a/candidates/cand-3ef6fb38e6eaac216f44ed93/numbering.json",
+      "seed_cdrs": {
+        "cdr1": "EHTFSSHV",
+        "cdr2": "IGWRDIST",
+        "cdr3": "AARRIDAADFDS"
+      },
+      "seed_evaluations": [
+        {
+          "id": "eval-af151330fe4f4877",
+          "verdict": "fail",
+          "failed_rules": [
+            "pdockq2",
+            "external_plddt",
+            "external_iptm",
+            "external_ptm",
+            "external_pae",
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.12,
+            "external_pae": 18.3555,
+            "external_plddt": 0.4428,
+            "external_ptm": 0.29,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.0,
+            "pdockq2": 0.0099,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        }
+      ],
+      "source_pdb": "8HXQ",
+      "target_name": "BCMA extracellular cysteine-rich domain / Nb1",
+      "antigen_length": 45,
+      "lengths": {
+        "123": 1
+      },
+      "cdr_lengths": {
+        "6/7/19": 1
+      },
+      "methods": {
+        "boltzgen": 1
+      },
+      "framework_changed": 1,
+      "extra_cys": 0,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 1,
+      "exact_gate_counts": {},
+      "alternate_sample_iptm_below_gate": 0,
+      "pass_and_fail_structures": 1,
+      "unique_cdr_tuples": 1,
+      "nearest_other_cdr_distance": {
+        "n": 0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 1,
+          "min": 0.77,
+          "median": 0.77,
+          "max": 0.77,
+          "q25": 0.77,
+          "q75": 0.77
+        },
+        "ipsae": {
+          "n": 1,
+          "min": 0.6325,
+          "median": 0.6325,
+          "max": 0.6325,
+          "q25": 0.6325,
+          "q75": 0.6325
+        },
+        "pdockq2": {
+          "n": 1,
+          "min": 0.6549,
+          "median": 0.6549,
+          "max": 0.6549,
+          "q25": 0.6549,
+          "q75": 0.6549
+        },
+        "sc_rmsd": {
+          "n": 1,
+          "min": 5.62,
+          "median": 5.62,
+          "max": 5.62,
+          "q25": 5.62,
+          "q75": 5.62
+        },
+        "surface_hydrophobicity": {
+          "n": 1,
+          "min": 0.39,
+          "median": 0.39,
+          "max": 0.39,
+          "q25": 0.39,
+          "q75": 0.39
+        },
+        "interface_shape_comp": {
+          "n": 1,
+          "min": 0.72,
+          "median": 0.72,
+          "max": 0.72,
+          "q25": 0.72,
+          "q75": 0.72
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 1,
+        "min": 35.117142449555026,
+        "median": 35.117142449555026,
+        "max": 35.117142449555026,
+        "q25": 35.117142449555026,
+        "q75": 35.117142449555026
+      },
+      "seed_epitope_jaccard": {
+        "n": 1,
+        "min": 0.36363636363636365,
+        "median": 0.36363636363636365,
+        "max": 0.36363636363636365,
+        "q25": 0.36363636363636365,
+        "q75": 0.36363636363636365
+      },
+      "sample_pose_rmsd": {
+        "n": 1,
+        "min": 3.055561855676663,
+        "median": 3.055561855676663,
+        "max": 3.055561855676663,
+        "q25": 3.055561855676663,
+        "q75": 3.055561855676663
+      },
+      "history_errors": []
+    },
+    "arc-nl": {
+      "count": 97,
+      "seed_sequence": "EVQLLESGGGLVQAGDSLRLSCAASGRTFSAYAMGWFRQAPGKEREFVAAISWSGNSTYYADSVKGRFTISRDNAKNTVYLQMNSLKPEDTAIYYCAARKPMYRVDISKGQNYDYWGQGTQVTVSS",
+      "seed_id": "cand-bf823bd2d18865ad5ebd4093",
+      "seed_numbering_source": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001/arc-nl/campaign/artifacts/evaluation/b347438182817d55667378a38dd8f576cc7c685e9a3cfbd1d623ffeb5fa65f7e/candidates/cand-bf823bd2d18865ad5ebd4093/numbering.json",
+      "seed_cdrs": {
+        "cdr1": "GRTFSAYA",
+        "cdr2": "ISWSGNST",
+        "cdr3": "AARKPMYRVDISKGQNYDY"
+      },
+      "seed_evaluations": [
+        {
+          "id": "eval-1322aedcd279412a",
+          "verdict": "fail",
+          "failed_rules": [
+            "pdockq2",
+            "external_plddt",
+            "external_iptm",
+            "external_ptm",
+            "external_pae",
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.46,
+            "external_pae": 12.5971,
+            "external_plddt": 0.5651,
+            "external_ptm": 0.57,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.0134,
+            "pdockq2": 0.0257,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        }
+      ],
+      "source_pdb": "8QF4",
+      "target_name": "Human ARC N-lobe / nanobody H11",
+      "antigen_length": 67,
+      "lengths": {
+        "126": 67,
+        "124": 30
+      },
+      "cdr_lengths": {
+        "8/8/19": 67,
+        "7/7/19": 30
+      },
+      "methods": {
+        "mpnn": 95,
+        "imported": 2
+      },
+      "framework_changed": 97,
+      "extra_cys": 1,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 43,
+      "exact_gate_counts": {
+        "surface_hydrophobicity": 12
+      },
+      "alternate_sample_iptm_below_gate": 0,
+      "pass_and_fail_structures": 0,
+      "unique_cdr_tuples": 94,
+      "nearest_other_cdr_distance": {
+        "n": 97,
+        "min": 0.0,
+        "median": 4.0,
+        "max": 11.0,
+        "q25": 2.0,
+        "q75": 5.0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 97,
+          "min": 0.84,
+          "median": 0.89,
+          "max": 0.94,
+          "q25": 0.88,
+          "q75": 0.91
+        },
+        "ipsae": {
+          "n": 97,
+          "min": 0.6026,
+          "median": 0.7205,
+          "max": 0.8359,
+          "q25": 0.6765,
+          "q75": 0.7791
+        },
+        "pdockq2": {
+          "n": 97,
+          "min": 0.5444,
+          "median": 0.7744,
+          "max": 0.8975,
+          "q25": 0.7083,
+          "q75": 0.8284
+        },
+        "sc_rmsd": {
+          "n": 97,
+          "min": 1.4,
+          "median": 2.58,
+          "max": 5.52,
+          "q25": 1.97,
+          "q75": 3.3
+        },
+        "surface_hydrophobicity": {
+          "n": 97,
+          "min": 0.27,
+          "median": 0.35,
+          "max": 0.4,
+          "q25": 0.33,
+          "q75": 0.38
+        },
+        "interface_shape_comp": {
+          "n": 97,
+          "min": 0.65,
+          "median": 0.73,
+          "max": 0.78,
+          "q25": 0.7,
+          "q75": 0.74
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 97,
+        "min": 1.2067977406034187,
+        "median": 3.009444075419189,
+        "max": 8.636806346144441,
+        "q25": 2.574408571315972,
+        "q75": 3.5488786378105166
+      },
+      "seed_epitope_jaccard": {
+        "n": 97,
+        "min": 0.8076923076923077,
+        "median": 0.92,
+        "max": 0.96,
+        "q25": 0.88,
+        "q75": 0.96
+      },
+      "sample_pose_rmsd": {
+        "n": 97,
+        "min": 0.332219553207221,
+        "median": 0.7379633989484085,
+        "max": 2.325331962619745,
+        "q25": 0.505637062003305,
+        "q75": 0.92731831111622
+      },
+      "history_errors": []
+    },
+    "cxcl13": {
+      "count": 1,
+      "seed_sequence": "QVQLVESGGGLVQPGGSLRLSCAASGFTFSNYWMYWVRQAPGKGLEWVSEINTNGLITKYPDSVKGRFTISRDNAKNTLYLQMNSLKPEDTALYYCARSPSGFNRGQGTQVTVSS",
+      "seed_id": "cand-1cc2e25ef6bd090590253061",
+      "seed_numbering_source": "inspect:job-241ecf6ea5cb48ed",
+      "seed_cdrs": {
+        "cdr1": "GFTFSNYW",
+        "cdr2": "INTNGLIT",
+        "cdr3": "ARSPSGFN"
+      },
+      "seed_evaluations": [],
+      "source_pdb": "5CBA",
+      "target_name": "C-X-C motif chemokine 13",
+      "antigen_length": 64,
+      "lengths": {
+        "116": 1
+      },
+      "cdr_lengths": {
+        "8/8/10": 1
+      },
+      "methods": {
+        "prepare": 1
+      },
+      "framework_changed": 1,
+      "extra_cys": 0,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 0,
+      "exact_gate_counts": {
+        "percent_interface_cdr": 1
+      },
+      "alternate_sample_iptm_below_gate": 0,
+      "pass_and_fail_structures": 0,
+      "unique_cdr_tuples": 1,
+      "nearest_other_cdr_distance": {
+        "n": 0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 1,
+          "min": 0.82,
+          "median": 0.82,
+          "max": 0.82,
+          "q25": 0.82,
+          "q75": 0.82
+        },
+        "ipsae": {
+          "n": 1,
+          "min": 0.6098,
+          "median": 0.6098,
+          "max": 0.6098,
+          "q25": 0.6098,
+          "q75": 0.6098
+        },
+        "pdockq2": {
+          "n": 1,
+          "min": 0.4524,
+          "median": 0.4524,
+          "max": 0.4524,
+          "q25": 0.4524,
+          "q75": 0.4524
+        },
+        "sc_rmsd": {
+          "n": 1,
+          "min": 3.14,
+          "median": 3.14,
+          "max": 3.14,
+          "q25": 3.14,
+          "q75": 3.14
+        },
+        "surface_hydrophobicity": {
+          "n": 1,
+          "min": 0.39,
+          "median": 0.39,
+          "max": 0.39,
+          "q25": 0.39,
+          "q75": 0.39
+        },
+        "interface_shape_comp": {
+          "n": 1,
+          "min": 0.67,
+          "median": 0.67,
+          "max": 0.67,
+          "q25": 0.67,
+          "q75": 0.67
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 1,
+        "min": 22.509018852998604,
+        "median": 22.509018852998604,
+        "max": 22.509018852998604,
+        "q25": 22.509018852998604,
+        "q75": 22.509018852998604
+      },
+      "seed_epitope_jaccard": {
+        "n": 1,
+        "min": 0.3,
+        "median": 0.3,
+        "max": 0.3,
+        "q25": 0.3,
+        "q75": 0.3
+      },
+      "sample_pose_rmsd": {
+        "n": 1,
+        "min": 1.2092622869990761,
+        "median": 1.2092622869990761,
+        "max": 1.2092622869990761,
+        "q25": 1.2092622869990761,
+        "q75": 1.2092622869990761
+      },
+      "history_errors": []
+    },
+    "isg15": {
+      "count": 14,
+      "seed_sequence": "QLQLVETGGGLVQAGGSLRLSCAASGRTFAGLSVKWFRQPPGAEREWVAHITSTGSSTHYADSVKGRFTISRDYDRNMVYLQMSSLKPEDTAVYYCHASTLWPEKHQDYWGQGIQVTVSS",
+      "seed_id": "cand-3aed1c80019f32ca4d686d3d",
+      "seed_numbering_source": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001/isg15/campaign/artifacts/evaluation/6937f3eddaa00349313383dbffa1adacb1c93cae46ec1a7ad953fe45fee0d900/candidates/cand-3aed1c80019f32ca4d686d3d/numbering.json",
+      "seed_cdrs": {
+        "cdr1": "GRTFAGLS",
+        "cdr2": "ITSTGSST",
+        "cdr3": "HASTLWPEKHQDY"
+      },
+      "seed_evaluations": [
+        {
+          "id": "eval-c4f025a4c9334167",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 3.82,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-7fc19f6b966e4632",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 5.82,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-2fcc368f475b40fe",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 5.33,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-1bbf2523555145a0",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 4.88,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-79ef6ce4577c46fc",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 4.49,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-5aac8ede6f064de2",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 4.16,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-94fd08d690ac431d",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 3.93,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-26479914de164135",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 3.79,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-b78657652a40488a",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 3.8,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-0a5d0b82bd644aa5",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 3.89,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-c961d828461a423c",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 4.11,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-da7ace4ee80f4856",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 4.42,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-32357e6ebb08441f",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 4.8,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-c951810ce6f3447d",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 5.24,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-fd9ec205bf2d4972",
+          "verdict": "pass",
+          "failed_rules": [],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 5.72,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-97222079df6b4df3",
+          "verdict": "fail",
+          "failed_rules": [
+            "sc_rmsd"
+          ],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 6.23,
+            "surface_hydrophobicity": 0.37
+          }
+        },
+        {
+          "id": "eval-d88f61dff8f94417",
+          "verdict": "fail",
+          "failed_rules": [
+            "sc_rmsd"
+          ],
+          "metrics": {
+            "binder_near_hotspot": true,
+            "cdr3_hotspot_contacts": 3,
+            "clashes": 0,
+            "external_iptm": 0.83,
+            "external_pae": 5.9383,
+            "external_plddt": 0.8843,
+            "external_ptm": 0.84,
+            "interface_hbonds": 11.0,
+            "interface_hydrophobicity": 26.09,
+            "interface_shape_comp": 0.68,
+            "ipsae": 0.6666,
+            "pdockq2": 0.7137,
+            "percent_interface_cdr": 0.6522,
+            "sc_rmsd": 6.76,
+            "surface_hydrophobicity": 0.37
+          }
+        }
+      ],
+      "source_pdb": "9NN9",
+      "target_name": "Human ISG15 C78S / nanobody",
+      "antigen_length": 153,
+      "lengths": {
+        "120": 14
+      },
+      "cdr_lengths": {
+        "8/8/13": 14
+      },
+      "methods": {
+        "mpnn": 14
+      },
+      "framework_changed": 14,
+      "extra_cys": 0,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 0,
+      "exact_gate_counts": {
+        "interface_shape_comp": 2,
+        "surface_hydrophobicity": 4,
+        "external_ptm": 3
+      },
+      "alternate_sample_iptm_below_gate": 0,
+      "pass_and_fail_structures": 1,
+      "unique_cdr_tuples": 14,
+      "nearest_other_cdr_distance": {
+        "n": 14,
+        "min": 1.0,
+        "median": 1.0,
+        "max": 1.0,
+        "q25": 1.0,
+        "q75": 1.0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 14,
+          "min": 0.78,
+          "median": 0.8,
+          "max": 0.83,
+          "q25": 0.79,
+          "q75": 0.82
+        },
+        "ipsae": {
+          "n": 14,
+          "min": 0.469,
+          "median": 0.5399,
+          "max": 0.6335,
+          "q25": 0.51665,
+          "q75": 0.5804
+        },
+        "pdockq2": {
+          "n": 14,
+          "min": 0.5324,
+          "median": 0.6122000000000001,
+          "max": 0.7118,
+          "q25": 0.5823,
+          "q75": 0.670825
+        },
+        "sc_rmsd": {
+          "n": 14,
+          "min": 3.5,
+          "median": 4.91,
+          "max": 5.67,
+          "q25": 3.61,
+          "q75": 5.1675
+        },
+        "surface_hydrophobicity": {
+          "n": 14,
+          "min": 0.38,
+          "median": 0.39,
+          "max": 0.4,
+          "q25": 0.39,
+          "q75": 0.3975
+        },
+        "interface_shape_comp": {
+          "n": 14,
+          "min": 0.6,
+          "median": 0.66,
+          "max": 0.69,
+          "q25": 0.6275,
+          "q75": 0.67
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 14,
+        "min": 3.1889444578444595,
+        "median": 4.679030272076075,
+        "max": 5.4218610071475055,
+        "q25": 3.3749642839133314,
+        "q75": 4.918133725390424
+      },
+      "seed_epitope_jaccard": {
+        "n": 14,
+        "min": 0.6818181818181818,
+        "median": 0.7727272727272727,
+        "max": 0.782608695652174,
+        "q25": 0.7556818181818181,
+        "q75": 0.7727272727272727
+      },
+      "sample_pose_rmsd": {
+        "n": 14,
+        "min": 1.5111889802915643,
+        "median": 1.6240825326194013,
+        "max": 2.0450381800203172,
+        "q25": 1.5742996420450732,
+        "q75": 1.6938615300199171
+      },
+      "history_errors": []
+    },
+    "gsn": {
+      "count": 14,
+      "seed_sequence": "VQLQESGGGLVQAGGSLRLSCAASGRTFSSFVMGWFRQAPGKEREFVASISRSGSVTRYADSAKGRFTISKDNAKNTVSLQMDNLNPDDTAVYYCAADLHRPYGPGSQRTDDYDTWGQGTQVTVSS",
+      "seed_id": "cand-4bb740443c3afc91f8e75e81",
+      "seed_numbering_source": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001/gsn/campaign/artifacts/evaluation/88bf5a21a56d03f42d6b8f81b41404918952e8e1e77abb05d60818352080da9a/candidates/cand-4bb740443c3afc91f8e75e81/numbering.json",
+      "seed_cdrs": {
+        "cdr1": "GRTFSSFV",
+        "cdr2": "ISRSGSVT",
+        "cdr3": "AADLHRPYGPGSQRTDDYDT"
+      },
+      "seed_evaluations": [
+        {
+          "id": "eval-7c6bf17e4e09417d",
+          "verdict": "fail",
+          "failed_rules": [
+            "pdockq2",
+            "external_iptm",
+            "external_ptm",
+            "external_pae",
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.13,
+            "external_pae": 13.7385,
+            "external_plddt": 0.8364,
+            "external_ptm": 0.56,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.0,
+            "pdockq2": 0.0118,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        }
+      ],
+      "source_pdb": "6H1F",
+      "target_name": "Gelsolin D187N second domain / Nb11",
+      "antigen_length": 102,
+      "lengths": {
+        "126": 14
+      },
+      "cdr_lengths": {
+        "8/8/20": 14
+      },
+      "methods": {
+        "mpnn": 14
+      },
+      "framework_changed": 14,
+      "extra_cys": 0,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 1,
+      "exact_gate_counts": {},
+      "alternate_sample_iptm_below_gate": 0,
+      "pass_and_fail_structures": 0,
+      "unique_cdr_tuples": 14,
+      "nearest_other_cdr_distance": {
+        "n": 14,
+        "min": 1.0,
+        "median": 1.0,
+        "max": 2.0,
+        "q25": 1.0,
+        "q75": 1.0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 14,
+          "min": 0.82,
+          "median": 0.86,
+          "max": 0.87,
+          "q25": 0.85,
+          "q75": 0.86
+        },
+        "ipsae": {
+          "n": 14,
+          "min": 0.6036,
+          "median": 0.6839,
+          "max": 0.7257,
+          "q25": 0.6595,
+          "q75": 0.702775
+        },
+        "pdockq2": {
+          "n": 14,
+          "min": 0.7697,
+          "median": 0.85185,
+          "max": 0.8847,
+          "q25": 0.818575,
+          "q75": 0.870475
+        },
+        "sc_rmsd": {
+          "n": 14,
+          "min": 2.05,
+          "median": 2.43,
+          "max": 2.58,
+          "q25": 2.3775,
+          "q75": 2.4575
+        },
+        "surface_hydrophobicity": {
+          "n": 14,
+          "min": 0.34,
+          "median": 0.345,
+          "max": 0.37,
+          "q25": 0.34,
+          "q75": 0.35
+        },
+        "interface_shape_comp": {
+          "n": 14,
+          "min": 0.73,
+          "median": 0.765,
+          "max": 0.8,
+          "q25": 0.75,
+          "q75": 0.7775000000000001
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 14,
+        "min": 1.8139723881261836,
+        "median": 2.270843967786286,
+        "max": 2.408108131420411,
+        "q25": 2.2064447387959993,
+        "q75": 2.2964206988797145
+      },
+      "seed_epitope_jaccard": {
+        "n": 14,
+        "min": 0.9444444444444444,
+        "median": 1.0,
+        "max": 1.0,
+        "q25": 1.0,
+        "q75": 1.0
+      },
+      "sample_pose_rmsd": {
+        "n": 14,
+        "min": 1.190453683556681,
+        "median": 1.2507460862918798,
+        "max": 1.7732782301626546,
+        "q25": 1.231389823548426,
+        "q75": 1.3560181987298323
+      },
+      "history_errors": []
+    },
+    "dcx": {
+      "count": 5,
+      "seed_sequence": "VQLQESGGGLVQAGGSLRLSCTASVNIIGGNHWAWYRQAPGQQRDLVASLSRYNANYADSVKGRFTISRDNAKNAAYLQMNSLKPEDTAIYFCALENYYWGQGTQVTVSS",
+      "seed_id": "cand-3f6a364dd01b6936257d4009",
+      "seed_numbering_source": "/data/fenyiliu/kangti/runs/20261108-vhh-skills-fleet-001/dcx/campaign/artifacts/evaluation/b3ff50820529f332276a80ba20639ab28d25e4271268582851e8561bcecaf357/candidates/cand-3f6a364dd01b6936257d4009/numbering.json",
+      "seed_cdrs": {
+        "cdr1": "VNIIGGNH",
+        "cdr2": "LSRYNA",
+        "cdr3": "ALENYY"
+      },
+      "seed_evaluations": [
+        {
+          "id": "eval-4e3d5c6321174212",
+          "verdict": "fail",
+          "failed_rules": [
+            "pdockq2",
+            "external_plddt",
+            "external_iptm",
+            "external_ptm",
+            "external_pae",
+            "ipsae"
+          ],
+          "metrics": {
+            "binder_near_hotspot": null,
+            "cdr3_hotspot_contacts": null,
+            "clashes": null,
+            "external_iptm": 0.24,
+            "external_pae": 16.2179,
+            "external_plddt": 0.6054,
+            "external_ptm": 0.43,
+            "interface_hbonds": null,
+            "interface_hydrophobicity": null,
+            "interface_shape_comp": null,
+            "ipsae": 0.0,
+            "pdockq2": 0.015,
+            "percent_interface_cdr": null,
+            "sc_rmsd": null,
+            "surface_hydrophobicity": null
+          }
+        }
+      ],
+      "source_pdb": "5IP4",
+      "target_name": "Neuronal migration protein doublecortin",
+      "antigen_length": 80,
+      "lengths": {
+        "110": 5
+      },
+      "cdr_lengths": {
+        "8/6/6": 5
+      },
+      "methods": {
+        "imported": 5
+      },
+      "framework_changed": 0,
+      "extra_cys": 0,
+      "missing_canonical_cys": 0,
+      "cdr_sequons": 0,
+      "exact_gate_counts": {
+        "surface_hydrophobicity": 2
+      },
+      "alternate_sample_iptm_below_gate": 0,
+      "pass_and_fail_structures": 0,
+      "unique_cdr_tuples": 5,
+      "nearest_other_cdr_distance": {
+        "n": 5,
+        "min": 1.0,
+        "median": 1.0,
+        "max": 2.0,
+        "q25": 1.0,
+        "q75": 1.0
+      },
+      "metrics": {
+        "external_iptm": {
+          "n": 5,
+          "min": 0.79,
+          "median": 0.81,
+          "max": 0.81,
+          "q25": 0.8,
+          "q75": 0.81
+        },
+        "ipsae": {
+          "n": 5,
+          "min": 0.6097,
+          "median": 0.6176,
+          "max": 0.6353,
+          "q25": 0.6142,
+          "q75": 0.6197
+        },
+        "pdockq2": {
+          "n": 5,
+          "min": 0.6554,
+          "median": 0.7084,
+          "max": 0.7475,
+          "q25": 0.6604,
+          "q75": 0.7404
+        },
+        "sc_rmsd": {
+          "n": 5,
+          "min": 3.13,
+          "median": 3.53,
+          "max": 3.94,
+          "q25": 3.52,
+          "q75": 3.68
+        },
+        "surface_hydrophobicity": {
+          "n": 5,
+          "min": 0.38,
+          "median": 0.39,
+          "max": 0.4,
+          "q25": 0.38,
+          "q75": 0.4
+        },
+        "interface_shape_comp": {
+          "n": 5,
+          "min": 0.61,
+          "median": 0.68,
+          "max": 0.68,
+          "q25": 0.63,
+          "q75": 0.68
+        }
+      },
+      "seed_pose_rmsd": {
+        "n": 5,
+        "min": 2.618293542934943,
+        "median": 2.985323312281285,
+        "max": 3.4767726003717208,
+        "q25": 2.6363188351116564,
+        "q75": 2.9939160031791667
+      },
+      "seed_epitope_jaccard": {
+        "n": 5,
+        "min": 0.625,
+        "median": 0.7619047619047619,
+        "max": 0.7619047619047619,
+        "q25": 0.625,
+        "q75": 0.7619047619047619
+      },
+      "sample_pose_rmsd": {
+        "n": 5,
+        "min": 1.114065694727781,
+        "median": 1.3210448821992962,
+        "max": 1.884114951433381,
+        "q25": 1.246115141537936,
+        "q75": 1.863676603876656
+      },
+      "history_errors": []
+    }
+  }
+}
