@@ -76,7 +76,7 @@ def run_mol1(root, jobs, output, seed, runner=None):
                  "summary": base / f"{name}_summary_confidence_sample_0.json"}
         if not all(path.is_file() for path in paths.values()):
             raise ValueError(f"Mol-1 native representative is incomplete for {name}")
-            normalized = normalize_mol(paths["structure"], paths["full_data"], paths["summary"], output / name / "normalized")
+        normalized = normalize_mol(paths["structure"], paths["full_data"], paths["summary"], output / name / "normalized")
         rows.append(_save_representative(output, job, "mol1", seed, normalized, read_json(paths["summary"])))
     return rows, {"diffusion_samples_per_seed": 2, "recycles": 10, "msa": "target", "templates": "none",
                   "ranking": "sample_0_native_ranking_score", "affinity": False}

@@ -81,6 +81,30 @@ class LayeringTests(unittest.TestCase):
                     violations.append(f"{path.relative_to(SRC)}: top-level import of {module}")
         self.assertEqual(violations, [])
 
+    def test_no_statement_after_raise_or_return(self):
+        violations = []
+
+        class Scan(ast.NodeVisitor):
+            def check(self, body, where):
+                for i, stmt in enumerate(body[:-1]):
+                    if isinstance(stmt, (ast.Return, ast.Raise)):
+                        violations.append(f"{where}: unreachable statement at line {body[i + 1].lineno}")
+
+            def visit(self, node):
+                for attr in ("body", "orelse", "finalbody"):
+                    body = getattr(node, attr, None)
+                    if isinstance(body, list) and body and isinstance(body[0], ast.stmt):
+                        self.check(body, f"{type(node).__name__}@{getattr(node, 'lineno', 0)}")
+                        for stmt in body:
+                            self.visit(stmt)
+
+        for path in SRC.rglob("*.py"):
+            if any(part in {"tests", "vendor", "__pycache__"} for part in path.parts):
+                continue
+            tree = ast.parse(path.read_text())
+            Scan().visit(tree)
+        self.assertEqual(violations, [])
+
     def test_imports_only_point_downward(self):
         violations = []
         for path in SRC.rglob("*.py"):

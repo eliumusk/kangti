@@ -23,6 +23,19 @@ class FakeClock:
         self.now += seconds
 
 
+class RewardInputValidationTests(unittest.TestCase):
+    def test_structure_content_mismatch_is_rejected_before_any_compute(self):
+        from kernel.config import ROOT, load_context
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            (workspace / "seed.pdb").write_text((ROOT / "targets/pdl1/seed-complex.pdb").read_text())
+            (workspace / "candidates.json").write_text(json.dumps([
+                {"id": "cand-x", "sequence": "AAA", "structure_file": "seed.pdb"}]))
+            with self.assertRaisesRegex(ValueError, "do not match"):
+                operations.validate_reward_inputs(load_context("pdl1", workspace),
+                                                {"candidates": "candidates.json"})
+
+
 class MeasureRobustnessTests(unittest.TestCase):
     def _request(self, tmp):
         workspace = Path(tmp) / "ws"

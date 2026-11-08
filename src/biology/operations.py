@@ -140,7 +140,7 @@ def validate_reward_inputs(context, args):
         source = inside(workspace, relative)
         if not source.is_file():
             raise ValueError(f"Candidate {candidate_id} structure_file is missing: {relative}")
-            measure.validate_design(candidate, context["target"], source)
+        measure.validate_design(candidate, context["target"], source)
         if candidate["sequence"] in sequences:
             raise ValueError("Duplicate candidate sequences")
         sequences.add(candidate["sequence"])
