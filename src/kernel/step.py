@@ -18,11 +18,7 @@ def gpu_uuid(index):
 def run(root, directory, argv, environment, timeout, gpus=(), minimum_free_mb=12000,
         lease_timeout=None, cancel=None, cwd=None, record_name="step.json", record=None,
         host=None, log_dir="logs", prepare=None):
-    """Create `directory`, run `argv` under a GPU lease and return (record, directory).
-
-    `environment(uuid)` builds the child environment once the leased GPU is known.
-    `prepare(directory)` writes anything the command needs to read on startup.
-    """
+    """Create `directory`, run `argv` under a GPU lease and return (record, directory)."""
     cancel = Cancellation(cancel)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False)

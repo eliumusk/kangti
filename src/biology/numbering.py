@@ -40,7 +40,6 @@ def number_sequence(root, toolbox, sequence, directory):
     return read_json(directory / "numbering.json")
 
 
-
 def main():
     from anarcii import Anarcii
     parser = argparse.ArgumentParser()

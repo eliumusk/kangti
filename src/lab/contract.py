@@ -17,7 +17,6 @@ def build(target: str, site: str, workspace: Path) -> dict:
     selected = next((deepcopy(item) for item in spec["targets"] if item["id"] == site), None)
     if selected is None:
         raise ValueError(f"Unknown site {site!r} for {target!r}")
-    # This is the only active rule file. No target ruleset or agent flag can select V5.
     rule_path = ROOT / "src/biology/reward_v4.json"
     reward = read_json(rule_path)
     reward.update(version=spec["reward_version"], measurement_protocol=deepcopy(spec["measurement_protocol"]))
@@ -30,6 +29,7 @@ def build(target: str, site: str, workspace: Path) -> dict:
     if chains["A"] != selected["chain_sequences"]["A"]:
         raise ValueError("Target seed does not match target sequence")
     from Bio.PDB import PDBIO, PDBParser, Select
+
     class Antigen(Select):
         def accept_chain(self, chain):
             return chain.id == "A"

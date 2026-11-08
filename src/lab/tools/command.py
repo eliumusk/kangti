@@ -1,8 +1,4 @@
-"""Generic subprocess-backed tool adapter.
-
-Science-specific adapters can compose this with their own argv builder. The adapter
-records raw stdout/stderr under the workspace; it never writes lab state directly.
-"""
+"""Generic subprocess-backed tool adapter."""
 from __future__ import annotations
 
 from dataclasses import dataclass

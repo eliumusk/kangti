@@ -24,8 +24,6 @@ def run_process(argv, cwd, log_dir, timeout, stdin=None, env=None, cancel=None, 
     proc = None
     interrupted = threading.Event()
     previous_handler = None
-    # A managed Python evaluator may itself launch a new process group. Relay
-    # its parent's TERM through this boundary instead of abandoning that group.
     relay = bool(os.environ.get("KANGTI_MANAGED_CHILD")) and threading.current_thread() is threading.main_thread()
     if relay:
         previous_handler = signal.getsignal(signal.SIGTERM)
@@ -52,7 +50,6 @@ def run_process(argv, cwd, log_dir, timeout, stdin=None, env=None, cancel=None, 
                             proc.wait(timeout=1 if relay else 3)
                         except subprocess.TimeoutExpired:
                             pass
-                        # Kill remaining members even if the group leader has exited.
                         try:
                             os.killpg(proc.pid, signal.SIGKILL)
                         except ProcessLookupError:
@@ -145,12 +142,7 @@ def restore_handlers(handlers):
 
 @contextlib.contextmanager
 def single_writer(directory):
-    """Hold one output directory for one live call.
-
-    `reward` is the only command that may return to an existing directory, so it is
-    also the only one where a second call could race the first and interleave two
-    versions of `metrics.json`. The lock is advisory but the interruption is loud.
-    """
+    """Hold one output directory for one live call."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / ".lock").open("a+") as handle:
@@ -169,10 +161,6 @@ def gpu_lease(root, ids, timeout, minimum_free_mb=12000, cancel=None, host=None)
     if not ids:
         yield None
         return
-    # assets/ 挂载在三台机器的同一 NFS 上且 local_lock=none（flock 网络范围生效），
-    # 但 nvidia-smi 显存探测是本机的——锁名必须带主机名，否则不同机器的同号 GPU 互相阻塞。
-    # 容器内 socket.gethostname() 是容器 ID，不可靠：host 由 run.py 在宿主机写入 context，
-    # 或经 KANGTI_HOST 环境变量传入。
     host = host or os.environ.get("KANGTI_HOST") or socket.gethostname()
     deadline = time.monotonic() + timeout if timeout is not None else None
     locks = Path(root) / "assets" / "locks"

@@ -66,7 +66,7 @@ def inspect_structure(path, full_data, modified_residue_parents=None):
     residues, atom_counts, modifications = {}, {}, {}
     for chain, seq_id, name in zip(atom_chains, cif["_atom_site.label_seq_id"], cif["_atom_site.label_comp_id"]):
         if seq_id in (".", "?"):
-            continue  # Ligand atoms remain in the full-complex confidence averages.
+            continue
         if name not in protein_letters_3to1 and name not in parents:
             raise ValueError("Nonstandard protein residues require explicit parent mapping")
         key = (chain, int(seq_id))

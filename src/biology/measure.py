@@ -1,20 +1,4 @@
-"""The reward measurement chain: a two-stage funnel, one candidate at a time.
-
-Stage I numbers the design, runs the pinned AF3 prediction and scores ipSAE; those are
-the six gates that come out of it. The fifteen gates are a hard AND, so a candidate that
-misses any of them can never pass: the geometry stage (PyRosetta relax, interface
-analysis, hydrophobic layering) is then skipped and its nine gates are recorded as not
-evaluated instead of being paid for. Which gates belong to which stage is declared once,
-here; `rules.evaluate` reads the funnel's record, never a second copy of the split.
-
-Measurement is a resumable queue, not one transaction. New sequence/condition keys
-need AF3 predictions, so a large panel can exceed one tool call's budget. Only the
-prediction subprocess holds a GPU; numbering, ipSAE and geometry do not.
-`metrics.json` is therefore rewritten after every candidate, and a
-later call with the same candidate list skips what is already recorded and
-continues. A candidate that raised is kept as an error and never retried, so
-every call makes progress and no finished prediction is ever thrown away.
-"""
+"""The reward measurement chain: a two-stage funnel, one candidate at a time."""
 import importlib.metadata
 import multiprocessing as mp
 from concurrent.futures import ThreadPoolExecutor
@@ -33,17 +17,9 @@ from biology.rules import passes
 from biology.structures import cif_to_pdb, pdb_sequences
 
 DEFINITION_REVISION = "germinal-af3-live-pdl1-v1"
-# Candidates per AF3 process. AF3 pays the same per-process startup (imports, JAX init,
-# model build, weight load - measured at about 17 s) no matter how many jobs it folds, so
-# batching amortises it. Small enough that one batch still fits inside a reward call's
-# budget and stays easy to reason about on failure.
 AF3_BATCH_SIZE = 6
 RESUME_KEYS = ("candidate_sha256", "target_sha256", "reward_sha256", "protocol_sha256", "calculator_sha256")
 
-# Which gate values Stage I (numbering + AF3 + ipSAE) produces, and which ones need
-# Stage G (PyRosetta). The two sets together must be exactly the configured reward rules;
-# `check_configuration` enforces that, so a contract change fails loudly rather than
-# silently mislabelling a gate as "not evaluated".
 INFERENCE_RULES = frozenset({"external_plddt", "external_iptm", "external_ptm", "external_pae",
                              "pdockq2", "ipsae"})
 GEOMETRY_RULES = frozenset({"sc_rmsd", "clashes", "interface_shape_comp", "interface_hbonds",
@@ -110,13 +86,7 @@ def prediction_metrics(root, cfg, predicted, directory, target, candidate, cance
 
 
 def infer_batch(root, request, target, protocol, batch, af3_directory, cancel=None):
-    """Stage I for one batch, as `[(candidate, directory, inference or error), ...]`.
-
-    Numbering and ipSAE are cached independently of design coordinates; AF3 batches
-    only missing sequence/condition keys. Design validation remains per submission.
-    A candidate that fails before or after the shared prediction comes back as an error
-    and never takes the rest of the batch down.
-    """
+    """Stage I for one batch, as `[(candidate, directory, inference or error), ...]`."""
     cfg, outcomes = request["calculator"], {}
     prepared = []
     for candidate, directory in batch:
@@ -183,11 +153,7 @@ def _geometry_worker_boot(seed):
 
 
 def _geometry_worker(job):
-    """One candidate's Stage G in a pool process; the job is plain picklable data.
-
-    Determinism does not depend on the worker or the order: `geometry.calculate`
-    re-seeds the RNG per candidate, so a pooled relax bit-matches the serial one.
-    """
+    """One candidate's Stage G in a pool process; the job is plain picklable data."""
     root, protocol, directory, design, prediction, geometry_target, cache_directory = job
     return geometry_candidate(root, protocol, Path(directory), Path(design),
                               Path(prediction), geometry_target, cache_directory)
@@ -197,7 +163,6 @@ def _geometry_pool(workers, seed):
     """The Stage G process pool, or None for the serial in-process path."""
     if workers <= 1:
         return None
-    # spawn, not fork: a forked child would inherit this process's PyRosetta state.
     return mp.get_context("spawn").Pool(processes=workers,
                                         initializer=_geometry_worker_boot, initargs=(seed,))
 
@@ -241,11 +206,7 @@ def measurement(request, observations, pending):
 
 
 def resume_state(output, request):
-    """Observations already recorded for this exact candidate panel, target and reward.
-
-    A mismatch means one output directory is being reused for different work, which
-    would mix two evaluations; that is an error, never a silent full redo.
-    """
+    """Observations already recorded for this exact candidate panel, target and reward."""
     if not output.is_file():
         return []
     recorded, expected = read_json(output), provenance(request)
@@ -270,14 +231,7 @@ def check_configuration(cfg, reward, protocol):
 
 
 def run(root, request, output, budget_seconds=None):
-    """Measure the queue with the two stages one step out of phase.
-
-    Stage I runs on a worker thread, a batch of candidates per pinned AF3 process (so the
-    per-process startup is amortised); Stage G is PyRosetta here on the main thread. The
-    next batch's prediction is already in flight while the current batch's geometry runs,
-    so the CPU work hides behind the GPU wait. The queue stays resumable and `metrics.json`
-    keeps its single writer.
-    """
+    """Measure the queue with the two stages one step out of phase."""
     import pyrosetta as pr
     root, output = Path(root).resolve(), Path(output).resolve()
     cfg, reward, target = request["calculator"], request["reward"], request["target"]
@@ -292,37 +246,25 @@ def run(root, request, output, budget_seconds=None):
     started, measured_here = time.monotonic(), 0
 
     def budget_allows(count):
-        # Only start `count` more candidates if the whole batch still fits in the budget,
-        # plus one average candidate of slack so the running batch is never cut off.
         if deadline is None:
             return True
         elapsed = time.monotonic() - started
         average = elapsed / measured_here if measured_here else 0.0
         return time.monotonic() + (count + 1) * average <= deadline
 
-    # Stage I now runs on a worker thread, where `run_process` cannot arm its main-thread
-    # SIGTERM relay. Arm cancellation here on the main thread and hand the event down, so an
-    # interrupt still kills the AF3 child instead of orphaning it on the GPU.
     cancel, handlers = install_cancellation()
-    # Stage G is a ~100 s single-core PyRosetta relax per candidate and dominates the wall
-    # clock once AF3 is batched. toolbox["geometry_workers"] > 1 moves it to a process pool
-    # (opt-in; absent means the historical serial path, bit-identical). metrics.json keeps
-    # its single writer: pool results are collected only here on the main thread.
     geometry_workers = int((request.get("toolbox") or {}).get("geometry_workers", 1) or 1)
     geometry_pool = _geometry_pool(geometry_workers, protocol["rosetta_seed"])
     inflight = {}
     try:
         with ThreadPoolExecutor(max_workers=1) as pool:
             def start():
-                # A budgeted call opens with a single-candidate batch - commit a whole batch
-                # only once we have measured what one candidate actually costs.
                 limit = 1 if deadline is not None and not measured_here else AF3_BATCH_SIZE
                 batch = []
                 while queue and len(batch) < limit and budget_allows(len(batch) + 1):
                     candidate = queue.pop(0)
                     directory = output.parent / "candidates" / safe_id(candidate["id"])
                     if directory.exists():
-                        # Only a hard timeout leaves a directory with no record: that is a draft, not evidence.
                         shutil.rmtree(directory)
                     directory.mkdir(parents=True)
                     batch.append((candidate, directory))
@@ -349,12 +291,8 @@ def run(root, request, output, budget_seconds=None):
 
             ahead = start()
             while ahead is not None:
-                # Each entry is (candidate, directory, inference) - inference is an exception
-                # for a candidate that failed, so one bad design never takes the batch down.
                 results = ahead.result()
                 measured_here += len(results)
-                # Start the next batch now: its GPU wait overlaps the geometry below.
-                # On cancellation, stop feeding the queue and just drain what is in flight.
                 ahead = start() if not cancel.is_set() else None
                 for candidate, directory, inference in results:
                     if isinstance(inference, Exception):
@@ -386,7 +324,6 @@ def run(root, request, output, budget_seconds=None):
         return state
     finally:
         if geometry_pool is not None:
-            # On cancellation the running relaxes are drafts, not evidence: drop them fast.
             (geometry_pool.terminate if cancel.is_set() else geometry_pool.close)()
             geometry_pool.join()
         restore_handlers(handlers)

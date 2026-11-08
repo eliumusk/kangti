@@ -7,8 +7,10 @@ from kernel.process import run_process
 from kernel.utils import inside, read_json, safe_id, write_json
 from biology import af3, measure, mpnn, numbering, perturb as perturbation, predict as af3_predict, repack, rules, structures
 
+
 def af3_environment(context):
     return af3_predict.af3_environment(context["root"], context["calculator"])
+
 
 def sample(context, args, directory):
     return mpnn.sample(context, args, directory)
@@ -25,14 +27,7 @@ def number(context, args, directory):
 
 
 def design(context, args, directory):
-    """Build one or many VHH structures on a backbone with the pinned repacker.
-
-    Single mode (`--sequence`) keeps the historical result shape. Batch mode
-    (`--input`, a JSON array of {sequence, seed?, source?}) runs the same build
-    per item and returns `{"designs": [...]}` so one call can prepare a whole
-    batch. No item is ever silently skipped: the first invalid item fails the
-    call, exactly as N separate single calls would.
-    """
+    """Build one or many VHH structures on a backbone with the pinned repacker."""
     workspace = Path(context["workspace"])
     if args.get("input") is not None and args.get("sequence") is not None:
         raise ValueError("design accepts exactly one of --sequence or --input")
@@ -172,7 +167,6 @@ def reward(context, args, directory):
                 'structure_file': str(directory / 'candidates' / row['id'] / 'prediction.pdb'),
                 'metrics': {k: v for k, v in observation['metrics'].items() if k != 'sc_rmsd'},
                 'artifact_provenance': origin}
-    # 一次调用只跑得完预算内的候选；未跑完的列出来，用同一份候选文件再调一次即可续跑。
     report["pending_candidates"] = measured["pending_candidates"]
     report["measurement_complete"] = not measured["pending_candidates"]
     write_json(directory / "reward-report.json", report)

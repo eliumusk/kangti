@@ -87,7 +87,7 @@ class MeasureRobustnessTests(unittest.TestCase):
                  patch("biology.measure.geometry_candidate", side_effect=self._geometry), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
-                import pyrosetta  # noqa: F401  (host biology env has it)
+                import pyrosetta
                 result = measure.run(".", request, Path(tmp) / "metrics.json")
 
             by_id = {c["id"]: c for c in result["candidates"]}
@@ -96,7 +96,6 @@ class MeasureRobustnessTests(unittest.TestCase):
             self.assertIn("Stub::from_four_points", by_id["bad"]["error"])
             self.assertEqual(by_id["bad"]["metrics"], {})
 
-            # evaluate 侧：出错候选被判 incomplete，不影响其他候选计分
             report = evaluate(request["candidates"], result, request["reward"], 2, target=request["target"])
             self.assertEqual(report["candidates"][1]["status"], "incomplete")
             self.assertIsNone(report["pass_rate"])
@@ -118,7 +117,6 @@ class MeasureRobustnessTests(unittest.TestCase):
                  patch("pyrosetta.init", create=True):
                 result = measure.run(".", request, Path(tmp) / "metrics.json")
 
-            # One process per batch, not one per candidate: 2*BATCH_SIZE+1 -> BATCH_SIZE, BATCH_SIZE, 1.
             self.assertEqual([len(b) for b in batches],
                              [measure.AF3_BATCH_SIZE, measure.AF3_BATCH_SIZE, 1])
             self.assertEqual(len(result["candidates"]), measure.AF3_BATCH_SIZE * 2 + 1)
@@ -134,11 +132,10 @@ class MeasureRobustnessTests(unittest.TestCase):
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
-                import pyrosetta  # noqa: F401  (host biology env has it)
+                import pyrosetta
                 first = measure.run(".", request, output, budget_seconds=150)
                 second = measure.run(".", request, output, budget_seconds=150)
 
-            # 第一条候选花 100s，剩 50s 装不下第二条，于是干净收尾而不是被硬超时杀掉
             self.assertEqual(seen, ["good", "bad"])
             self.assertEqual(first["pending_candidates"], ["bad"])
             self.assertEqual([c["id"] for c in first["candidates"]], ["good"])
@@ -156,7 +153,7 @@ class MeasureRobustnessTests(unittest.TestCase):
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
-                import pyrosetta  # noqa: F401
+                import pyrosetta
                 measure.run(".", request, output)
                 with self.assertRaises(ValueError):
                     measure.run(".", dict(request, candidates=request["candidates"][:1]), output)
@@ -179,11 +176,11 @@ class MeasureRobustnessTests(unittest.TestCase):
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
-                import pyrosetta  # noqa: F401
+                import pyrosetta
                 first = measure.run(".", request, output)
                 second = measure.run(".", request, output)
 
-            self.assertEqual(seen, ["good", "bad"])  # 第二次一个候选都没重算
+            self.assertEqual(seen, ["good", "bad"])
             self.assertEqual(first["pending_candidates"], [])
             self.assertEqual(len(second["candidates"]), 2)
             by_id = {c["id"]: c for c in first["candidates"]}
@@ -205,7 +202,7 @@ class MeasureRobustnessTests(unittest.TestCase):
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
-                import pyrosetta  # noqa: F401
+                import pyrosetta
                 first = measure.run(".", request, output)
                 second = measure.run(".", request, output)
 
@@ -276,7 +273,7 @@ class MeasureRobustnessTests(unittest.TestCase):
                              measure.INFERENCE_RULES | measure.GEOMETRY_RULES)
             self.assertEqual(by_id["bad"]["short_circuited"], "stage_i")
             self.assertEqual(set(by_id["bad"]["metrics"]), measure.INFERENCE_RULES)
-            self.assertEqual(len(geometry_calls), 1)  # only the surviving candidate paid for it
+            self.assertEqual(len(geometry_calls), 1)
 
     def test_parallel_geometry_pool_collects_every_survivor(self):
         """geometry_workers > 1 routes Stage G through the pool and loses nothing."""
@@ -388,7 +385,7 @@ class MeasureRobustnessTests(unittest.TestCase):
             def fake_batch(root, req, target, protocol, batch, af3_directory, cancel=None):
                 seen.extend(c["id"] for c, _ in batch)
                 clock.advance(1.0)
-                cancel.set()  # the interrupt lands while the first batch is in flight
+                cancel.set()
                 return self._cleared(batch)
 
             with patch("biology.measure.install_cancellation", return_value=(cancel, {})), \
@@ -398,10 +395,9 @@ class MeasureRobustnessTests(unittest.TestCase):
                  patch("biology.measure.time.monotonic", clock), \
                  patch("importlib.metadata.version", return_value="2026.29+releasequarterly.80a0635615"), \
                  patch("pyrosetta.init", create=True):
-                import pyrosetta  # noqa: F401
+                import pyrosetta
                 state = measure.run(".", request, output)
 
-            # The first batch drains; the queue stops feeding, so the last two never start.
             self.assertEqual(len(seen), measure.AF3_BATCH_SIZE)
             self.assertEqual(state["pending_candidates"], ["c6", "c7"])
             restore.assert_called_once()

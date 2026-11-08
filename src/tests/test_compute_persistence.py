@@ -15,7 +15,7 @@ class PersistenceTests(unittest.TestCase):
                                  'gpu_uuid': 'gpu-1', 'capabilities': ['process'], 'free_mb': 24000})
             controller.submit({'id': 'job-orphan', 'environment': {'KANGTI_JOB_CANCEL_FILE': str(marker)}})
             controller.submit({'id': 'job-next'})
-            marker.touch()  # Sender is gone: no client cancel request follows.
+            marker.touch()
             restored = Controller(root / 'events.jsonl')
             self.assertEqual(restored.lease('w1')['id'], 'job-next')
             cancelled = restored.job('job-orphan')

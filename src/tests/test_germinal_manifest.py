@@ -11,12 +11,7 @@ GERMINAL = ROOT / "assets/sources/germinal"
 
 
 class GerminalManifestTests(unittest.TestCase):
-    """The pinned upstream files must match the manifest bit-for-bit.
-
-    A local patch without a manifest update silently turns every live reward
-    candidate incomplete (checksum mismatch swallowed per candidate). If a
-    patch is intentional, bless it in manifest.json together with a patch note.
-    """
+    """The pinned upstream files must match the manifest bit-for-bit."""
 
     def test_manifest_hashes_match_disk(self):
         manifest = read_json(GERMINAL / "manifest.json")

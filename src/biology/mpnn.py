@@ -58,7 +58,6 @@ def sample(context, args, directory):
     backbone = directory / "backbone.pdb"
     shutil.copyfile(source, backbone)
     fixed = [i for i in range(1, len(sequence) + 1) if i not in positions]
-    # The upstream reader parses each line independently, so this must be JSONL.
     (directory / "fixed-positions.jsonl").write_text(json.dumps({"backbone": {"A": [], "B": fixed}}) + "\n")
     output = directory / "native"
     env = os.environ.copy()

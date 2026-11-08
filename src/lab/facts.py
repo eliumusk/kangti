@@ -94,7 +94,6 @@ class Facts:
             design = self.design_input(structure)
             parent = design.get('source_structure_id') if design else structure.parent_id
             if not parent:
-                # Duplicate imports of the same root file are one known backbone.
                 return structure.sha256
             structure_id = parent
         return None
@@ -226,6 +225,7 @@ def select_rows(rows, query):
         rows = [r for r in rows if r.get('verdict') in {'pass', 'fail'} and len(r.get('failed_rules', [])) == count]
     if query.get('sort_by'):
         parts = query['sort_by'].split('.')
+
         def key(row):
             for part in parts:
                 row = row.get(part) if isinstance(row, dict) else None

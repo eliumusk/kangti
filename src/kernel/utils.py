@@ -47,14 +47,7 @@ def inside(root, relative):
 
 
 def repo_path(root, relative):
-    """Resolve a repository-pinned resource path (config or manifest entry).
-
-    `inside` guards untrusted artifact paths against escaping the workspace and
-    therefore resolves symlinks; a dev worktree shares `assets/` through a
-    symlink, so repository assets would "escape" it although they are pinned
-    by config.toml or a manifest, not chosen by the agent. This resolver joins
-    without resolving, which also preserves venv interpreter invocation paths.
-    """
+    """Resolve a repository-pinned resource path (config or manifest entry)."""
     value = Path(relative)
     if value.is_absolute():
         raise ValueError("Repository asset paths must be relative")
@@ -70,7 +63,6 @@ def file_hash(path):
     with Path(path).open("rb") as stream:
         if hasattr(hashlib, "file_digest"):
             return hashlib.file_digest(stream, "sha256").hexdigest()
-        # python < 3.11（远程 GPU 节点只有 3.10）
         h = hashlib.sha256()
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             h.update(chunk)

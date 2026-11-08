@@ -92,8 +92,6 @@ class Operations:
                 existing = self.lab.get(batch.items[0]["structure_id"], Structure)
             return existing.path, existing
         if ref.startswith("struct-"):
-            # A prediction may guide design of a different sequence. Registration
-            # preserves the parent and prevents unchanged sequences being relabeled.
             _, s = self.lab.resolve([ref], allow_prediction=True)[0]
             return s.path, s
         raise ValueError("source must be a registered structure ID or seed")
@@ -189,7 +187,6 @@ class Operations:
             chain.detach_parent()
             chain.id = output_id
             residues = list(chain)
-            # Assign through temporary negative ids to avoid collisions with existing numbers.
             for i, residue in enumerate(residues, 1):
                 if residue.id[0] != " ":
                     raise ValueError("Non-protein residues require explicit input preparation")
@@ -270,8 +267,6 @@ class Operations:
         selected = self.lab.resolve(request["refs"], structure_id=request.get("structure_id"))
         directory = self.lab.workspace.root / "jobs/evaluation-locks"
         directory.mkdir(parents=True, exist_ok=True)
-        # Distinct submission requests may overlap. Serialize only the shared
-        # candidate/pose identities, then recheck completed evaluations under lock.
         with ExitStack() as stack:
             for key in sorted({digest({"candidate": c.id, "structure": s.id}) for c, s in selected}):
                 handle = stack.enter_context((directory / key).open("a"))
@@ -301,8 +296,6 @@ class Operations:
                 reused_ids.add(existing[key])
             else:
                 pending.append((candidate, structure))
-        # Keep AF3's native batch amortization. Different poses of the same sequence
-        # go into separate panels because the fixed Reward forbids duplicate sequences.
         groups = []
         for pair in pending:
             for group in groups:
@@ -311,6 +304,7 @@ class Operations:
                     break
             else:
                 groups.append([pair])
+
         def evaluate_group(group):
             panel_key = digest([keys[c.id, s.id] for c, s in group])
             output = f"artifacts/evaluation/{panel_key}"
@@ -360,13 +354,9 @@ class Operations:
                                                         "evaluation_reused": False,
                                                         "reward_sha256": native.get("reward_sha256"), "ruleset": "v4"})
                 records.append(evaluation)
-            # Overlapping pose panels can finish together with the same Prediction.
-            # Publish it once atomically; each pose still gets its own Evaluation.
             self.lab.store.transaction(lambda state: ([r for r in records if r.id not in state], None))
             return [r for r in records if isinstance(r, Evaluation)]
 
-        # Independent panels can use different GPU workers. The fixed six-item
-        # AF3 panel and scientific protocol remain unchanged.
         parallel = int(os.environ.get("KANGTI_LAB_PARALLEL_EVALUATIONS", "4"))
         if not 1 <= parallel <= 32:
             raise ValueError("KANGTI_LAB_PARALLEL_EVALUATIONS must be in 1..32")

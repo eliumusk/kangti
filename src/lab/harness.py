@@ -1,5 +1,6 @@
 """Harness model configuration; no scientific or runtime policy."""
 
+
 def dsh_model_patch(runtime: dict, model: str) -> list[dict]:
     config = runtime["dsh"]
     entries = {entry["id"]: entry for entry in config["models"]}
@@ -32,4 +33,3 @@ def dsh_model_patch(runtime: dict, model: str) -> list[dict]:
             "config": {"provider": provider, "model": model},
         },
     ]
-

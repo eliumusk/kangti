@@ -135,6 +135,7 @@ class Lab:
         batch = CandidateSet(id=new_id("set"), created_at=now(), experiment_id=experiment_id,
                              method=text(method, "method"), items=[p[2] for p in proposals],
                              parameters=dict(parameters or {}), source=source, rejected=list(rejected), job_id=job_id)
+
         def prepare(state):
             self._experiment(state, experiment_id)
             provenance = Provenance(self, state)
@@ -205,4 +206,3 @@ class Lab:
     def seed(self):
         structures = [s for s in self.list("structure") if s.source.get("campaign_seed")]
         return {"candidate_id": structures[0].candidate_id, "structure_id": structures[0].id} if structures else None
-

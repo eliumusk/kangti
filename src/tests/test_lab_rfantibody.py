@@ -61,7 +61,7 @@ class RfantibodyContractTests(unittest.TestCase):
         """The real conversion program on a real archived RF2 design."""
         source = Path("/data/fenyiliu/kangti/runs/archive/studies/smokes/rfantibody-smoke"
                       "/results/pdbs/rf2/samples_design_1_dldesign_0_best.pdb")
-        if not source.is_file():  # pragma: no cover - archive must exist
+        if not source.is_file():
             self.skipTest("archived rfantibody smoke output is unavailable")
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

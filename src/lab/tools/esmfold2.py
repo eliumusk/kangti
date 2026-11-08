@@ -1,8 +1,4 @@
-"""ESMFold2-base300M distogram measurement over A/B sequences.
-
-Returns derived contact probabilities/distances, not a structure, native
-ipTM/pLDDT/PAE, or formal Reward verdict.
-"""
+"""ESMFold2-base300M distogram measurement over A/B sequences."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -114,9 +110,6 @@ def esmfold2_registry() -> ToolRegistry:
     registry.register(EsmFold2Tool())
     return registry
 
-# Runs under the dedicated esmfold2 venv (esm 3.4.1 + torch cu128, fp32 —
-# the 4090 fits base300M in full precision; the 6B Fast variant needs a
-# bigger card, see assets/manifests when that changes).
 _PREDICT_PROGRAM = r'''
 import json
 from pathlib import Path

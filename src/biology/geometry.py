@@ -1,10 +1,4 @@
-"""Pinned Germinal geometry functions plus a focused PyRosetta gate adapter.
-
-The upstream functions are loaded verbatim after checksum verification, without
-importing Germinal's unrelated design/model dependencies. Only the named audited
-functions execute. InterfaceAnalyzer settings mirror score_interface; unscored
-SAP, loop-shape and buried-unsatisfied extras are omitted.
-"""
+"""Pinned Germinal geometry functions plus a focused PyRosetta gate adapter."""
 import ast
 from collections import defaultdict
 from pathlib import Path
@@ -61,8 +55,6 @@ def interface_metrics(pdb, source):
     import pyrosetta as pr
     pose = pr.pose_from_pdb(str(pdb))
     iam = pr.rosetta.protocols.analysis.InterfaceAnalyzerMover()
-    # Rosetta 2026 represents docking partners explicitly; the A_B semantics
-    # match the pinned Germinal string API.
     partners = pr.rosetta.core.pose.DockingPartners.docking_partners_from_string("A_B")
     iam.set_interface(partners)
     iam.set_scorefunction(pr.get_fa_scorefxn())
@@ -93,11 +85,7 @@ def interface_metrics(pdb, source):
 
 
 def prediction_geometry(root, prediction_pdb, target, protocol, directory):
-    """Eight prediction-only metrics; no invented reference for design RMSD.
-
-    Calibration panels may lack the original design model. The caller must keep
-    sc_rmsd unavailable in that case; these eight metrics are not full Reward.
-    """
+    """Eight prediction-only metrics; no invented reference for design RMSD."""
     import pyrosetta as pr
     source = upstream(root)
     directory = Path(directory)
@@ -110,7 +98,7 @@ def prediction_geometry(root, prediction_pdb, target, protocol, directory):
     values, interface = interface_metrics(relaxed, source)
     values["clashes"] = int(source.calculate_clash_score(str(relaxed), protocol["clash_ca_distance_angstrom"], only_ca=True))
     interface_string = ",".join(f"B{i}" for i in interface)
-    cdrs, cdr3 = target["cdr_positions"], target["cdr3_positions"]  # 1-based, local chain positions
+    cdrs, cdr3 = target["cdr_positions"], target["cdr3_positions"]
     values["percent_interface_cdr"] = source.interface_cdrs(interface_string, [i - 1 for i in cdrs], [i - 1 for i in cdr3])[0]
     hotspots = target["hotspots"]
     if not hotspots:
@@ -139,7 +127,6 @@ def calculate(root, design_pdb, prediction_pdb, target, protocol, directory, cac
             entry = read_entry(base / 'geometry.json')
             reused = entry is not None
             if entry is None:
-                # A crash may leave uncommitted relaxation output, never a cache hit.
                 if base.exists():
                     shutil.rmtree(base)
                 values, details = prediction_geometry(root, prediction_pdb, target, protocol, base / 'geometry')

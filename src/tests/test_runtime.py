@@ -96,5 +96,5 @@ class SingleWriterTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     with single_writer(directory):
                         self.fail("a second call must not enter")
-            with single_writer(directory):  # 释放后可以再进来，续跑靠的是这个锁而不是进程身份
+            with single_writer(directory):
                 pass

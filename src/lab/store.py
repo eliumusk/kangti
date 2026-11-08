@@ -1,8 +1,4 @@
-"""One append-only transaction log, serialized across threads and processes.
-
-All writes validate a complete proposed state before fsync. There is no writable
-secondary index, compatibility projector, or separate source of scientific truth.
-"""
+"""One append-only transaction log, serialized across threads and processes."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -52,13 +48,9 @@ class Store:
                 old_signature, state, previous, seq, offset, prefix_hash = self._cache
                 if signature == old_signature:
                     return state, previous, seq
-                # The only write operation is append under this same lock.
-                # Truncation/replacement/in-place edits require a complete replay.
                 if signature[0] != old_signature[0] or signature[1] <= old_signature[1]:
                     state, previous, seq, offset = {}, None, 0, 0
                 else:
-                    # Detect prefix edits even if an uncooperative writer appends
-                    # at the same time. Hashing bytes is much cheaper than replay.
                     with self.path.open("rb") as raw:
                         remaining = offset
                         while remaining:
@@ -145,7 +137,6 @@ class Store:
         result = dict(state)
         seen = set()
         for record in records:
-            # Round-trip validation rejects unrecognized data before it hits disk.
             record = decode(record.to_dict())
             if record.id in seen:
                 raise StoreError(f"Duplicate ID in transaction: {record.id}")

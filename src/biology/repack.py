@@ -15,9 +15,6 @@ def build(source, sequence, output, seed):
     pose = pr.pose_from_pdb(str(source))
     score = pr.get_fa_scorefxn()
     changes = sequence_changes(original, sequence)
-    # Rosetta's packing task protects disulfide cysteines, so a requested Cys
-    # mutation can otherwise silently leave the original residue in the PDB.
-    # Break only bonds whose endpoint is explicitly changed by this sequence.
     for position, before, after in changes:
         index = pose.pdb_info().pdb2pose("B", position)
         if not index:

@@ -1,9 +1,4 @@
-"""Validate the pinned Germinal runtime before starting its scientific pipeline.
-
-Run with the Germinal interpreter, including on remote compute workers. Package
-checks need no GPU; the execution check runs real JAX/cuDNN and Torch kernels on
-the leased GPU. Upstream source, model settings and filters remain untouched.
-"""
+"""Validate the pinned Germinal runtime before starting its scientific pipeline."""
 from __future__ import annotations
 
 import importlib.metadata
@@ -35,8 +30,6 @@ def check_packages():
         if actual != expected:
             raise RuntimeError(f"{name}: expected {expected}, installed {actual}; repair the pinned environment before retrying")
         installed[name] = actual
-    # cu12 and cu13 wheels can own the same nvidia/cudnn files. Checking only
-    # the surviving cu12 METADATA would miss that overwritten library.
     if any("cu13" in (d.metadata.get("Name") or "") for d in importlib.metadata.distributions()):
         raise RuntimeError("CUDA 13 packages are present in the pinned CUDA 12 environment; rebuild it before retrying")
     return installed
@@ -49,7 +42,6 @@ def check_gpu():
 
     if not jax.devices("gpu") or not torch.cuda.is_available():
         raise RuntimeError("JAX and Torch must both have a usable CUDA device")
-    # Enumeration alone succeeds even when creating a cuDNN handle fails.
     x = jnp.ones((1, 8, 8, 4), dtype=jnp.float32)
     kernel = jnp.ones((3, 3, 4, 4), dtype=jnp.float32)
     conv = jax.jit(lambda a, b: jax.lax.conv_general_dilated(
@@ -68,7 +60,6 @@ def check_gpu():
 
 def check_native():
     params = ROOT / 'assets/sources/germinal/params'
-    # DAlphaBall is dynamically linked; the pinned DSSP is a static executable.
     for name, command in [('DAlphaBall.gcc', ['ldd', str(params / 'DAlphaBall.gcc')]),
                           ('dssp', [str(params / 'dssp'), '--version'])]:
         result = subprocess.run(command, capture_output=True, text=True, timeout=10)

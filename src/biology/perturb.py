@@ -1,24 +1,4 @@
-"""Rigid-body pose perturbation of the binder chain around the target.
-
-The P3c discovery was a hand-written rigid-body rotation of one pose family;
-this module makes that transform family a first-class, journaled tool. It only
-moves coordinates: sequences are untouched, and whether a variant is worth
-anything is still decided by the fixed evaluator downstream.
-
-Two families are parameterized around the interface anchor (the target-side
-centroid of interface residues):
-
-- twist: rotate the binder around the target-to-binder axis; changes the
-  rotational register while keeping the approach direction.
-- tilt: rotate the binder around axes perpendicular to that axis, sampled
-  evenly in azimuth; changes the approach direction itself.
-
-Angles are evenly spaced over +/- angle_max (0 excluded), so a run never
-produces the parent back. Every variant rotates from the untouched parent
-coordinates. Per-variant diagnostics report the binder CA RMSD against the
-parent and the closest inter-chain CA distance, so obviously clashing
-variants are visible without extra tool calls.
-"""
+"""Rigid-body pose perturbation of the binder chain around the target."""
 from __future__ import annotations
 
 import math
@@ -98,8 +78,6 @@ def _interface_frame(chain_a, chain_b):
 def _samples(mode: str, count: int, angle_max: float):
     angles = [(-angle_max + 2 * angle_max * index / (count + 1))
               for index in range(1, count + 1)]
-    # A symmetric grid hits exactly 0 for odd counts; nudge it so the parent
-    # itself is never returned as a variant.
     angles = [angle_max / (count + 1) if abs(angle) < 1e-9 else angle
               for angle in angles]
     if mode == "twist":

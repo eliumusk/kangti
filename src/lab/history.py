@@ -37,9 +37,6 @@ def discover(roots):
             if (path / 'lab.json').is_file():
                 yield path
                 continue
-            # Supported layouts include root/campaign and root/fleet/target/campaign.
-            # Never traverse molecular output trees just to discover campaign headers;
-            # an owner can select a deeper root explicitly for another layout.
             if depth == 3 or not path.is_dir():
                 continue
             excluded = {'artifacts', 'scratch', 'jobs', 'launches', 'assets', '.git', 'infrastructure',
@@ -166,7 +163,6 @@ class History:
         if query.get('ids'):
             ids = set(query['ids'])
             rows = [r for r in rows if r['candidate_id'] in ids or r['structure_id'] in ids]
-        # Counts are before pagination; callers explicitly choose filters/ranking.
         selected = select_rows(rows, query | {'limit': None, 'offset': 0})
         return {'target': self.lab.campaign.target, 'mode': self.config['mode'],
                 'unverified_historical_notes': {'warning': NOTE_WARNING, 'verified': False, 'items': notes},

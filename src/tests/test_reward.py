@@ -23,7 +23,6 @@ class RewardTests(unittest.TestCase):
                 "reward_sha256": digest(self.reward), "target_sha256": digest(self.target)}
 
     def score(self):
-        # Tests mutate the inputs, so re-bind the report to them before scoring.
         self.metrics["provenance"] = self.provenance()
         return evaluate(self.candidates, self.metrics, self.reward, 2, self.target)
 
@@ -82,7 +81,6 @@ class RewardTests(unittest.TestCase):
             self.score()
 
     def test_short_circuit_fails_without_looking_like_missing_data(self):
-        # `clashes` stands in for a geometry-stage gate the funnel never reached.
         self.reward["rules"].append({"name": "clashes", "op": "lt", "threshold": 1})
         self.metrics["candidates"] = [
             {"id": "a", "metrics": {"confidence": 0.9, "hotspot": True, "clashes": 0},
@@ -96,7 +94,6 @@ class RewardTests(unittest.TestCase):
         self.assertEqual(second["not_evaluated_rules"], ["clashes"])
         self.assertEqual(second["checks"]["clashes"]["status"], "not_evaluated")
         self.assertEqual(result["short_circuit_counts"], {"stage_i": 1})
-        # A short-circuited batch is complete, not "missing data": it still scores.
         self.assertTrue(result["complete_batch"])
         self.assertEqual(result["pass_rate"], 0.5)
 

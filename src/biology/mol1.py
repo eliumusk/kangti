@@ -5,6 +5,7 @@ from kernel.process import run_process
 from kernel.utils import file_hash, read_json, safe_id, verified_file, write_json
 from biology.model_metrics import normalize_mol
 
+
 def _msa(root, job):
     entry = job["protocol"].get("target_msa")
     if not isinstance(entry, dict):
@@ -16,6 +17,7 @@ def _save_representative(output, job, model, seed, paths, ranking):
     row = {"id": job["id"], "model": model, "seed": seed, "paths": {key: str(value) for key, value in paths.items()},
            "path_sha256": {key: file_hash(value) for key, value in paths.items()}, "ranking": ranking}
     return row
+
 
 def _json_jobs(root, jobs, msa_directory):
     result = []
@@ -78,4 +80,3 @@ def run_mol1(root, jobs, output, seed, runner=None):
         rows.append(_save_representative(output, job, "mol1", seed, normalized, read_json(paths["summary"])))
     return rows, {"diffusion_samples_per_seed": 2, "recycles": 10, "msa": "target", "templates": "none",
                   "ranking": "sample_0_native_ranking_score", "affinity": False}
-

@@ -1,17 +1,4 @@
-"""RFantibody adapter: three-stage VHH design (rfdiffusion -> proteinmpnn -> rf2).
-
-Pinned commit 3e5a5bb1 (2026-09-23, RosettaCommons/RFantibody). One `run` call
-executes the full chain on one leased GPU and materializes candidate-ready A/B
-complexes plus per-design metrics. Generation is a hypothesis: candidates must
-still be registered and pass the fixed evaluator.
-
-Output layout convention (from the vendor README): designs land in a quiver
-(.qv) database; `qvextract` pulls PDBs. The final structures use chain H for
-the designed binder and chain T for a renumbered copy of the target antigen,
-so materialization rewrites them into the campaign's A/B convention with the
-target chain restored to its original numbering, then verifies that the
-antigen sequence matches the campaign target exactly.
-"""
+"""RFantibody adapter: three-stage VHH design (rfdiffusion -> proteinmpnn -> rf2)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -186,9 +173,6 @@ def _environment(uuid_value, directory: Path) -> dict[str, str]:
     }
     environment["PATH"] = f"{BIN}{os.pathsep}{environment.get('PATH', '')}"
     environment.update({
-        # The upstream CLI runs subprocesses in PROJECT_ROOT, where MPNN
-        # writes temp.pdb. Give each run a writable root while keeping scripts
-        # and weights pinned and read-only; concurrent runs cannot collide.
         "RFANTIBODY_ROOT": str(directory),
         "RFANTIBODY_SCRIPTS": str(ROOT / "assets/sources/rfantibody/scripts"),
         "RFANTIBODY_WEIGHTS": str(WEIGHTS),
@@ -250,8 +234,6 @@ def _materialize(context: ToolContext, directory: Path) -> dict[str, Any]:
             "final_dir": _relative(context, final)}
 
 
-# Runs under the biology interpreter. Rewrites chain H->B and chain T->A with
-# the target numbering restored, then verifies both sequences.
 _CONVERT_PROGRAM = r'''
 import json
 import sys

@@ -25,7 +25,7 @@ Agent（只读代码/正式数据，可写 scratch，可联网）
 | `inspect` | 检查候选和结构；可选 ANARCII 编号 |
 | `generate` | `--method mpnn/boltzgen/rfantibody/iggm/germinal` |
 | `structure` | `prepare` 规范化、`repack` 等长序列建模、`perturb` 姿态扰动 |
-| `predict` | `--model af3/chai/mol1`；结构预测，不给正式 verdict |
+| `predict` | `--method af3/chai/mol1`；结构预测，不给正式 verdict |
 | `measure` | `--method esmfold2`；base300M 距离分布派生指标，无结构或原生 ipTM |
 | `evaluate` | 唯一正式 V4 入口；固定 AF3 + ipSAE + Rosetta/几何 |
 

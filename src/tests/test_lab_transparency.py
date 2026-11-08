@@ -72,6 +72,7 @@ class TransparencyTests(unittest.TestCase):
         self.stack.enter_context(patch('pyrosetta.init'))
         self.stack.enter_context(patch('biology.measure.install_cancellation', return_value=(threading.Event(), {})))
         self.stack.enter_context(patch('biology.measure.restore_handlers'))
+
         def call(ops, name, params):
             self.assertEqual(name, 'reward')
             from biology.operations import reward
@@ -138,7 +139,7 @@ class TransparencyTests(unittest.TestCase):
         result = dispatch(self.lab, {'action': 'show', 'payload': {'kind': 'results', 'ids': [self.first, self.second], 'limit': 1}})
         summary = result['summary']
         self.assertEqual((summary['passed_structures'], summary['unique_pass_candidates'], summary['unique_parent_backbones']), (2, 1, 1))
-        self.assertEqual(len(result['rows']), 1)  # header counts before pagination
+        self.assertEqual(len(result['rows']), 1)
         row = result['rows'][0]
         self.assertEqual(row['design_input']['generation_method'], 'repack (fixed backbone)')
         self.assertEqual(row['design_input']['source_structure_id'], self.seed.id)
@@ -150,6 +151,7 @@ class TransparencyTests(unittest.TestCase):
 
     def test_exact_replay_and_cli_idempotency_expose_cache_hit_in_all_formats(self):
         from lab.views import table
+
         def start(jobs, jid):
             job = jobs.get(jid)
             result = Operations(jobs.lab).run(job.request, jid)

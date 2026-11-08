@@ -54,6 +54,7 @@ class Jobs:
         key = key or fingerprint
         if new_attempt:
             key = f"{key}:{new_id('attempt')}"
+
         def create(state):
             existing = next((x for x in state.values() if isinstance(x, Job) and x.idempotency_key == key), None)
             if existing:
@@ -82,8 +83,6 @@ class Jobs:
     def start(self, job_id):
         directory = self.directory / job_id
         directory.mkdir(exist_ok=True)
-        # The runner takes a per-job flock before doing anything. Duplicate launch
-        # attempts cannot cause duplicate scientific calls.
         with (directory / "runner.log").open("a") as log:
             process = subprocess.Popen([sys.executable, "-m", "lab.jobs", "--root", str(self.lab.workspace.root),
                                         "--run", job_id], cwd=ROOT,
@@ -100,8 +99,6 @@ class Jobs:
     def _reconcile(self, job):
         if job.execution == "running" and job.host == socket.gethostname():
             if identity(job.pid) != job.process_identity:
-                # Descendant processes and remote workers observe the same
-                # cancellation file even when their Lab supervisor was killed.
                 directory = self.directory / job.id
                 directory.mkdir(exist_ok=True)
                 (directory / "cancel").touch()
@@ -114,8 +111,6 @@ class Jobs:
         return job
 
     def list(self):
-        # A single journal replay is sufficient for all terminal/live records.
-        # Replaying once per old Job makes warm startup quadratic in history size.
         return [self._reconcile(item) for item in self.lab.list("job")]
 
     def recover(self):
@@ -171,8 +166,6 @@ class Jobs:
             return self.update(job.id, execution="cancelled", phase="cancelled", cancellation_requested=True,
                                finished_at=now())
         self.update(job.id, cancellation_requested=True)
-        # Cancellation is cooperative first: nested GPU/process calls see the
-        # file-backed event and release leases before their supervisor returns.
         return self.wait(job.id, timeout=5)
 
 
@@ -199,6 +192,7 @@ def execute(root, job_id):
         stopped = threading.Event()
         expired = threading.Event()
         timeout = OPERATIONS[job.request["operation"]].timeout
+
         def watch():
             deadline = time.monotonic() + timeout
             while not stopped.wait(2):
@@ -210,12 +204,14 @@ def execute(root, job_id):
                 if progress_path.exists():
                     changes["phase"] = read_json(progress_path)["phase"]
                 jobs.update(job_id, **changes)
+
         def cancelled(signum, frame):
             cancel_file.touch()
         signal.signal(signal.SIGTERM, cancelled)
         signal.signal(signal.SIGINT, cancelled)
         thread = threading.Thread(target=watch, daemon=True)
         thread.start()
+
         def progress(phase, result=None):
             if cancel_file.exists():
                 raise InterruptedError("Job cancellation requested")

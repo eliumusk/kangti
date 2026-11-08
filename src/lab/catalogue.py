@@ -11,7 +11,7 @@ from .provenance import Provenance
 
 def cdr_profile(sequence, annotation):
     raw = annotation['raw']
-    mapping(sequence, raw)  # Require complete, canonical IMGT heavy-chain numbering.
+    mapping(sequence, raw)
     regions = ((27, 38), (56, 65), (105, 117))
     profile = tuple(''.join(aa for (position, _), aa in raw['numbering']
                             if aa != '-' and start <= position <= end) for start, end in regions)
@@ -27,6 +27,7 @@ def _read_profile(path, sequence, signature):
 
 class Catalogue:
     """One campaign at an explicit state; references never cross its frozen boundary."""
+
     def __init__(self, lab, state):
         self.lab, self.state = lab, state
         self.candidates = {o.id: o for o in state.values() if isinstance(o, Candidate)}
@@ -59,7 +60,6 @@ class Catalogue:
                 return value
             except (ValueError, KeyError, TypeError):
                 continue
-        # inspect --number is also a trusted numbering result, without a V4 verdict.
         for obj in self.state.values():
             if isinstance(obj, Job) and obj.request.get('operation') == 'inspect.input':
                 for item in obj.result.get('items', []):

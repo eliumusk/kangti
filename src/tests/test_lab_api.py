@@ -117,7 +117,6 @@ class ApiTests(unittest.TestCase):
             all_jobs = list(pool.map(lambda _: jobs.submit(request, key='one-request', launch=False), range(4)))
         self.assertEqual(len({j.id for j in all_jobs}), 1)
         job = all_jobs[0]
-        # A fresh service object starts and waits for the persisted request.
         recovered = Jobs(Lab.open(self.lab.workspace.root))
         recovered.recover()
         finished = recovered.wait(job.id, timeout=15)
@@ -155,6 +154,7 @@ class ApiTests(unittest.TestCase):
         import os
         jobs = Jobs(self.lab)
         job = jobs.submit({'operation': 'generate.bindcraft2', 'experiment': self.exp.id}, launch=False)
+
         def interrupted(operation_service, request, job_id):
             operation_service.lab.register_batch(self.exp.id, 'bindcraft2', [],
                                                 source={'tool': 'fixture'}, job_id=job_id)
@@ -173,11 +173,11 @@ class ApiTests(unittest.TestCase):
         from lab.domain import Candidate, Structure
         from kernel.utils import digest
         other = Candidate(id='cand-other', created_at=now(), sequence=other_sequence, sequence_sha256=digest(other_sequence))
-        # The runner is mocked; these records test panel selection, not molecular validity.
         structure = replace(self.structure, id='struct-other', candidate_id=other.id,
                             chains={'A': self.structure.chains['A'], 'B': other_sequence})
         self.lab.store.put(other, structure)
         ops = Operations(self.lab)
+
         def measure(name, params):
             from kernel.utils import read_json
             rows = read_json(self.lab.workspace.path(params['candidates']))
@@ -206,6 +206,7 @@ class ApiTests(unittest.TestCase):
             self.lab.store.put(candidate, structure)
             refs.append(structure.id)
         barrier = threading.Barrier(2)
+
         def measure(name, params):
             rows = read_json(self.lab.workspace.path(params['candidates']))
             barrier.wait(timeout=5)

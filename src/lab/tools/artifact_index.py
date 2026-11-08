@@ -1,9 +1,4 @@
-"""Publish explicit output files on the producing host, then verify by pathname.
-
-Shared filesystems may cache directory listings on another host after a worker
-has finished. A receipt avoids rediscovering outputs with a stale glob. It also
-detects missing/truncated/corrupt files before registering scientific objects.
-"""
+"""Publish explicit output files on the producing host, then verify by pathname."""
 import argparse
 import hashlib
 import json
@@ -51,8 +46,6 @@ def published_files(root, index):
         path=(root/item['path']).resolve()
         if not path.is_relative_to(root):
             raise ValueError('Published artifact escapes its output directory')
-        # Open the named file directly; do not trust another host's cached
-        # directory listing as evidence that an output was never produced.
         if path.stat().st_size!=item['size'] or checksum(path)!=item['sha256']:
             raise RuntimeError(f'Published artifact failed integrity verification: {item["path"]}')
         paths.append(path)

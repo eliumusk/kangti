@@ -1,11 +1,4 @@
-"""Repository-pinned asset paths must survive symlinked worktree assets.
-
-`inside` guards untrusted artifact paths by resolving symlinks, so a dev
-worktree that shares `assets/` through a symlink makes every pinned AF3
-interpreter, model weight and jax cache "escape" the root. Repository paths
-(config.toml / manifests) are pinned by git, not chosen by the agent, so they
-resolve through `repo_path` instead.
-"""
+"""Repository-pinned asset paths must survive symlinked worktree assets."""
 import hashlib
 import tempfile
 import unittest

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def load_config():
     try:
         import tomllib
-    except ModuleNotFoundError:  # python < 3.11（远程 GPU 节点只有 3.10）
+    except ModuleNotFoundError:
         from vendor import tomli as tomllib
     return tomllib.loads((ROOT / "config.toml").read_text())
 
@@ -30,23 +30,14 @@ def load_context(target, workspace, site=None):
 
 
 def _apply_anchor_card(reward, selected, spec):
-    """V4.1: per-target anchored confidence thresholds (read-only projection).
-
-    A card derived by scripts/derive_anchors.py (frozen formula: decoy
-    null distributions + seed anchors only — campaign candidates never enter)
-    overrides the threshold of every rule it marks `separating`. Cards are
-    per MSA mode; the mode must match the spec's protocol. No card, no
-    override: targets without usable anchors keep the global V4 thresholds.
-    """
+    """V4.1: per-target anchored confidence thresholds (read-only projection)."""
     import copy
 
     mode = spec["measurement_protocol"].get("msa_mode", "target")
     if mode not in ("target", "target_binder"):
         return
     if not selected.get("antigen_id"):
-        return  # No registered antigen identity means no applicable anchor card.
-    # card files are named by derivation arm: 'v2' cards serve the 'target'
-    # protocol, 'binder_msa' cards serve 'target_binder'
+        return
     arm = "binder_msa" if mode == "target_binder" else "v2"
     card_path = ROOT / "calibration" / "anchors" / f"{selected['antigen_id']}-{arm}.json"
     if not card_path.is_file():

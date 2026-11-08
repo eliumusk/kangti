@@ -1,9 +1,4 @@
-"""End-to-end checks of the built-in science command.
-
-These exercise the real interpreters, so they catch wiring mistakes that unit
-tests on the helpers cannot: a tool that suddenly reserves a GPU, a lost
-__main__ guard, a record written to the wrong place.
-"""
+"""End-to-end checks of the built-in science command."""
 import json
 import os
 from pathlib import Path
@@ -35,7 +30,7 @@ class BuiltinToolTests(unittest.TestCase):
             call = json.loads((workspace / "call-01" / "call.json").read_text())
             self.assertEqual(call["status"], "completed")
             self.assertEqual(call["tool"], "inspect")
-            self.assertNotIn("gpu_index", call)  # inspect must not reserve a GPU
+            self.assertNotIn("gpu_index", call)
             self.assertTrue((workspace / "call-01" / "logs" / "process.json").is_file())
             outcome = json.loads((workspace / "call-01" / "result.json").read_text())
             self.assertEqual(sorted(outcome["chain_sequences"]), ["A", "B"])

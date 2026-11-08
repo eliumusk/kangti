@@ -10,9 +10,8 @@ def state_signature(lab):
     state = []
     for obj in lab.store.read().values():
         if obj.kind == 'evaluation_use':
-            continue  # observing/reusing evidence is not a scientific state change
+            continue
         if obj.kind == 'job':
-            # Heartbeats/revisions alone do not make repeated polling productive.
             state.append((obj.id, obj.execution, obj.phase, obj.production, obj.result, obj.error,
                           obj.cancellation_requested))
         else:

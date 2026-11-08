@@ -34,9 +34,6 @@ def pdb_sequences(path):
 def cif_to_pdb(cif, pdb, drop_zero=False):
     structure = MMCIFParser(QUIET=True, auth_chains=False, auth_residues=False).get_structure("af3", str(cif))
     if drop_zero:
-        # BoltzGen 把未建出的侧链原子写成 0,0,0；Rosetta 会对缺失侧链做理想化补建，
-        # 但 0,0,0 会让 Stub::from_four_points 直接崩溃——转换设计结构时剔除。
-        # 默认关闭：AF3 预测是评分证据，宁可按候选判 incomplete 也不静默改动。
         dropped = []
         for residue in list(structure.get_residues()):
             for atom in list(residue.get_atoms()):

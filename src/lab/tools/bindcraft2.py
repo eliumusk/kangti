@@ -1,24 +1,4 @@
-"""BindCraft2 generator: gradient-based VHH binder design (PacesaLab).
-
-Pinned commit 5bac63cd (assets/envs/bindcraft2, jax 0.11.2 + cuda12; AF2 params
-pinned via BINDCRAFT_AF2_PARAMS). `lab bindcraft2` runs a design campaign in
-the VHH modality with forced targeting on the campaign's target chain, then
-materializes every ACCEPTED design from ``3_Ranked`` into candidate-ready A/B
-PDBs plus the ranking metrics CSV.
-
-Output contract (verified 2026-10-25/26, runs/20261025-bindcraft2-*):
-- ``1_Trajectories/`` design-loop intermediates — the antigen scaffold with
-  forced-targeting polylysine tags. NOT binder sequences; never read them as
-  candidates (the historical 'antigen-like output' confusion).
-- ``3_Ranked/!_Ranked.csv`` accepted designs ranked by i_pDAE, with per-design
-  metrics (i_pTM, pLDDT, ...). ``<design>.cif`` complex structures live beside
-  it; chains are named ``target``/``binder`` internally and relabeled A/B.
-- Zero accepted designs is a legitimate outcome (acceptance ~1-5% per paper):
-  the tool reports ``completed`` with the funnel statistics, not ``failed``.
-
-Generated designs are hypotheses, not passes: register them and run the fixed
-evaluator before drawing conclusions.
-"""
+"""BindCraft2 generator: gradient-based VHH binder design (PacesaLab)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -157,7 +137,7 @@ class Bindcraft2Tool:
                             outputs=base_outputs)
         try:
             outputs = _materialize(context, directory, project, base_outputs)
-        except Exception as exc:  # conversion failures must not lose the run
+        except Exception as exc:
             return _failure(directory, context,
                             error=f"materialization failed: {type(exc).__name__}: {exc}",
                             outputs=base_outputs)
@@ -189,9 +169,6 @@ def _materialize(context: ToolContext, directory: Path, project: Path,
                  base_outputs: dict[str, Any]) -> dict[str, Any]:
 
     def _normalized_cif(source: Path, target: Path) -> Path:
-        # BindCraft2 CIFs omit _atom_site.occupancy, which Bio.PDB requires.
-        # gemmi reads them leniently (occ defaults to 1.0); rewrite a
-        # normalized mmCIF before the standard converter.
         import gemmi
         structure = gemmi.read_structure(str(source))
         document = gemmi.cif.Document()
@@ -239,7 +216,6 @@ def _materialize(context: ToolContext, directory: Path, project: Path,
             pdb = outputs / f"{design}.pdb"
             sequences = cif_to_pdb(_normalized_cif(cif, outputs / f"{design}.norm.cif"),
                                    pdb, drop_zero=True)
-            # internal chain names are target/binder; relabel to A/B
             names = sorted(sequences)
             if names == ["binder", "target"]:
                 text = pdb.read_text(encoding="utf-8").splitlines()

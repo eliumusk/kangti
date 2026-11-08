@@ -30,13 +30,10 @@ class PerturbTests(unittest.TestCase):
             for variant in result["variants"]:
                 self.assertGreater(variant["binder_ca_rmsd"], 0.0)
                 self.assertIsNone(variant["azimuth_deg"])
-                # sequences are untouched and the output stays a valid A/B complex
                 self.assertEqual(pdb_sequences(Path(variant["structure_file"])),
                                  pdb_sequences(SEED))
-                # chain A is not moved
                 self.assertEqual(_ca_coordinates(Path(variant["structure_file"]), "A"),
                                  _ca_coordinates(SEED, "A"))
-                # larger angle, larger displacement
             rmsds = {variant["angle_deg"]: variant["binder_ca_rmsd"]
                      for variant in result["variants"]}
             self.assertGreater(rmsds[max(rmsds, key=abs)],
@@ -51,7 +48,6 @@ class PerturbTests(unittest.TestCase):
             for variant in result["variants"]:
                 self.assertNotEqual(variant["angle_deg"], 0.0)
                 self.assertGreater(variant["binder_ca_rmsd"], 0.0)
-            # tilt variants at the same magnitude point different directions
             files = [Path(variant["structure_file"]) for variant in result["variants"]]
             coordinates = [_ca_coordinates(path, "B")[0] for path in files]
             self.assertTrue(any(coordinates[0] != other for other in coordinates[1:]))

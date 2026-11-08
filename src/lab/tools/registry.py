@@ -1,7 +1,4 @@
-"""Name-based tool registry.
-
-The agent sees names and descriptions; the harness never chooses a tool for it.
-"""
+"""Name-based tool registry."""
 from __future__ import annotations
 
 

@@ -138,7 +138,6 @@ def harness_command(lab, session, args):
         source_profile = Path.home() / ".dsh/profiles/kangti-dsh"
         for filename in ("package.json", "cordis.yml", "cordis.patch.yml"):
             shutil.copyfile(source_profile / filename, profile / filename)
-        # Only runtime/search credentials are copied. No worker or host credentials.
         import yaml
         credential_source = Path.home() / ".dsh/.credentials.yaml"
         stored = yaml.safe_load(credential_source.read_text()) if credential_source.exists() else {}
@@ -237,8 +236,6 @@ def run(args):
         shutil.rmtree(socket_directory)
         raise RuntimeError(f"Lab service did not start; inspect {session / 'service.log'}")
     endpoint = read_json(address)["endpoint"]
-    # DSH deliberately removes TOKEN-named variables from tool shells. A read-only
-    # client descriptor carries paths (not credentials) through that boundary.
     write_json(lab.workspace.root / "inputs/client.json", {"endpoint": endpoint, "token_file": str(token_file)})
     command, name = container_command(lab, session, endpoint, token_file, argv, extra_mounts=mounts, extra_env=env)
     record = {"started_at": now(), "harness": args.harness, "model": args.model,
@@ -263,8 +260,6 @@ def run(args):
         process.wait(timeout=10)
         status = "timeout"
     finally:
-        # Jobs remain independent of the agent session. The API stays alive for
-        # subsequent clients; owner can stop it using recorded PID when idle.
         record.update(status=status, finished_at=now())
         write_json(session / "launch.json", record)
         for relative in ("dsh-home/.credentials.yaml", "codex-home/auth.json"):

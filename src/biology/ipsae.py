@@ -29,7 +29,6 @@ def select_pair(rows, target_chain, binder_chain):
 def calculate(root, config, paths, directory, target_chain, binder_chain):
     directory.mkdir(parents=True, exist_ok=False)
     script = verified_file(root, config["script"])
-    # ipSAE writes beside the structure: isolate outputs and preserve source artifacts.
     structure, confidence = directory / "complex.cif", directory / "confidences.json"
     shutil.copyfile(paths["structure"], structure)
     shutil.copyfile(paths["full_data"], confidence)

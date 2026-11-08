@@ -111,7 +111,7 @@ def parser():
                     options["type"] = parameter.type
                 sub.add_argument(flag, **options)
         _execution(sub)
-    # One explicit output option works before or after the subcommand.
+
     def output_options(parser):
         parser.add_argument("--format", choices=("json", "compact", "table", "brief"), default=argparse.SUPPRESS)
         for action in parser._actions:
@@ -216,7 +216,6 @@ def wait_many_call(root, command):
     current = dict(command["payload"])
     cursor = current.get("cursor")
     if isinstance(cursor, dict):
-        # Reuse a cursor after dropping finished jobs without hand-editing it.
         selected = set(current["ids"])
         current["cursor"] = {key: value for key, value in cursor.items() if key in selected}
     changed = {}

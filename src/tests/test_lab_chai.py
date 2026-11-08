@@ -35,7 +35,6 @@ class ChaiContractTests(unittest.TestCase):
     def test_seed_validation(self):
         from lab.tools.base import ToolRequest
         with self.assertRaises(ValueError):
-            # negative seed rejected at the validation layer
             payload = {"structure": "seed.pdb", "seed": -1}
             tool = ChaiTool()
             (self.root / "seed.pdb").write_text("ATOM      1  CA  ALA A   1\n")

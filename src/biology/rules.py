@@ -7,17 +7,11 @@ from kernel.utils import digest
 OPS = {"gt": operator.gt, "ge": operator.ge, "lt": operator.lt,
        "le": operator.le, "eq": operator.eq}
 
-# Only one contract is in force: v2 binds the report to the candidates, the
-# target and the reward snapshot, so a report cannot be replayed out of context.
 CONTRACT_VERSION = 2
 
 
 def passes(rule, value, default_precision=None):
-    """Whether a finite metric clears a rule, using exactly evaluate()'s rounding.
-
-    Single source of truth for the comparison, so the measurement funnel's
-    short-circuit and the final verdict can never disagree.
-    """
+    """Whether a finite metric clears a rule, using exactly evaluate()'s rounding."""
     precision = rule.get("rounding_decimals", default_precision)
     if precision is not None and type(value) is float:
         value = round(value, precision)
@@ -67,7 +61,6 @@ def evaluate(candidates, measured, config, expected_count, target):
     ids = [c["id"] for c in candidates]
     if any(not isinstance(i, str) or not i for i in ids) or len(ids) != len(set(ids)):
         raise ValueError("Candidate IDs must be nonempty and unique")
-    # Repeated sequences would inflate the apparent rate.
     sequences = [c["sequence"] for c in candidates if c.get("sequence")]
     if len(sequences) != len(set(sequences)):
         raise ValueError("Duplicate candidate sequences")
@@ -110,9 +103,6 @@ def evaluate(candidates, measured, config, expected_count, target):
             valid = (type(value) is bool if type(threshold) is bool else
                      type(value) in (int, float) and math.isfinite(value))
             if not valid or (expected_model and actual_model != expected_model):
-                # The funnel skipped the geometry stage: this gate was never measured. It
-                # still fails the candidate (the gates are a hard AND) but it is not missing
-                # data, so the batch stays scoreable and the record stays explicit.
                 if short_circuited and name not in metrics:
                     not_evaluated.append(name)
                     checks[name] = {"value": None, "status": "not_evaluated", "reason": "short_circuit"}
@@ -136,10 +126,6 @@ def evaluate(candidates, measured, config, expected_count, target):
             if passed:
                 check_status = "pass"
             elif advisory:
-                # V4: advisory rules are measured and reported but do not gate.
-                # Calibration 2026-10-25: interface_hydrophobicity>=45 rejects real
-                # binders on polar epitopes (isg15's own binder sits at 26.09) and
-                # is structurally unsatisfiable on rigid interfaces (gsn 28.57).
                 check_status = "advisory_fail"
             else:
                 check_status = "fail"

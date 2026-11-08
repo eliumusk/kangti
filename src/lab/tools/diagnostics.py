@@ -5,11 +5,7 @@ import re
 
 
 def germinal_execution(directory, summary):
-    """Parse explicit crash markers emitted by the pinned Germinal wrapper.
-
-    CUDA diagnostic warnings alone are not enough to call an attempt failed.
-    The wrapper's caught-exception markers are authoritative execution failures.
-    """
+    """Parse explicit crash markers emitted by the pinned Germinal wrapper."""
     log = Path(directory) / 'logs/stdout.jsonl'
     counts = Counter()
     messages = {}

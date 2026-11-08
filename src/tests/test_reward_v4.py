@@ -1,14 +1,4 @@
-"""V4 reward ruleset tests: advisory rules, dual MSA mode, selection.
-
-Calibration context (2026-10-25, rounds 2-4):
-- binder MSA recovers real immune-derived binders 2/33 -> 16/33 (ipTM>=0.75)
-  while same-epitope scaffold decoys fail Stage-I 12/12 in both modes;
-- interface_hydrophobicity>=45 rejects real binders on polar epitopes
-  (isg15's own binder: 26.09) and is structurally unsatisfiable on rigid
-  interfaces (gsn: 28.57);
-- Adaptyv wet labels: binder MSA drops designed-negative specificity
-  97.7% -> 67.8%, so de novo candidates keep the v2 (target-only) mode.
-"""
+"""V4 reward ruleset tests: advisory rules, dual MSA mode, selection."""
 import json
 import tempfile
 import unittest
@@ -19,9 +9,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from biology import rules  # noqa: E402
-from biology.predict import prediction_input  # noqa: E402
-from kernel.utils import digest, write_json  # noqa: E402
+from biology import rules
+from biology.predict import prediction_input
+from kernel.utils import digest, write_json
 
 TARGET_SEQ = "MKTVRQERLKSIVRILERSKEPVSGAQLAEHLSK"
 BINDER_SEQ = "EVQLVESGGGLVQPGGSLRLSCAASGRTFSSFAMGWFRQAPGKEREGVSCSISGSGNTHYADSVKGRFTISRDNAKNTVYLQMNSLRAEDTAVYYCAADLHRPYGPGSQRTDDYDTWGQGTQVTVSS"
@@ -173,8 +163,6 @@ class AnchoredCardTests(unittest.TestCase):
             return load_context("isg15", raw), self._spec(ruleset)
 
     def test_v2_ignores_anchor_cards(self):
-        # lyz is not v4-activated; its context must stay V2 even though
-        # anchor cards exist for other targets
         from kernel.config import load_context
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
@@ -191,18 +179,14 @@ class AnchoredCardTests(unittest.TestCase):
         target = json.load(open(ROOT / "targets/isg15/target.json"))["targets"][0]
         _apply_anchor_card(reward, target, spec)
         by_name = {r["name"]: r for r in reward["rules"]}
-        # isg15 card: external_iptm separating -> threshold 0.23
         self.assertEqual(by_name["external_iptm"]["threshold"], 0.23)
         self.assertIn("anchored", by_name["external_iptm"])
         self.assertEqual(by_name["external_iptm"]["anchored"]["anchor"], 0.83)
         self.assertEqual(by_name["ipsae"]["threshold"], 0.05)
         self.assertEqual(by_name["pdockq2"]["threshold"], 0.0438)
-        # non-separating metrics keep global V4 values
         self.assertEqual(by_name["external_plddt"]["threshold"], 0.8)
 
     def test_no_card_target_keeps_v4_globals(self):
-        # a v4 target WITHOUT an anchor card keeps the global V4 thresholds;
-        # use lyz (v2, no card) to prove absence of card = absence of override
         from kernel.config import load_context
         import tempfile
         with tempfile.TemporaryDirectory() as raw:
@@ -218,6 +202,7 @@ class AnchoredCardTests(unittest.TestCase):
             if derived["class"] == "separating":
                 self.assertIsInstance(derived["threshold"], float)
                 self.assertLessEqual(derived["threshold"], derived["anchor"])
+
     def test_v4_ruleset_loads_iphob_advisory(self):
         from kernel.config import load_context
         import tempfile
@@ -234,7 +219,6 @@ class AnchoredCardTests(unittest.TestCase):
         self.assertTrue(iphob.get("advisory"))
         v2 = json.load(open(ROOT / "src/biology/reward.json"))
         self.assertEqual({r["name"] for r in v4["rules"]}, {r["name"] for r in v2["rules"]})
-        # every non-advisory rule identical to V2
         by_name = lambda cfg: {r["name"]: r for r in cfg["rules"]}
         v4n, v2n = by_name(v4), by_name(v2)
         for name, rule in v4n.items():

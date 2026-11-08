@@ -35,7 +35,6 @@ class LayeringTests(unittest.TestCase):
                     violations.append(f"{path.relative_to(SRC)}: top-level import of {module}")
         self.assertEqual(violations, [])
 
-
     def test_imports_only_point_downward(self):
         violations = []
         for path in SRC.rglob("*.py"):

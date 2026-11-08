@@ -31,8 +31,6 @@ class Controller:
             if state.get("schema_version") != 1:
                 raise ComputeError("Unsupported compute state schema")
             self.jobs, self.workers = state["jobs"], state["workers"]
-            # Persist active lease identities. A restarted controller gives workers
-            # a bounded reconnect grace period instead of scheduling duplicate jobs.
             for worker in self.workers.values():
                 worker["last_seen"] = time.monotonic()
 
@@ -221,9 +219,6 @@ class Controller:
                                  if key not in ("lease_id",)} for worker in self.workers.values()]}
 
     def _reap_locked(self):
-        # The submitting subprocess can be killed before its HTTP cancellation
-        # arrives. Workers monitor this marker only after leasing; the controller
-        # must also observe it for queued work, including after a restart.
         for job in self.jobs.values():
             if job['status'] != 'queued':
                 continue

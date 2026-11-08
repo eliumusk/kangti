@@ -19,7 +19,7 @@ def brief_job(value):
     if 'items' in result and 'candidate_set_id' not in result:
         summary['items'] = result['items']
     if 'result' in result:
-        summary['result'] = result['result']  # environment-check evidence, not provenance
+        summary['result'] = result['result']
     error = value.get('error')
     return {k: value[k] for k in ('job_reused', 'messages') if k in value} | {'id': value['id'], 'operation': value['request']['operation'],
             'execution': value['execution'], 'phase': value['phase'], 'production': value['production'],
@@ -122,6 +122,7 @@ def table(value):
     columns = [c for c in preferred if any(c in row for row in rows)]
     if not columns:
         return json.dumps(value, ensure_ascii=False, indent=2)
+
     def cell(v):
         return json.dumps(v,ensure_ascii=False,separators=(',',':')) if isinstance(v,(dict,list)) else str(v) if v is not None else '-'
     return '\n'.join(headers + ['\t'.join(columns), '\n'.join('\t'.join(cell(row.get(c)) for c in columns) for row in rows)])
@@ -130,6 +131,7 @@ def table(value):
 def notices(value):
     """Prominent notices for text renderers; structured formats keep them in JSON."""
     found = []
+
     def visit(node):
         if isinstance(node, dict):
             found.extend(node.get('messages', []))

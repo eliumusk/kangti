@@ -1,11 +1,4 @@
-"""Chai-1 orthogonal structure predictor for candidate complexes.
-
-Pinned chai-lab 0.6.1 (isolated CUDA 12 environment, local weights). `lab chai`
-takes an A/B candidate complex, asks Chai-1 to re-predict the structure from
-sequences alone, and reports confidence plus interface metrics as an
-independent second opinion next to the fixed AF3-based evaluator. Prediction
-is evidence, not a verdict: it never writes evaluations or replaces the gate.
-"""
+"""Chai-1 orthogonal structure predictor for candidate complexes."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -110,7 +103,6 @@ def chai_registry() -> ToolRegistry:
     registry.register(ChaiTool())
     return registry
 
-# Runs under the Germinal interpreter (chai-lab + Bio + numpy + torch).
 _PREDICT_PROGRAM = r'''
 import json
 from pathlib import Path

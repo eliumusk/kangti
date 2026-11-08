@@ -1,7 +1,4 @@
-"""Regression contracts for compute-pool failure handling.
-
-These tests constrain externally visible safety behavior, not the scheduling algorithm.
-"""
+"""Regression contracts for compute-pool failure handling."""
 from pathlib import Path
 import subprocess
 import tempfile

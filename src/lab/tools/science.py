@@ -1,10 +1,4 @@
-"""Atomic science tools, one per pinned `python -m biology` command.
-
-Every command is an independent tool with its own name, so the journal records
-flat tool names (`design`, `sample`, ...) instead of a bundled pseudo-tool.
-The shared body only knows how to translate one payload into one `python -m biology`
-subprocess call and read its result back.
-"""
+"""Atomic science tools, one per pinned `python -m biology` command."""
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -16,7 +16,6 @@ from kernel.utils import now, write_json
 
 
 def annotation(sequence):
-    # A synthetic but complete IMGT assignment with all three CDRs.
     labels = [*range(1, 27), *range(27, 39), *range(39, 56), *range(56, 66),
               *range(66, 105), *range(105, 118), *range(118, 200)]
     return {'raw': {'numbering': [[[p, ' '], aa] for p, aa in zip(labels, sequence)],
@@ -52,7 +51,6 @@ class DiscoveryTests(unittest.TestCase):
         batch = self.lab.register_batch(self.exp.id, 'mpnn', [{'sequence': ''.join(seq),
             'parent_ids': [self.seed.candidate_id]}], source={'tool': 'sample'})
         cid = batch.items[0]['candidate_id']
-        # Mock structural coordinates only; these tests do not execute scientific inference.
         struct = replace(self.seed, id='struct-' + cid, candidate_id=cid,
                          chains=self.seed.chains | {'B': ''.join(seq)}, created_at=now())
         self.lab.store.put(struct)
@@ -108,7 +106,6 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_frozen_history_scope_cannot_include_later_passes(self):
         other = Lab.initialize(Path(self.temp.name) / 'other', 'arc-nl', 'arc-nl-vhh-exploration')
-        # Current fixture is test-kind; explicitly scope it as owner for this test.
         from lab.history import scientific_identity
         scope = {'version': 1, 'mode': 'shared', 'target': 'arc-nl', 'sources': [{
             'path': str(self.lab.workspace.root), 'campaign_id': self.lab.campaign.id,

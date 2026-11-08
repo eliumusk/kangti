@@ -14,12 +14,8 @@ from kernel.utils import inside, read_json, write_json
 
 from biology import operations
 
-# AF3 leases only its actual prediction subprocess; CPU measurement does not hold a GPU.
 GPU_TOOLS = {"doctor"}
 GPU_REQUIRED_TOOLS = {"predict", "reward", "doctor"}
-# A reward call stops starting candidates this long before its hard timeout, so the
-# last one still gets to finish, write its record and release the GPU. Without it a
-# long batch is killed mid-flight and nothing it computed is recoverable.
 REWARD_TEARDOWN_SECONDS = 120
 
 
@@ -86,10 +82,6 @@ def dispatch(args):
         arguments["budget_seconds"] = max(1.0, timeout - REWARD_TEARDOWN_SECONDS)
     cancel, handlers = install_cancellation()
     try:
-        # Only reward may land on an existing output directory (that is how it resumes);
-        # every other tool still needs a new one. So reward takes the directory's lock:
-        # two resumable calls must never interleave into one metrics.json. Each attempt
-        # records itself in its own subdirectory, and no call overwrites another's record.
         with (single_writer(destination) if args.tool == "reward" else contextlib.nullcontext()):
             step_directory = (destination / f"attempt-{len(list(destination.glob('attempt-*'))) + 1:02d}"
                               if args.tool == "reward" else destination)
@@ -131,7 +123,6 @@ def invoke(path):
     try:
         if arguments["tool"] == "reward":
             operations.validate_reward_inputs(context, arguments)
-        # The tool's artifacts go to the output root; this call's own record stays here.
         result = getattr(operations, arguments["tool"])(context, arguments, Path(request["state_directory"]))
         write_json(path.parent / "result.json", result)
     except Exception as exc:

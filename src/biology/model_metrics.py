@@ -86,7 +86,6 @@ def normalize_mol(cif, full, summary, output, model="mol1"):
         raise ValueError("Mol atom/token chain mapping disagrees with its structure")
     if any(not 0 <= value <= 1 for value in native["atom_plddt"]):
         raise ValueError("Mol atom_plddt must use its documented 0..1 scale")
-    # Native confidence JSON rounds atom pLDDT to 2 decimals; Protenix also rounds its CIF to 2.
     tolerance = 0.5051 if model == "protenix" else 0.5001
     if any(not math.isclose(a, value * 100, abs_tol=tolerance)
            for a, value in zip(atom_plddts, native["atom_plddt"])):
@@ -100,4 +99,3 @@ def normalize_mol(cif, full, summary, output, model="mol1"):
         raise ValueError("Mol tokens are not grouped in structure chain order")
     return normalize(cif, native["token_pair_pae"], summary, output, model,
                      token_chains, token_residues)
-

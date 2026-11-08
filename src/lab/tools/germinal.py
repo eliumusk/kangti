@@ -1,17 +1,4 @@
-"""Germinal adapter: iterative VHH design via AF2 hallucination + AbLang + AbMPNN.
-
-Pinned source at assets/sources/germinal (Nature Biotech 2026; kangti's 15-rule
-reward thresholds are pinned from its filter config). One `run` call executes
-the full pipeline on one leased GPU: gradient hallucination through a Chai-1
-structure model (local weights), AbLang-guided sequence optimization, AbMPNN
-redesign, then its own filter chain. Generation is a hypothesis: candidates
-must still be registered and pass the fixed evaluator.
-
-Outputs land in `accepted/` (passed Germinal's own filters) and
-`redesign_candidates/` (near-misses) with a designs.csv carrying per-design
-metrics (plddt, i_ptm, pae, ...) for cheap triage. Structures are already in
-the campaign A/B chain convention.
-"""
+"""Germinal adapter: iterative VHH design via AF2 hallucination + AbLang + AbMPNN."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -93,8 +80,6 @@ class GerminalTool:
         experiment_name = f"kangti_{run_id}"
         host = os.environ.get("KANGTI_HOST") or context.workspace.context().get("host")
 
-        # Reject dependency drift before consuming a queue slot. GPU validation
-        # is repeated by the runtime entry point on the actual leased device.
         try:
             checked = subprocess.run([str(PYTHON), str(RUNTIME), "--check-packages"],
                                      capture_output=True, text=True, timeout=30,
@@ -178,14 +163,9 @@ def _build_config_dir(work: Path, context: ToolContext, spec: dict,
     (configs / "run").mkdir(parents=True)
     (configs / "target").mkdir(parents=True)
     (configs / "filter").mkdir(parents=True)
-    # The upstream pipeline also writes target-specific starting complexes to
-    # pdb_dir. Keep it private: shared complexes may belong to another site or
-    # construct, and the source tree is read-only on remote workers.
     pdbs = work / "pdbs"
     pdbs.mkdir()
     shutil.copy2(ROOT / "assets/sources/germinal/pdbs/nb.pdb", pdbs / "nb.pdb")
-    # Production run config with the local structure model pinned to Chai-1
-    # (weights local; protenix env and AF3 singularity are not installed).
     run = (SOURCE_CONFIGS / "run" / "vhh_pdl1.yaml").read_text(encoding="utf-8")
     run = run.replace('structure_model: "protenix"', 'structure_model: "chai"')
     (configs / "run" / "vhh_pdl1.yaml").write_text(run, encoding="utf-8")

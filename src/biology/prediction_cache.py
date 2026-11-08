@@ -48,8 +48,6 @@ def write_entry(path, value):
 
 
 def identity(root, cfg, protocol, target, candidate):
-    # Canonical name removes candidate/structure IDs. Input embeds the verified
-    # MSA contents, both sequences, seeds and templates exactly as sent to AF3.
     return digest({'input': predict.prediction_input(root, protocol, target, candidate),
                    'predictor_config': {k: cfg[k] for k in (
                        'af3_commit', 'af3_script', 'af3_weights', 'af3_python', 'af3_environment')},
@@ -80,7 +78,7 @@ def predict_batch(root, cfg, protocol, target, jobs, directory, cache, cancel=No
             for key, (name, _) in missing.items():
                 base = cache / key
                 if base.exists():
-                    shutil.rmtree(base)  # only uncommitted output; a valid manifest was already a hit
+                    shutil.rmtree(base)
                 base.mkdir(parents=True, exist_ok=True)
                 prediction_id = 'pred-' + uuid.uuid4().hex[:16]
                 files = {}

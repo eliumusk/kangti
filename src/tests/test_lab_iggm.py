@@ -58,7 +58,7 @@ class IggmContractTests(unittest.TestCase):
     def test_conversion_rewrites_ha_chains_with_verification(self):
         source = Path("/data/fenyiliu/kangti/runs/archive/studies/smokes/iggm-smoke"
                       "/output/8q94_C_NA_A_0.pdb")
-        if not source.is_file():  # pragma: no cover
+        if not source.is_file():
             self.skipTest("archived iggm smoke output is unavailable")
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

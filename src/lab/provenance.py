@@ -1,9 +1,4 @@
-"""Preserve prediction ancestry across file imports and coordinate normalization.
-
-This is an input-integrity check, not an additional scientific metric. A copied
-prediction remains a prediction after renumbering, formatting or rigid motion.
-It cannot establish the provenance of arbitrary independently edited coordinates.
-"""
+"""Preserve prediction ancestry across file imports and coordinate normalization."""
 from functools import lru_cache
 from pathlib import Path
 
@@ -26,8 +21,6 @@ def _backbone(path, checksum):
     from Bio.PDB import PDBParser
     import numpy as np
     model = next(iter(PDBParser(QUIET=True).get_structure("source", path)))
-    # Registered complexes are normalized A/B; residue/atom serials and headers
-    # are intentionally absent from the identity.
     return np.array([residue[name].coord for chain in model for residue in chain
                      if residue.id[0] == " " for name in ("N", "CA", "C", "O")], dtype=float)
 
@@ -44,7 +37,6 @@ def same_coordinates(left, left_sha, right, right_sha):
     correction = np.eye(3)
     correction[-1, -1] = np.linalg.det(u @ vh)
     residual = np.linalg.norm(a @ (u @ correction @ vh) - b, axis=1)
-    # Only PDB coordinate rounding tolerance, not a structural similarity cutoff.
     return bool(residual.max() < .005)
 
 
@@ -89,8 +81,6 @@ class Provenance:
             if artifact_hash(other) != row["sha256"]:
                 raise ValueError("Prediction artifact has changed")
             if same_coordinates(path, checksum, other, row["sha256"]):
-                # A later prediction must not invalidate an independently
-                # submitted reference/design that already had these coordinates.
                 for existing in self.state.values():
                     if (isinstance(existing, Structure) and existing.candidate_id == candidate_id
                             and existing.role != 'prediction' and existing.created_at < row['created_at']

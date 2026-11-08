@@ -1,9 +1,4 @@
-"""Run the pinned AF3 evaluator and decide which native artifacts count.
-
-Building the request, executing it and selecting the precommitted best sample
-live together: a prediction is only evidence once we know which sample produced
-it and that the exported files really are that sample.
-"""
+"""Run the pinned AF3 evaluator and decide which native artifacts count."""
 import csv
 import os
 from pathlib import Path
@@ -12,8 +7,6 @@ import re
 from kernel.utils import file_hash, repo_path, verified_file, write_json
 from kernel.process import gpu_process
 
-# The job name used when a single candidate runs on its own (the standalone `predict`
-# tool). A batch names every job after its candidate id instead.
 AF3_JOB = "candidate"
 
 
@@ -50,15 +43,7 @@ def _validated_a3m(root, entry, sequence, label):
 
 
 def prediction_input(root, protocol, target, candidate, name=AF3_JOB):
-    """Build a pinned input; a requested target MSA never falls back to none.
-
-    V4 adds the ``target_binder`` mode: the binder chain also gets its own
-    registered UniRef MSA. Calibration (2026-10-25, rounds 2-4) showed this
-    recovers real immune-derived binder interfaces (2/33 -> 16/33 at
-    ipTM>=0.75) while same-epitope scaffold decoys still fail Stage-I in
-    both modes (12/12); designed candidates keep the ``target`` mode to
-    hold the Adaptyv-measured specificity.
-    """
+    """Build a pinned input; a requested target MSA never falls back to none."""
     mode = protocol["msa_mode"]
     if mode not in ("none", "target", "target_binder") or protocol["templates"] != "none":
         raise ValueError("Unsupported MSA/template protocol")
@@ -97,13 +82,7 @@ def predict(root, cfg, protocol, target, candidate, directory, cancel=None, exec
 
 
 def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None, execution=None):
-    """Run one pinned AF3 process for several candidates, through `--input_dir`.
-
-    AF3 builds the model and loads the weights once and then folds every job in the
-    directory, so a batch pays that per-process startup a single time instead of once per
-    candidate. Each job's artifacts land in `<directory>/output/<name>/`, named after its
-    `name`; `jobs` must use unique names that are already filename-safe.
-    """
+    """Run one pinned AF3 process for several candidates, through `--input_dir`."""
 
     names = [name for name, _ in jobs]
     if len(set(names)) != len(names):
@@ -114,8 +93,6 @@ def predict_batch(root, cfg, protocol, target, jobs, directory, cancel=None, exe
         write_json(inputs / f"{name}.json", prediction_input(root, protocol, target, candidate, name))
     script = verified_file(root, cfg["af3_script"])
     weights = verified_file(root, cfg["af3_weights"])
-    # A venv interpreter normally symlinks to /usr/bin/python. Preserve its
-    # invocation path (and hence venv) while accepting worktree-shared assets.
     python = repo_path(root, cfg["af3_python"])
     argv = [str(python), str(script),
             "--input_dir", str(inputs), "--model_dir", str(weights.parent),
@@ -166,8 +143,6 @@ def selected_artifacts(base, protocol, name=AF3_JOB):
         raise ValueError("AF3 did not produce the precommitted sample count")
     best = max(ranking, key=lambda row: float(row["ranking_score"]))
     selected = f"seed-{best['seed']}_sample-{best['sample']}"
-    # Native summary scores are rounded to 2 decimals. Verify raw selected
-    # artifacts against the maximum full-precision CSV row, avoiding roundoff ties.
     for kind, suffix in {"structure": "model.cif", "full_data": "confidences.json", "summary": "summary_confidences.json"}.items():
         sample = base / selected / f"{name}_{selected}_{suffix}"
         matches = (same_structure_export(paths[kind], sample) if kind == "structure"

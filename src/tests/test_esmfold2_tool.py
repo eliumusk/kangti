@@ -1,8 +1,4 @@
-"""ESMFold2 tool tests: registration, CLI wiring, weight guard.
-
-The predictor is an agent-side orthogonal second opinion (chai sibling):
-score-only ESMFold2-Fast triage. It never writes evaluations.
-"""
+"""ESMFold2 tool tests: registration, CLI wiring, weight guard."""
 import sys
 import unittest
 from pathlib import Path
@@ -15,7 +11,7 @@ class EsmFold2RegistrationTests(unittest.TestCase):
     def test_registered_in_lab_registry(self):
         from lab.registry import OPERATIONS
         self.assertIn("measure.esmfold2", OPERATIONS)
-        self.assertIn("predict.chai", OPERATIONS)  # sibling orthogonal predictor stays
+        self.assertIn("predict.chai", OPERATIONS)
 
     def test_action_surface_is_predict_only(self):
         from lab.tools.esmfold2 import EsmFold2Tool
@@ -24,8 +20,6 @@ class EsmFold2RegistrationTests(unittest.TestCase):
         self.assertIn("score-only", tool.actions["predict"]["description"])
 
     def test_run_requires_weights(self):
-        # When assets are absent the tool must fail loudly with a clear
-        # error rather than attempting a network download (HF offline rule).
         from lab.tools import esmfold2 as module
         tool = module.EsmFold2Tool()
         original = module.ESM_WEIGHTS

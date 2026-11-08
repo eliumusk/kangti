@@ -23,6 +23,7 @@ MAX_BODY = 2 * 1024 * 1024
 def serve(lab, token, host="127.0.0.1", port=0, socket_path=None):
     if len(token) < 32:
         raise ValueError("Service token must contain at least 32 characters")
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -40,7 +41,6 @@ def serve(lab, token, host="127.0.0.1", port=0, socket_path=None):
                 if not 0 < length <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 command = json.loads(self.rfile.read(length))
-                # Reopen validates the frozen contract on every API call.
                 lab.workspace.context()
                 result = dispatch(lab, command, session_id=digest(token))
                 self.reply(200, {"schema_version": 2, "result": result})
@@ -92,6 +92,7 @@ def main():
     server = serve(Lab.open(args.root), args.token_file.read_text().strip(), args.host, args.port, args.socket)
     write_json(args.address_file, {"endpoint": f"unix:{args.socket}" if args.socket else
                                   f"http://{args.host}:{server.server_port}"})
+
     def stop(*_):
         threading.Thread(target=server.shutdown, daemon=True).start()
     signal.signal(signal.SIGTERM, stop)

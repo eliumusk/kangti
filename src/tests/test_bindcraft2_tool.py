@@ -1,8 +1,4 @@
-"""BindCraft2 tool tests: registration, CLI wiring, settings, zero-accepted path.
-
-The generator contract: VHH modality + forced targeting, hotspots default from
-the target spec, zero accepted designs is a completed result with funnel stats.
-"""
+"""BindCraft2 tool tests: registration, CLI wiring, settings, zero-accepted path."""
 import sys
 import unittest
 from pathlib import Path
@@ -36,7 +32,7 @@ class Bindcraft2SettingsTests(unittest.TestCase):
         self.assertEqual(settings["final_designs"], 2)
         self.assertEqual(settings["max_trajectories"], 40)
         self.assertTrue(settings["hotspots"].replace(",", "").isdigit())
-        self.assertTrue(len(settings["hotspots"].split(",")) >= 3)  # gsn has 3 hotspots
+        self.assertTrue(len(settings["hotspots"].split(",")) >= 3)
 
     def test_bounds_validated(self):
         from lab.tools.bindcraft2 import _settings
@@ -69,8 +65,6 @@ class Bindcraft2CliTests(unittest.TestCase):
 
 class ZeroAcceptedTests(unittest.TestCase):
     def test_zero_accepted_is_completed_with_stats(self):
-        # the docstring contract: no 3_Ranked CSV + trajectories present
-        # => summary carries the funnel, designs list empty, no exception
         import tempfile
         from lab.tools import bindcraft2 as module
         with tempfile.TemporaryDirectory() as raw:

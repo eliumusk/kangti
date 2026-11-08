@@ -1,13 +1,4 @@
-"""IgGM adapter: antigen-conditioned VHH CDR co-design (structure + sequence).
-
-Pinned source at assets/sources/iggm (upstream TencentAI4S/IgGM, v1.5
-checkpoints). One call builds the design FASTA from the campaign target spec
-(seed binder with the chosen CDR region masked as X, fixed antigen sequence),
-runs the pinned interpreter on one leased GPU, and materializes candidate-ready
-A/B complexes. IgGM resolves weights from os.getcwd()/checkpoints, so the run
-directory gets a symlink to the pinned checkpoints. Generation is a hypothesis:
-candidates must still be registered and pass the fixed evaluator.
-"""
+"""IgGM adapter: antigen-conditioned VHH CDR co-design (structure + sequence)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -232,11 +223,6 @@ def _materialize(context: ToolContext, directory: Path, output: Path,
             "output_dir": _relative(context, output)}
 
 
-# Runs under the biology interpreter. IgGM output uses chain H for the designed
-# binder and chain A for the antigen, and systematically omits backbone
-# carbonyl O atoms; rewrite to the campaign A/B convention with consecutive
-# renumbering, rebuild missing O atoms geometrically (pure bookkeeping: the
-# fixed evaluator re-folds from sequence anyway) and verify both sequences.
 _CONVERT_PROGRAM = r'''
 import json
 import math
